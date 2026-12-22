@@ -5753,3 +5753,30 @@ at the judged stage, about a third of the descents' hours on Link's course for n
 order was taken twice in four descents and asked for once each. A descent's base search is a
 first search and may be slower than the refined route its order came from (763 against 739 on
 Marth's), so a descent can end behind the route it began from while having bettered its order.
+
+## 2026-12-21: steered RNG, four orders of Sheik's with and without
+
+What a move's own roll is worth to a search was asked first of the moves: each pressed from a grid of
+places on the fighter's course (Giga Bowser's on Mario's) under 16 native-only seeds. The share of
+(place, target) breaks that some seeds gave and others did not: Chef 61%, Green Missile 51%, a
+needle 37%, Giga Bowser's flame 37%, blizzard 35%, Bowser's flame 29%, Judge 26% (all but a few in 13
+or more of the 16), a full Shadow Ball 22%, a charged volley of needles 16%, an uncharged Shadow
+Ball none.
+
+Then one first search an order (`frame_beam`, beam 400, `--lift --steer`, 5 workers), the standard
+Sheik origin and its seed in every arm, so the steered arms are native-only what-ifs:
+
+| Order | Plain | Codes, plain survey | Codes, steered survey |
+|---|---:|---:|---:|
+| 4,3,6,2,7,8,1,5,0,9 | 712 | 735 | 753 |
+| 4,3,9,6,2,7,8,1,5,0 | 683 | 724 | 646 |
+| 8,7,2,6,4,3,9,0,5,1 | 778 | 778 | 713 |
+| 4,8,7,2,6,3,9,0,5,1 | 726 | 716 | 715 |
+
+The first order was traced (`BTT_TRACE_ROUTE`, the plain route through the codes arm). Its state is cut at
+tick 166 at rank 417 of 400, behind states credited with target 6 far sooner, and the credit is
+good: that arm breaks it at 172 against 184 and has targets 2 and 7 down at 239 against 251. The lead
+goes on the way to targets 8 and 1. One sample an order; no course loop has been run with codes.
+
+On the calibrated steered origin the first order came to 774, three of its inputs asking for an
+outcome, and matched in Dolphin through completion (`rng-search-sheik-zelda-774-01`).

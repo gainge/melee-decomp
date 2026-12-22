@@ -94,7 +94,12 @@ rule-changing code in scope
 ([IBG](research/target-test/native-plan.md#optional-invincibility-bypass-glitch-ibg));
 other rule-changing codes need their own decision.
 
-Requested by the user on 2026-10-12; IBG admitted on 2026-11-26.
+RNG outcomes of moves are steered by registered per-fighter codes
+([steered RNG](research/target-test/native-plan.md#steered-rng)), on by default for the
+fighters that have one. Their times are labelled and share the pairing's one record, as
+IBG times do. Peach's pull keeps its control-stick code; other codes use C-stick X.
+
+Requested by the user on 2026-10-12; IBG admitted on 2026-11-26; steered RNG on 2026-12-21.
 
 ## Run viewer and run registration
 

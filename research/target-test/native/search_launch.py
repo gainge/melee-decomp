@@ -35,7 +35,7 @@ def setting(name, default):
 
 
 # The browser and CLI must resolve the same host build even in different login environments.
-BUILD = (ROOT / setting('BTT_SEARCH_BUILD', 'build/host-22/native-gate')).resolve()
+BUILD = (ROOT / setting('BTT_SEARCH_BUILD', 'build/host-24/native-gate')).resolve()
 MEMORY = setting('BTT_SEARCH_MEMORY', '27G')
 TOOLS = {
     'frame_course': ('Course loop', 'Find and refine routes over successive rounds. Start from the origin or a completing seed.', ['hours', 'rounds', 'arena', 'workers', 'target']),

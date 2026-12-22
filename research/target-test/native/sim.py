@@ -380,7 +380,10 @@ class Probes:
                 if n - pressed[0] > 200 or (not last['ground_or_air'] and n - pressed[0] > 2):
                     return None
                 return self.neutral
-            states = self.walk(plan)
+            try:
+                states = self.walk(plan)
+            except R.RouteExecutionError:
+                continue        # the native has no such move (Zelda's and Sheik's transformation is a trap)
             if not pressed or pressed[0] >= len(states):
                 continue
             x0, y0 = states[pressed[0] - 1]['position']

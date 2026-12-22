@@ -24,11 +24,12 @@ can also launch and follow a loop ([from the search dashboard](#from-the-search-
 - **A calibrated case for the pairing**, at
   `local/phase5/<fighter>-on-<course>-cal-01-case/case.json`. Make one with
   `route_capture.py calibrate --character F --course C --name F-on-C-cal-01`, then
-  `finish --name ... --build-dir ...` ([captures](native/dtm-validation.md)). The case
+  `finish --name ... --build-dir ...` ([captures](native/dtm-validation.md)). A fighter with
+  a [steered RNG](#steered-rng) code is calibrated with it. The case
   sets the run's rules: an [IBG](#searching-with-ibg) loop starts from an IBG
   calibration instead.
 - **A build with the route arena:** any `gate.py` build on this host
-  (`build/host-22/native-gate` on this devbox). The arena needs Linux 6.7 or later.
+  (`build/host-24/native-gate` on this devbox). The arena needs Linux 6.7 or later.
 - **The fighter's vocabulary.** It is learned per fighter and shared between courses. A
   new fighter has none, and its first searches build it, which is most of their cost.
   Fighters' vocabularies are kept as `local/tour/<fighter>-vocabulary.pkl`. A loop
@@ -133,7 +134,7 @@ systemd-run --user --unit=btt-loop-NAME -p MemoryMax=27G -p MemorySwapMax=0 \
   .venv/bin/python -B research/target-test/native/frame_course.py \
   --case research/target-test/local/phase5/FIGHTER-on-COURSE-cal-01-case/case.json \
   --output research/target-test/local/tour/course-NN-FIGHTER-COURSE \
-  --build-dir build/host-22/native-gate \
+  --build-dir build/host-24/native-gate \
   --vocabulary research/target-test/local/tour/FIGHTER-vocabulary.pkl \
   SETTINGS
 ```
@@ -376,6 +377,30 @@ the code.
   lists each mode's runs on their own line against the same standard, and the viewer
   badges IBG runs and records set with the glitch.
 
+## Steered RNG
+
+A fighter with a steered RNG code ([native plan](native-plan.md#steered-rng)) is searched on
+a steered origin, and nothing else is asked of the loop:
+
+- **A tick that draws is branched.** The native reports each steerable draw with how many
+  outcomes it has. The search then asks the same pad for the others. A tick that does not
+  draw tries nothing more, and the vocabulary holds no steered pad.
+- **Outcomes that come to the same are one.** Of a draw's children, those whose articles
+  will break the same targets at the same ticks, and whose fighter can act again at the same place, are
+  kept once. Until then a cell tells its states apart by what they rolled.
+- **A press is judged by the best its roll can come to.** A state with a draw ahead of it is
+  followed with each outcome held for (a spread of six for a flame).
+- **The shot survey asks for every outcome,** the ends of the range as fully as the game's own roll. It
+  takes about four times as long.
+
+Measured on Sheik's first searches of four orders on Zelda's course, same native seed, beam 400
+(ticks, 2026-12-21): plain 712, 683, 778, 726; steered 753, 646, 713, 715. Steered was sooner
+on three of four, 18 ticks on average, in about the same time, which four samples do not
+settle. With the codes but the plain survey it was no better than plain (735, 724, 778, 716): the
+places the steered survey adds are part of what the codes are worth. On the order it lost, it had three
+targets down 13 ticks sooner and gave the lead back on the crossing after. A log's `steered`
+counts the children asked for.
+
 ## Another fighter
 
 Female Wireframe on Mewtwo's course came to 430 ticks in seven rounds from the case
@@ -402,7 +427,7 @@ fighter:
   special, with every target standing, with each target alone and, for a target that
   moves, across its cycle. The guide prices the places as near their targets and the
   order model prices a pair by a shot. Placing is guidance and never evidence.
-- **Pads:** the search has no C-stick (A with a direction covers Ganondorf's attacks).
+- **Pads:** the search has no C-stick but for [steered RNG](#steered-rng) (A with a direction covers Ganondorf's attacks).
   That may not hold for every fighter.
 - **`trim.py --techniques`:** its list (hops, wavedashes, air dodges and wavelands, fast
   fall, double jump) is generic movement, but its value was measured on Ganondorf.

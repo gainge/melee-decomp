@@ -147,6 +147,8 @@ def moves(world):
         gravity = max(0.01, fall[0][1]['velocity'][1] - fall[1][1]['velocity'][1])
         for (button, stick), press in begins.items():
             ((_, root),), = arena.run([(b'K', base.slot, [(R.Place(origin, x0, y0, 1, press),)])])
+            if root is None:
+                continue        # the native has no such move (Zelda's and Sheik's transformation is a trap)
             rises, motions, helpless, carry, ticks = [], frozenset(), False, None, FOLLOW
             for use in range(USES):
                 top, helpless, seen, acts = risen(arena, root, after, gravity)

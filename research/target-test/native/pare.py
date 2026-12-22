@@ -54,9 +54,10 @@ def plainer(pad, before, after, neutral):
     then the sticks.)"""
     if pad == neutral:
         return [before] if before == after != neutral else []
-    stick = R.Pad(neutral.record[:4] + pad.record[4:])
+    stick, quiet = R.Pad(neutral.record[:4] + pad.record[4:]), R.Pad(pad.record[:6] + neutral.record[6:])
+    alone = R.Pad(neutral.record[:4] + pad.record[4:6] + neutral.record[6:])
     buttons = R.Pad(pad.record[:4] + neutral.record[4:])
-    return [option for option in dict.fromkeys((neutral, before, stick, buttons)) if option != pad]
+    return [option for option in dict.fromkeys((neutral, before, alone, stick, buttons, quiet)) if option != pad]
 
 
 def pare(world, pads, neutral):

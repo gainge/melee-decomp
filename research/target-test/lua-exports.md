@@ -191,6 +191,7 @@ Clock, setup and RNG seed come from the origin. Native-only seed, geometry or se
 overrides are not exportable, and an unregistered override is rejected. The one
 RNG code is [Set RNG Seed](#rng-seed), which writes the origin's own seed, the value
 the capture observed and the native engine starts from; it never chooses another.
+A steered origin's export also lists its fighter's [outcome code](native-plan.md#steered-rng).
 Any other RNG-forcing code would need a shared capture/native definition and a replay
 qualification, rather than accepting an arbitrary code list from a run envelope.
 The one exception is [DTM conversions](#conversions): their registered extra codes
@@ -342,7 +343,7 @@ qualified start. The table is parsed as data. If it has a BTT playback header,
 the pairing, mode, clock and any seed code must agree with the selected origin. A
 header without a seed code (an export from before it) is accepted; the result lists
 the origin's seed code like any export. Paring depends on the native simulator, whose
-model covers the pairing codes, IBG and the origin's seed.
+model covers the pairing codes, IBG, steered RNG and the origin's seed.
 
 Dolphin establishes the baseline by playing the submitted inputs, `pre` included.
 Paring changes nothing before tick 85, so an uploaded `pre` field stands as given in

@@ -87,7 +87,8 @@ One page, two regions:
 
 - **Browse**: a filterable table of runs (fighter, course, status, time, name,
   tags, text search), sorted by time by default, grouped per pairing with the
-  best run marked. An IBG badge identifies runs on an IBG origin.
+  best run marked. An IBG badge identifies runs on an IBG origin, and a Steered RNG badge those on one with its
+  fighter's [outcome code](native-plan.md#steered-rng).
   A row shows its time difference from the user-entered record for its pairing in
   `runs/records.json`. IBG times are as valid as standard ones, as on modern
   leaderboards, so a pairing has one record and one best whatever the mode; a record

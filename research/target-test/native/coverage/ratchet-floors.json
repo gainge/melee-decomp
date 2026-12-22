@@ -4236,6 +4236,194 @@
         }
       ],
       "rng_codes": true
+    },
+    {
+      "id": "game-and-watch-rng-chef-last-01",
+      "case_file": "research/target-test/local/phase5/rng-chef-last-01-case/case.json",
+      "setup": {
+        "selection": 3,
+        "fighter": 24,
+        "stage": 63,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "4c2a22ac88c784993b3bdd7f5900fb578c59c7c333b98d9b4f9b26e85fae883f",
+      "reference_sha256": "3fee68fbb3cf724d3a3fa09599be3a775d386305324d3804d3c50f0ea410df90",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 517,
+        "outcome": null
+      },
+      "floor": 517,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "fa342c1e00b38f05eea3675788d39291dc1c8508",
+            "dirty": true,
+            "diff_sha256": "ac32c009f7a6556af58cf9ab37b85c66e5174b4b841ca3536db36feaded99fe9",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "fa342c1e00b38f05eea3675788d39291dc1c8508",
+            "dirty": true,
+            "diff_sha256": "ac32c009f7a6556af58cf9ab37b85c66e5174b4b841ca3536db36feaded99fe9",
+            "untracked_sources": []
+          }
+        }
+      ],
+      "rng_codes": true
+    },
+    {
+      "id": "peach-rng-pull-bomb-01",
+      "case_file": "research/target-test/local/phase5/rng-pull-bomb-01-case/case.json",
+      "setup": {
+        "selection": 12,
+        "fighter": 9,
+        "stage": 55,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "5741ea58f31de7818db43060fc044e9b70861f6a57af23b7226cc618fda220ee",
+      "reference_sha256": "c41805f5b587e3da56518263aa121c481711a0cae0e4dfaba9d0d7ad9cac87b3",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 271,
+        "outcome": null
+      },
+      "floor": 271,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "fa342c1e00b38f05eea3675788d39291dc1c8508",
+            "dirty": true,
+            "diff_sha256": "ac32c009f7a6556af58cf9ab37b85c66e5174b4b841ca3536db36feaded99fe9",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "fa342c1e00b38f05eea3675788d39291dc1c8508",
+            "dirty": true,
+            "diff_sha256": "ac32c009f7a6556af58cf9ab37b85c66e5174b4b841ca3536db36feaded99fe9",
+            "untracked_sources": []
+          }
+        }
+      ],
+      "rng_codes": true
+    },
+    {
+      "id": "peach-rng-pull-saturn-01",
+      "case_file": "research/target-test/local/phase5/rng-pull-saturn-01-case/case.json",
+      "setup": {
+        "selection": 12,
+        "fighter": 9,
+        "stage": 55,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "66919db3b97f83ff687599c1791bcdf851483267791e645ad4a64fe2f3a3e7cc",
+      "reference_sha256": "d4e5c847ce7c61e9bf5621ac3735a9261af337503c0f4e58b5beb07550bab8c9",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 271,
+        "outcome": null
+      },
+      "floor": 271,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "fa342c1e00b38f05eea3675788d39291dc1c8508",
+            "dirty": true,
+            "diff_sha256": "ac32c009f7a6556af58cf9ab37b85c66e5174b4b841ca3536db36feaded99fe9",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "fa342c1e00b38f05eea3675788d39291dc1c8508",
+            "dirty": true,
+            "diff_sha256": "ac32c009f7a6556af58cf9ab37b85c66e5174b4b841ca3536db36feaded99fe9",
+            "untracked_sources": []
+          }
+        }
+      ],
+      "rng_codes": true
+    },
+    {
+      "id": "peach-rng-pull-sword-01",
+      "case_file": "research/target-test/local/phase5/rng-pull-sword-01-case/case.json",
+      "setup": {
+        "selection": 12,
+        "fighter": 9,
+        "stage": 55,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "54342288f8cca0eefba7f18d8cc8f6f6b4a8d5b4190a661cfbf479be77539f4a",
+      "reference_sha256": "71d899a90d7089fb3f3457bd0def85d65dd769961ee6889f85a25a5e5784c22c",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 271,
+        "outcome": null
+      },
+      "floor": 271,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "fa342c1e00b38f05eea3675788d39291dc1c8508",
+            "dirty": true,
+            "diff_sha256": "ac32c009f7a6556af58cf9ab37b85c66e5174b4b841ca3536db36feaded99fe9",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "fa342c1e00b38f05eea3675788d39291dc1c8508",
+            "dirty": true,
+            "diff_sha256": "ac32c009f7a6556af58cf9ab37b85c66e5174b4b841ca3536db36feaded99fe9",
+            "untracked_sources": []
+          }
+        }
+      ],
+      "rng_codes": true
     }
   ]
 }

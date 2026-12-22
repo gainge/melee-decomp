@@ -81,7 +81,9 @@ The MVP is **unpaused human fighter gameplay and game physics**.
 - **RNG outcomes.** Each pairing uses one canonical clock. An outcome a route needs
   may be forced by a registered gecko code in capture with a matching native
   override, or reached by searching inputs, delays or clock. A native override with
-  no capture-side equivalent is search guidance, never evidence.
+  no capture-side equivalent is search guidance, never evidence. The registered codes
+  are [steered RNG](#steered-rng), on by default for the fighters that have one. Their
+  times count with every other time of the pairing and are labelled.
 - **Invincibility Bypass Glitch (IBG).** A pairing may be captured and searched with
   the IBG gecko code `0416B074 38600000` on for the whole run, selected at cold boot
   and carried by the route's origin. Standard play stays the default. The code is
@@ -98,7 +100,7 @@ The MVP is **unpaused human fighter gameplay and game physics**.
 Scope was authorized 2026-09-27 and refined 2026-10-01 (HUD), 2026-10-10 (taunts,
 d-pad input, single-run boundary, course flippers), 2026-10-11 (Zelda/Sheik
 transformation), 2026-10-12 (mismatch pairings, RNG outcomes, validation as
-needed) and 2026-11-26 (gecko-forced IBG).
+needed), 2026-11-26 (gecko-forced IBG) and 2026-12-21 (steered RNG).
 
 ### HUD boundary
 
@@ -388,6 +390,53 @@ The origin defines the rules for one run. Standard requests retain their existin
 The native executable consumes the mode before scene initialization. The successful return of the extracted `gm_8016B014` reads that startup choice. Forks and arena workers inherit it, which keeps mode selection out of the tick protocol. The same startup option applies during independent case validation. [Native extraction](native/build_skeleton.py#L1458) · [Session command](native/route.py) · [Case validation](native/dtm_native.py)
 
 Discovery, refinement and capture submission take the route's origin through the usual `--case` interface. Resuming a search requires a matching origin for its measured results. IBG times are as valid as standard ones, so the viewer and reference reports compare both modes with one record per pairing and annotate IBG runs and glitch-set records. Lua route exports carry the pairing's codes into playback. [Search and resume](native/frame_course.py) · [Timing references](native/references.py) · [Capture submission](native/route_capture.py) · [Lua export](native/lua_export.py)
+
+### Steered RNG
+
+Some moves draw their outcome from the shared RNG: whether Green Missile misfires, how
+high a needle leaves. A steered origin boots with its fighter's gecko code, which lets
+an input pick the outcome, so a search can use the move for what it can do instead of
+for what one seed gives. [`rng_steer.py`](native/rng_steer.py) is the registry: the codes, the
+native patches and the inputs that ask for each outcome come from it.
+
+| Fighter | Roll | Input, on the tick of the draw |
+|---|---|---|
+| Sheik | needle height, 9 | C-stick X 1 to 9, lowest to highest |
+| Luigi | Green Missile, 2 | C-stick X 1 misfire, 2 none |
+| Bowser, Giga Bowser | flame, 22 | C-stick X 1 to 11 slowest, 12 to 22 fastest, each from the shallowest angle to the steepest |
+| Mr. Game & Watch | Chef, 3 to 5 | C-stick X *k*: the *k*-th arc not among the last two thrown |
+| Peach | pull, 3 items | control stick X to the right of neutral: Bob-omb to 0.3, Mr. Saturn to 0.4, Beam Sword beyond |
+
+**The draw is still made.** A code hooks the instruction after the draw's call and
+replaces the result, so every later draw is the one it would have been.
+
+**The channel is C-stick X, 1 to 22 of 80, with Y at 0.** Target Test zeroes a human's
+C-stick before the fighter reads it, and the camera reads only its Y. Twenty-two is
+under the fighter's own C-stick deadzone (0.28), so steering stays invisible to the fighter with
+the C-stick let through in 1P, and a C-stick attack or ASDI (0.7) steers nothing. Any
+other value leaves the game's own roll. Peach keeps the control-stick code recordings are
+already made with.
+
+**What can be asked for.** Every outcome of a discrete roll. Of a continuous one, both
+extremes, exactly, and an even spread between; each value is one the game can draw.
+
+**Modes.** An origin carries `rng_codes`, as it carries `ibg`, and the two combine. A code
+moves the boot seed, so a steered pairing has its own calibration, which boots twice.
+Calibrations and dashboard searches are steered by default for a fighter with a code
+(`rng_steer.default`); `--no-rng-codes` asks for the plain origin.
+
+**Whether a seed exists.** The RNG has 32 bits of state, and a route that needs more luck than
+that has probably no seed behind it. A misfire is 3 bits, a needle 3.2, one chosen item of Peach's 8 to
+10. `pare.py` drops the steering a route does not need.
+
+**Left out:** Shadow Ball's wobble (drawn again every 12 ticks of flight, while the fighter acts), Judge
+(the hammers differ little in what they reach), and rolls that change nothing a target
+sees (Megavitamin colours, turnip faces, Pikachu's Quick Attack sparks). Blizzard's angle and
+Peach's forward smash are candidates not yet built.
+
+**Evidence.** Eleven captures ask for every outcome of every roll above and match Dolphin on every
+tick; they are floors (`rng-*` in [the ratchet](native/coverage/ratchet-floors.json)).
+How a search uses the codes: [course loop](course-loop.md#steered-rng).
 
 ### Background: coverage as needed
 

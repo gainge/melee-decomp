@@ -139,6 +139,7 @@ from pathlib import Path
 import arena as A
 import geometry as G
 import intercept as I
+import rng_steer as RS
 import route as R
 import sim as S
 import techniques as T
@@ -191,6 +192,7 @@ FINE = struct.Struct('<15i')
 RIDERS = 16                       # states riding one route at once, each a different count of ticks ahead of it
 LEADS = 60                        # ticks ahead of a state at most that a route's inputs are tried from
 LAGS = 20                         # and ticks behind it: a route boarded late is still a known way to the end
+ROLL = struct.Struct('<i')         # what a cell's states have rolled, where that sets them apart (Beam.rolled)
 NEARBY = 6.0                      # units to a side of where a route stood within which a state is tried on its inputs
 TRIES = 3                         # states tried on a route's inputs at each count of ticks ahead
 TRIED = 256                       # states tried so on one tick at most
@@ -233,10 +235,11 @@ def niche(state):
             (vx > 0.3) - (vx < -0.3), 1 if vy > 0.5 else max(-FALLS, math.floor(vy / FALLING)) if vy < -0.5 else 0)
 
 
-def cell_key(*values):
+def cell_key(*values, roll=0):
     """A fine cell as one number, the same in every process: ties between states are broken by it, and
     Python's own hash of bytes differs from run to run, which made two runs of one search two searches."""
-    return int.from_bytes(hashlib.blake2b(FINE.pack(*values), digest_size=8).digest(), 'little', signed=True)
+    packed = FINE.pack(*values) + (ROLL.pack(roll) if roll else b'')
+    return int.from_bytes(hashlib.blake2b(packed, digest_size=8).digest(), 'little', signed=True)
 
 
 class Vocabulary:
@@ -594,6 +597,12 @@ class Beam:
         origin = session.origin
         base = S.Actions(origin, 'full')
         self.pads = [base.pad(buttons, stick) for buttons in BUTTONS for stick in STICKS]
+        # A steered origin (rng_steer.py): after the pads the vocabulary chooses among, the same pads asking for each
+        # outcome of the fighter's roll, pad + plain * outcome. Only a tick that draws tries them (expand).
+        self.plain, self.site, self.steered = len(self.pads), RS.site_of(origin), 0
+        if self.site is not None:
+            self.pads += [RS.steered(origin, pad, self.site.id, outcome) for outcome in range(1, self.site.options + 1)
+                          for pad in self.pads[:self.plain]]
         self.expansions, self.rollouts, self.trails, self.visits, self.ways, self.hits = 0, 0, {}, {}, {}, set()
         self.rails, self.legs, self.trials, self.scorers = [], {}, 0, None
         self.timed = []     # (target, x, y, tick, ticks) of each leg of a known route (learn)
@@ -904,7 +913,7 @@ class Beam:
         under the next and take one special fewer; a search begun seven ticks before that fall can part
         from a fast one kept only fast falls, whatever the beam."""
         node, pad, state, held, _ = child
-        key = niche(state) + (held, self.vocabulary.rank(kind(node.state, node.held), pad) if node is not None else 0)
+        key = niche(state) + (held, self.vocabulary.rank(kind(node.state, node.held), pad % self.plain) if node is not None else 0)
         if not self.args.spread:
             return key
         x, y = state['position']
@@ -1523,7 +1532,7 @@ class Beam:
             chosen = None if counting else self.vocabulary.choose(key)
             whole = chosen is None
             if whole:
-                chosen = range(len(self.pads))
+                chosen = range(self.plain)
             elif node.state['ground_or_air'] and node.state['motion_id'] in AERIALS and tick % 2 and not free(node.state):
                 # The shield press that halves an aerial's landing shows in no cell, so it is in no choice.
                 # (Not once the aerial can be acted out of: the shield is then an air dodge, and with it in
@@ -1542,7 +1551,7 @@ class Beam:
                 branches += [(self.pads[pad],) + (self.pads[0],) * self.vocabulary.LATER for pad in chosen]
             requests.append((node, branches))
             asked.append((node, key, chosen, whole and not counting))
-        fresh, done = {}, None
+        fresh, done, children = {}, None, []
         for (node, key, chosen, whole), replies in zip(asked, self.branches(requests)):
             self.expansions += len(replies)
             for state in replies:
@@ -1552,10 +1561,12 @@ class Beam:
             if whole:
                 later = [None if state is None else (physical(state), state['terminal']) for state in replies[len(chosen):]]
                 self.vocabulary.learn(key, cells, later)
+            children.append((node, key, [(pad, state, cell) for pad, state, cell in zip(chosen, states, cells) if state is not None]))
+        if self.site is not None:
+            children += self.outcomes_of(children)
+        for node, key, family in children:
             before = physical(node.state)
-            for pad, state, cell in zip(chosen, states, cells):
-                if state is None:
-                    continue
+            for pad, state, cell in family:
                 if self.spare:
                     # The climbing moves this air has used, by their motions: until the fighter stands again.
                     spent = node.state.get('spent', 0) if state['ground_or_air'] else 0
@@ -1567,12 +1578,78 @@ class Beam:
                     if state['outcome'] == COMPLETED and done is None:
                         done = (node, pad)
                     continue
-                held = pad // count
+                held = pad % self.plain // count
                 stall = node.stall + 1 if cell == before else 0
-                fine = cell_key(*cell, held, stall, self.vocabulary.rank(key, pad))
+                roll = self.rolled(node.state, state, pad // self.plain) if self.site is not None else 0
+                fine = cell_key(*cell, held, stall, self.vocabulary.rank(key, pad % self.plain), roll=roll)
                 if fine not in self.seen and ~fine not in self.seen:
                     lodge(fresh, fine, (node, pad, state, held, stall))
         return fresh, done
+
+    def outcomes_of(self, children):
+        """The children again of every pad whose tick made a steerable draw, asking for each outcome but the one
+        the game rolled: [(node, its kind, [(pad, state, cell)])].
+
+        Whether a tick draws is the engine's to say, so nothing of a fighter's moves is known here and a tick
+        that does not draw costs nothing. Of pads whose children share a cell one is asked: what they rolled
+        is all the outcomes will tell apart."""
+        asked, count = [], len(STICKS)
+        for node, key, family in children:
+            seen, wanted = set(), []
+            for pad, state, cell in family:
+                which = (cell, pad // count, self.vocabulary.rank(key, pad))
+                if state['steer_draws'] == node.state['steer_draws'] or which in seen:
+                    continue
+                seen.add(which)
+                wanted += [pad + self.plain * outcome for outcome in range(1, state['steer_options'] + 1)
+                           if outcome != state['steer_drawn'] + 1]
+            if wanted:
+                asked.append((node, key, wanted))
+        replies = self.branches([(node, [(self.pads[pad],) for pad in wanted]) for node, _, wanted in asked])
+        self.steered += sum(map(len, replies))
+        self.expansions += sum(map(len, replies))
+        return [(node, key, [(pad, self.mark(state, node.state['broken_targets']), physical(state))
+                             for pad, state in zip(wanted, states) if state is not None])
+                for (node, key, wanted), states in zip(asked, replies)]
+
+    def rolled(self, before, state, asked):
+        """What sets a state apart that its cell does not show: the outcomes it has rolled, for as long as they
+        last (Site.lasts), 0 once they are spent. A misfire looks like any Green Missile until it fires."""
+        roll = before.get('roll', 0)
+        if state['steer_draws'] != before['steer_draws']:
+            drawn = state['steer_drawn'] + 1
+            outcome = asked or (drawn if drawn <= state['steer_options'] else self.site.options + 1)
+            roll = (roll * 31 + outcome) % 0x7FFFFFFF
+        elif not (state['flying'] or not free(state) or self.site.lasts == 'held' and state['own_items']):
+            roll = 0
+        state['roll'] = roll
+        return roll
+
+    def alike(self, fresh, ends):
+        """Of the outcomes of one draw, one of each that comes to the same: what the articles out will break and
+        when, and where the fighter can act again. Nine heights of a needle that all pass a target by are one
+        needle, the game's own where it is among them. And an article's outcome is from here on what it will
+        break, so that states owed the same are one cell again."""
+        families = {}
+        for fine, (node, pad, state, held, stall) in fresh.items():
+            if state['steer_draws'] != node.state['steer_draws']:
+                families.setdefault((id(node), physical(state), held, stall), []).append((pad // self.plain, pad, fine))
+        for family in families.values():
+            known = set()
+            for _, _, fine in sorted(family):
+                state = fresh[fine][2]
+                owed = tuple(sorted(state.get('promise', {}).items()))
+                comes_to = (owed, tuple(sorted({(end['tick'], end['broken_targets'], end['motion_id'], *(round(value, 1) for value in end['position']))
+                                                for end in ends[fine]})))
+                if comes_to in known:
+                    del fresh[fine], ends[fine]
+                    continue
+                known.add(comes_to)
+                if self.site.lasts == 'flight' and self.args.promise:
+                    roll = 0
+                    for slot, tick in owed:
+                        roll = (roll * 31 + tick * 32 + slot + 1) % 0x7FFFFFFF
+                    state['roll'] = roll
 
     def settle(self, fresh):
         """{fine cell: the states each child is judged from}: itself if it can act, else where it first can
@@ -1629,6 +1706,14 @@ class Beam:
             for side in sides:
                 walled = abs(side) == WALLED
                 first, was = (self.walls[side] if walled else self.sticks[side] + button), known.get(side)
+                if not side and self.site is not None:
+                    # And what its parent was followed with an outcome held for (looked), where this is that a tick on.
+                    drew = state['steer_draws'] != node.state['steer_draws']
+                    for look, (begun, how, end) in [(key[1], entry) for key, entry in known.items() if type(key) is tuple]:
+                        if begun == pad % self.plain and how == aerial and pad // self.plain == (look if drew else 0):
+                            followed[0, look] = (first, aerial, end)
+                            if end is not None:
+                                ends.setdefault(fine, []).append(end)
                 if not walled and was is not None and was[0] == pad and was[1] == aerial:
                     # Its pad is the one its parent was followed with to this side: it is where that
                     # went a tick on, and comes out where that did. Most of a climb's states are such
@@ -1669,18 +1754,68 @@ class Beam:
                     end['marks'] = marks
                     ends.setdefault(fine, []).append(end)
                 self.settled[fine][side] = (first, aerial, end)
+        if self.site is not None:
+            self.looked(fresh, ends)
         for fine in [fine for fine in fresh if fine not in ends]:
             del fresh[fine]
         if self.args.promise:
             before = time.perf_counter()
             self.promise(fresh, ends)
             self.promising += time.perf_counter() - before
+        if self.site is not None:
+            self.alike(fresh, ends)
         for fine, found in ends.items() if self.spare else ():
             # (What a state is judged from has used what the state has.)
             spent = fresh[fine][2].get('spent', 0) if fine in fresh else 0
             for end in found:
                 end['spent'] = spent if end['ground_or_air'] else 0
         return ends
+
+    def looked(self, fresh, ends):
+        """Follow again, the stick let go, each state that has a steerable draw ahead of it before it can act:
+        with each outcome held for, so that it is judged by the best its roll can be and not by the one the game
+        would make. A search told only the game's own roll lets a press go before the draw it is made for."""
+        asked = {}
+        for fine, followed in self.settled.items():
+            if fine not in fresh or 0 not in followed or any(type(side) is tuple for side in followed):
+                continue
+            node, pad, state, _, _ = fresh[fine]
+            _, aerial, end = followed[0]
+            if end is None or end['steer_draws'] == state['steer_draws']:
+                continue
+            press = (state['tick'] + 1) % 2 if aerial in ('shield', 'mash') else 0
+            family = asked.setdefault(id(node), (node, [], []))
+            for look in self.site.ahead():
+                which = (pad, press, 'look', look, aerial)
+                program = self.followers.get(which)
+                if program is None:
+                    program = self.followers[which] = R.Program((R.Step(self.pads[pad], 1, 1),) + self.holding_for(look, aerial, press),
+                                                                HORIZON + 1, False, True)
+                family[1].append((fine, look))
+                family[2].append(program)
+        requests = [(node, programs) for node, _, programs in asked.values()]
+        for (_, entries, _), replies in zip(asked.values(), self.programs(requests)):
+            self.rollouts += len(entries)
+            for (fine, look), (end, marks) in zip(entries, replies):
+                first, aerial, _ = self.settled[fine][0]
+                if end is not None and end['terminal'] and end['outcome'] != COMPLETED:
+                    end = None
+                if end is not None:
+                    if self.floors:
+                        stood = fresh[fine][2]['broken_targets'] & self.virtual
+                        self.mark(end, stood)
+                        marks = [(tick, mask | stood) for tick, mask in marks[:-1]] + [(end['tick'], end['broken_targets'])]
+                    end['marks'] = marks
+                    ends.setdefault(fine, []).append(end)
+                self.settled[fine][0, look] = (first, aerial, end)
+
+    def holding_for(self, look, aerial, press):
+        """settle()'s steps with the stick let go, every tick of them asking for an outcome."""
+        ask = lambda pad: self.pads[pad + self.plain * look]
+        button = {'shield': SHIELD, 'mash': SPECIAL}.get(aerial)
+        if button is not None:
+            return tuple(R.Step(ask(button * ((step + press) % 2)), 0, 1, 'free') for step in range(HORIZON))
+        return (R.Step(ask(SPECIAL if aerial == 'hold' else 0), 0, HORIZON, 'free'),)
 
     def shot(self, state, found):
         """Remember where a projectile appeared and what it will break: only from there, and only what it
@@ -1752,21 +1887,43 @@ class Beam:
                                 for stick in (self.sticks.values() if which[2] else [0])]
                 self.followers[which] = programs
                 asked.setdefault(id(node), (node, [], []))
-                asked[id(node)][1].append((state, len(programs)))
+                asked[id(node)][1].append((state, len(programs), 0))
                 asked[id(node)][2].extend(programs)
+                ahead = max((end['steer_draws'] - state['steer_draws'] for end in ends[fine]), default=0) if self.site is not None else 0
+                if ahead and self.site.lasts == 'flight':
+                    # What is on its way has its roll to come: asked with each outcome held for as well.
+                    looks = self.followers.get((pad, 'promise', 'look'))
+                    if looks is None:
+                        rest = [(R.Step(self.pads[self.plain * look], PROMISE, PROMISE),) if self.aside is None else
+                                (R.Step(self.pads[self.plain * look], self.aside[1], self.aside[1]), R.Step(self.aside[0], PROMISE, PROMISE))
+                                for look in self.site.ahead()]
+                        looks = [R.Program((R.Step(self.pads[pad], 1, 1), *steps), (self.aside[1] if self.aside else 0) + PROMISE + 1, False, True)
+                                 for steps in rest]
+                        self.followers[pad, 'promise', 'look'] = looks
+                    asked[id(node)][1][-1] = (state, len(programs), len(looks) if ahead > 1 else -len(looks))
+                    asked[id(node)][2].extend(looks)
             else:
                 state['promise'] = before['promise']
         for (_, states, _), replies in zip(asked.values(), self.programs([(node, programs) for node, _, programs in asked.values()])):
             self.rollouts += len(replies)
             start = 0
-            for state, ways in states:
+            for state, ways, looks in states:
                 found = {}
-                for _, marks in replies[start:start + ways]:
+
+                def gather(found, marks):
                     for tick, mask in marks or ():
                         for slot in self.order:
                             if slot not in self.floors and mask >> slot & 1 and not state['broken_targets'] >> slot & 1:
                                 found[slot] = min(tick, found.get(slot, tick))
+                    return found
+
+                for _, marks in replies[start:start + ways]:
+                    gather(found, marks)
                 start += ways
+                # One roll to come is one outcome's breaks, the most and then the soonest; several can be one of each.
+                for _, marks in replies[start:start + abs(looks)]:
+                    found = gather(found, marks) if looks > 0 else max(found, gather({}, marks), key=lambda one: (len(one), -sum(one.values())))
+                start += abs(looks)
                 state['promise'] = found
                 if state.pop('fired') and state['held'] is not None:
                     self.shot(state, {slot: tick for slot, tick in found.items() if slot not in state['held']})
@@ -2205,7 +2362,7 @@ class Beam:
             row = self.chances.setdefault(stage, {'target': slot, 'places': len(self.spots.get(slot, ())), 'nearest': None, 'first': {},
                                                    'tight': [0] * 8, 'loose': [0] * 8, 'anywhere': [0] * 4,
                                                    'presses': [0] * 5, 'owed': [0] * 5, 'above': 0.0, 'aimed': [0] * 6})
-            owed, pressed, held = slot in state.get('promise', ()) and not mask >> slot & 1, pad // count == special, fine in kept
+            owed, pressed, held = slot in state.get('promise', ()) and not mask >> slot & 1, pad % self.plain // count == special, fine in kept
             hit = state['broken_targets'] >> slot & 1 and not owed
             row['anywhere'] = [a + b for a, b in zip(row['anywhere'], (owed, owed and held, hit, hit and held))]
             if not free(node.state):
@@ -2410,6 +2567,7 @@ class Beam:
                 if depth % args.report == 0:
                     self.log({'event': 'tick', 'depth': depth, 'frontier': len(frontier), 'children': counts,
                               'expansions': self.expansions, 'rollouts': self.rollouts, 'trials': self.trials,
+                              **({'steered': self.steered} if self.site is not None else {}),
                               'riders': sorted(node.rides[1] - node.state['tick'] for node in frontier if node.rides is not None),
                               'kinds': len(self.vocabulary.known),
                               'seconds': round(time.perf_counter() - started, 1),

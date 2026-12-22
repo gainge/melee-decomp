@@ -114,7 +114,10 @@ name and add `--ibg`. For example, from the repository root:
     --name giga-bowser-ibg-cal-02 --build-dir build/ibg/native-gate
 ```
 
-Calibration boots Dolphin twice because changing the code list can change the RNG seed.
+A fighter with a [steered RNG](../native-plan.md#steered-rng) code is calibrated with it;
+`--no-rng-codes` leaves it out.
+
+Such a calibration boots Dolphin twice because changing the code list can change the RNG seed.
 Use the resulting `local/phase5/<name>-case/case.json` as `--case` for discovery and
 refinement. Each job uses that origin throughout. Capture submission and verified Lua
 route export derive the code from it. The viewer labels IBG runs and ranks them within

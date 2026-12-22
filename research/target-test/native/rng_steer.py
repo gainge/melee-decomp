@@ -67,13 +67,22 @@ _FLAME_WORDS = (0x00000000, 0x3DCCD000, 0x3E4CCC00, 0x3E999800, 0x3ECCCC00, 0x3F
 @dataclass(frozen=True)
 class Site:
     """One steerable roll. `id` is what the native reports it by (steer_site);
-    `patches` are (original, replacement[, count]) in `source`."""
+    `patches` are (original, replacement[, count]) in `source`. `lasts` says how
+    long two states that differ only in the outcome are two states to a search:
+    in the 'flight' of what it made (told apart by what that will break), until
+    the 'move' is over, or while the item is 'held'. `looks` are the outcomes a
+    search looks ahead with before the draw is made: all, or a spread of many."""
     id: int
     name: str
     options: int
     source: str
     patches: tuple
     outcomes: str
+    lasts: str = 'flight'
+    looks: tuple = ()
+
+    def ahead(self):
+        return self.looks or tuple(range(1, self.options + 1))
 
 
 NEEDLE = Site(1, 'needle height', 9, 'src/melee/ft/kinds/ftSeak/ftseakspecialn.c',
@@ -82,20 +91,20 @@ NEEDLE = Site(1, 'needle height', 9, 'src/melee/ft/kinds/ftSeak/ftseakspecialn.c
 MISFIRE = Site(2, 'Green Missile', 2, 'src/melee/ft/kinds/ftLuigi/ftluigispecials.c',
                (('HSD_Randi(sa->x44_LUIGI_GREENMISSILE_MISFIRE_CHANCE)',
                  'native_steer_index(2, 2, HSD_Randi(sa->x44_LUIGI_GREENMISSILE_MISFIRE_CHANCE))'),),
-               'X=1: misfire; X=2: none')
+               'X=1: misfire; X=2: none', lasts='move')
 FLAME = Site(3, 'flame', 2 * FLAME_ANGLES, 'src/melee/it/kinds/itkoopaflame.c',
              (('rng = HSD_Randf();\n        min = attrs->x8_min_speed;',
                'rng = native_steer_flame(0, HSD_Randf());\n        min = attrs->x8_min_speed;'),
               ('rng = HSD_Randf();\n        range = attrs->x14_max_angle',
                'rng = native_steer_flame(1, HSD_Randf());\n        range = attrs->x14_max_angle')),
-             'X=1..11: slowest, shallowest to steepest; X=12..22: the same, fastest')
+             'X=1..11: slowest, shallowest to steepest; X=12..22: the same, fastest', looks=(1, 6, 11, 12, 17, 22))
 SAUSAGE = Site(4, 'sausage', 5, 'src/melee/ft/kinds/ftGameWatch/ftgamewatchspecialn.c',
                (('HSD_Randi(var_r28)', 'native_steer_index(4, var_r28, HSD_Randi(var_r28))'),),
                'X=k: the k-th of the arcs not among the last two thrown, flattest first')
 PULL = Site(5, 'pull', 3, 'src/melee/ft/kinds/ftPeach/ftpeachspeciallw.c',
             (('HSD_Randi(da_x14) == 0', 'native_steer_pull(0, GET_FIGHTER(gobj)->input.lstick[0].x, HSD_Randi(da_x14)) == 0'),
              ('randi = HSD_Randi(odds);', 'randi = native_steer_pull(1, GET_FIGHTER(gobj)->input.lstick[0].x, HSD_Randi(odds));')),
-            'control stick X at the pull: Bob-omb to 0.3, Mr. Saturn to 0.4, Beam Sword beyond')
+            'control stick X at the pull: Bob-omb to 0.3, Mr. Saturn to 0.4, Beam Sword beyond', lasts='held')
 SITES = {site.id: site for site in (NEEDLE, MISFIRE, FLAME, SAUSAGE, PULL)}
 
 _FLAME_CODE = [
@@ -137,6 +146,25 @@ def code_for(fighter):
         raise ValueError(f'{fighter} has no steered RNG code')
     _, name, lines = FIGHTERS[fighter]
     return name, list(lines)
+
+
+def site_of(origin):
+    """The site a steered origin's fighter has, or None for an origin that is not steered."""
+    if not origin.rng_codes:
+        return None
+    from definitions import resolve_setup
+    (site,), *_ = FIGHTERS[resolve_setup(origin.setup)[0].name]
+    return site
+
+
+def asking(origin, outcome):
+    """A stand-in for a steered origin whose every pad, its neutral one too, asks for one outcome: what a survey
+    presses with to see what a move does when it rolls so. (Of a C-stick site: the pull's is part of its press.)"""
+    import copy
+    held, site = copy.copy(origin), site_of(origin)
+    held.pad = lambda *args, **kwargs: steered(origin, origin.pad(*args, **kwargs), site.id, outcome)
+    held.neutral = lambda: held.pad()
+    return held
 
 
 def default(fighter):

@@ -15,7 +15,8 @@ the files a result can feed into the next search.
 seed empty to start from spawn. The settings start at the tool's parser defaults;
 for a loop, add the course loop's
 [recommended settings](course-loop.md#recommended-settings) under **Additional
-arguments**. Choose **Preview command**, check the budget, and submit. Standard and IBG origins have distinct seeds. For a missing pairing,
+arguments**. Choose **Preview command**, check the budget, and submit. Standard and IBG origins have distinct seeds. **Steered RNG** is on for a fighter that has an
+[outcome code](native-plan.md#steered-rng), and its origins are distinct again. For a missing pairing,
 **Calibrate and submit** runs the existing Dolphin calibration and comparison.
 The search becomes eligible when the pipeline imports a usable case. Its
 calibration details remain linked, including a divergence if one occurred.
@@ -86,7 +87,7 @@ might repeat, reuse its 32-character hexadecimal submission key.
 ## Installation and host settings
 
 Install the units with `scripts/linux-host/install_run_viewer.sh`. This devbox
-uses `build/host-22/native-gate` for searches and a 27 GiB per-job limit. Set
+uses `build/host-24/native-gate` for searches and a 27 GiB per-job limit. Set
 `BTT_SEARCH_BUILD` and `BTT_SEARCH_MEMORY` in `~/.config/btt-search.env` to
 select the iteration build and memory ceiling on another host, then restart
 `btt-run-viewer` and `btt-search`. A job records the executable digest. A

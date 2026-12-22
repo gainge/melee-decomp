@@ -26,6 +26,7 @@ import tempfile
 import threading
 
 import frame_beam as F
+from definitions import setup_for
 import route as R
 
 
@@ -485,6 +486,65 @@ def check_search(origin, args, whole, folder):
             'kinds': len(kept.known), 'gave': late['tick']}
 
 
+
+def check_steered(args):
+    """A steerable draw is a branch of its own on the tick it is made and on no other; a press is judged by the best
+    its roll can come to; and of its outcomes one of each that comes to the same is kept. Of a needle Sheik throws
+    where she stands, and of Luigi's Green Missile, whose misfire shows in nothing until it fires."""
+    found = {}
+    for fighter, course in (('sheik', 'zelda-targets'), ('luigi', 'luigi-targets')):
+        cases = R.calibrated_cases(setup_for(fighter, course), rng_codes=True)
+        if not cases:
+            return None
+        origin = R.Origin(cases[0])
+        flags = F.argument_parser().parse_args(['--case', '-', '--output', '-', '--build-dir', '-', '--order', ','.join(map(str, range(10)))])
+        nothing = origin.neutral()
+        with R.RouteSession(args.executable.resolve(), args.asset_root.resolve(), origin) as session, \
+                F.S.World(session, ticks=300, calibrate=False) as world:
+            beam = F.Beam(session, world, (), flags, F.Vocabulary(len(F.BUTTONS) * len(F.STICKS)), lambda row: None, list(range(10)))
+            beam.promising = 0.0
+            assert len(beam.pads) == beam.plain * (1 + beam.site.options) and beam.vocabulary.pads == beam.plain
+
+            def at(*pads):
+                """The children of the state after `pads`, and what each is judged from."""
+                beam.seen, root = set(), world.root.keep(pads)
+                try:
+                    node = F.Node(None, None, root, root.state)
+                    before = beam.steered
+                    fresh, _ = beam.expand([node], root.state['tick'] + 1)
+                    asked, rolls = beam.steered - before, {}
+                    for _, pad, state, _, _ in fresh.values():
+                        rolls.setdefault(F.physical(state), set()).add(state['roll'])
+                    return asked, rolls, fresh, beam.settle(fresh)
+                finally:
+                    root.close()
+
+            if fighter == 'sheik':
+                press = origin.pad(('B',))
+                asked, _, fresh, ends = at(*[nothing] * 140)
+                assert asked == 0, 'a tick that draws nothing asks for nothing'
+                pressed = next(fine for fine, child in fresh.items() if child[1] == F.SPECIAL)
+                looked = [key for key in beam.settled[pressed] if type(key) is tuple]
+                assert len(looked) == 9, 'a press is followed with every height held for'
+                breaks = {next(tick for tick, mask in end['marks'] if mask) for end in ends[pressed]}
+                assert len(breaks) == 2, 'a low needle reaches the target beside her a tick after a high one'
+                asked, rolls, fresh, ends = at(*[nothing] * 140, press, *[nothing] * 9)
+                assert asked and max(map(len, rolls.values())) == 9, 'the tick of the throw has nine needles'
+                kept = list(fresh.values())
+                assert len(kept) == 2 * len({child[3] for child in kept}), 'and those that come to the same are one'
+                assert len({tuple(child[2]['promise'].items()) for child in kept}) == 2
+                found[fighter] = len(kept)
+            else:
+                # (Over the flipper that crosses his spawn.)
+                jump, side = origin.pad(('X',)), F.STICKS.index((F.T.FULL, 0))
+                asked, rolls, fresh, ends = at(*[nothing] * 126, *[jump] * 5, *[nothing] * 20, *[jump] * 3, *[nothing] * 8)
+                missiles = [child for child in fresh.values() if child[1] % beam.plain == F.SPECIAL + side]
+                assert len(missiles) == 2 and len({child[2]['roll'] for child in missiles}) == 2, 'one cell, two states'
+                assert len({F.physical(child[2]) for child in missiles}) == 1
+                found[fighter] = len(missiles)
+    return found
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--executable', type=Path, required=True)
@@ -510,9 +570,10 @@ def main():
         assert result.stop_reason == 'completed'
         whole = origin.recorded.pads[:result.ticks]
     sideways = check_sideways(origin, args, whole)
+    steered = check_steered(args)
     with tempfile.TemporaryDirectory() as folder:
         report = check_search(origin, args, whole, Path(folder))
-    report = {**report, 'jumps': sideways, 'passed': True}
+    report = {**report, 'jumps': sideways, 'steered': steered, 'passed': True}
     print(json.dumps(report))
     if args.report:
         args.report.write_text(json.dumps(report) + '\n')

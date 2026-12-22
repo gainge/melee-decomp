@@ -113,7 +113,7 @@ Peach's turnip pull and forward smash (`ftpeachspeciallw.c:44`, `:90`;
 needles draw RNG directly; Pikachu and Pichu's recovery draws two floats for particle
 placement (`ftpikachuspecialhi.c:199`). Effect, particle and HUD code consumes the same
 stream, which is why the simulator keeps those RNG-consuming paths and omits only
-display output. Young Link's initialization writes an animation-derived timing value
+display output. The rolls a search can ask for are [steered RNG](native-plan.md#steered-rng). Young Link's initialization writes an animation-derived timing value
 through archive-backed attributes (`ftclink.c:324`), so attribute data is not
 automatically immutable.
 
