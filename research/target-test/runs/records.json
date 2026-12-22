@@ -49,6 +49,14 @@
     "mario/marth-targets": {
       "centiseconds": 760,
       "source": "TAS record supplied by the user on 2026-12-09; the RTA record given is 7.78"
+    },
+    "game-and-watch/luigi-targets": {
+      "centiseconds": 255,
+      "source": "TAS record supplied by the user on 2026-12-21"
+    },
+    "game-and-watch/ganondorf-targets": {
+      "centiseconds": 372,
+      "source": "TAS record supplied by the user on 2026-12-21"
     }
   }
 }
