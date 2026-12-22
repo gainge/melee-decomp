@@ -1,0 +1,161 @@
+"""Steered RNG: per-fighter gecko codes that let an input pick a move's roll.
+
+Some moves draw their outcome from the shared RNG (Luigi's misfire, a needle's
+height). A registered code replaces the *result* of that draw by what the
+player holds on the tick it is made; the draw itself is still made, so every
+later one is the draw it would have been. The same registry patches the native
+engine (whole_units.apply_patches), gives the capture its codes
+(dtm_intake.gecko_for) and tells a search which inputs ask for which outcome.
+A pairing is steered from cold boot, as IBG is: an origin carries the mode
+(native-plan.md#steered-rng).
+
+**The channel** is port 1's C-stick: X of 1 to N with Y at 0 picks outcome 1
+to N, and anything else leaves the draw alone. The match rule zeroes a human's
+C-stick in Target Test and the camera reads its Y only. N never passes
+MAX_OPTIONS, which is under the fighter's own C-stick deadzone (0.28 of 80), so
+steering is no C-stick input, and a C-stick input no steering, even with the
+C-stick let through in 1P (extra_codes.CSTICK).
+
+Every outcome of a discrete roll can be asked for. A continuous one has both of
+its extremes and an even spread between, each a value the game can draw.
+
+Peach's pull is the exception: it keeps the code the community's recordings
+use, which reads the control stick's X.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+MAX_OPTIONS = 22
+
+
+@dataclass(frozen=True)
+class Hook:
+    """A C2 code at `address`, the instruction after a draw's `bl`, which the hook ends with."""
+    address: int
+    original: int
+    body: tuple[int, ...]
+
+    def lines(self):
+        words = [*self.body, self.original]
+        # The handler writes its branch back over the last word, which has to be the second of a pair.
+        words += [0x60000000, 0] if len(words) % 2 == 0 else [0]
+        return [f'{0xC2000000 | self.address & 0x1FFFFFF:08X} {len(words) // 2:08X}'] + [
+            f'{a:08X} {b:08X}' for a, b in zip(words[::2], words[1::2])]
+
+
+def _gate(compare, skip):
+    """r12 = the outcome asked for, from 0; past `skip` bytes of body if none is.
+    X and Y are read as one halfword and turned about, so a Y, a negative X and
+    an X of 0 are all too large for the one compare."""
+    return (0x3D80804C, 0xA18C21E6,     # lis r12, 0x804C; lhz r12, 0x21E6(r12)  (HSD_PadGameStatus[0].subStickX, Y)
+            0x558CC03E, 0x398CFFFF,     # rlwinm r12, r12, 24, 0, 31; addi r12, r12, -1
+            compare, 0x40800000 | skip)  # cmplwi r12, N; bge past
+
+
+def _pick(options):
+    return (*_gate(0x280C0000 | options, 8), 0x7D836378)     # mr r3, r12
+
+
+FLAME_ANGLES = 11
+# The game's own draws nearest an even spread, k/65536: the least and the greatest it can make are the ends.
+FLAME_DRAWS = tuple(round(k * 65535 / (FLAME_ANGLES - 1)) for k in range(FLAME_ANGLES))
+_FLAME_WORDS = (0x00000000, 0x3DCCD000, 0x3E4CCC00, 0x3E999800, 0x3ECCCC00, 0x3F000000,
+                0x3F199900, 0x3F333200, 0x3F4CCC00, 0x3F666600, 0x3F7FFF00)
+
+
+@dataclass(frozen=True)
+class Site:
+    """One steerable roll. `id` is what the native reports it by (steer_site);
+    `patches` are (original, replacement[, count]) in `source`."""
+    id: int
+    name: str
+    options: int
+    source: str
+    patches: tuple
+    outcomes: str
+
+
+NEEDLE = Site(1, 'needle height', 9, 'src/melee/ft/kinds/ftSeak/ftseakspecialn.c',
+              (('HSD_Randi(9)', 'native_steer_index(1, 9, HSD_Randi(9))', 2),),
+              'X=1..9: lowest to highest')
+MISFIRE = Site(2, 'Green Missile', 2, 'src/melee/ft/kinds/ftLuigi/ftluigispecials.c',
+               (('HSD_Randi(sa->x44_LUIGI_GREENMISSILE_MISFIRE_CHANCE)',
+                 'native_steer_index(2, 2, HSD_Randi(sa->x44_LUIGI_GREENMISSILE_MISFIRE_CHANCE))'),),
+               'X=1: misfire; X=2: none')
+FLAME = Site(3, 'flame', 2 * FLAME_ANGLES, 'src/melee/it/kinds/itkoopaflame.c',
+             (('rng = HSD_Randf();\n        min = attrs->x8_min_speed;',
+               'rng = native_steer_flame(0, HSD_Randf());\n        min = attrs->x8_min_speed;'),
+              ('rng = HSD_Randf();\n        range = attrs->x14_max_angle',
+               'rng = native_steer_flame(1, HSD_Randf());\n        range = attrs->x14_max_angle')),
+             'X=1..11: slowest, shallowest to steepest; X=12..22: the same, fastest')
+SAUSAGE = Site(4, 'sausage', 5, 'src/melee/ft/kinds/ftGameWatch/ftgamewatchspecialn.c',
+               (('HSD_Randi(var_r28)', 'native_steer_index(4, var_r28, HSD_Randi(var_r28))'),),
+               'X=k: the k-th of the arcs not among the last two thrown, flattest first')
+PULL = Site(5, 'pull', 3, 'src/melee/ft/kinds/ftPeach/ftpeachspeciallw.c',
+            (('HSD_Randi(da_x14) == 0', 'native_steer_pull(0, GET_FIGHTER(gobj)->input.lstick[0].x, HSD_Randi(da_x14)) == 0'),
+             ('randi = HSD_Randi(odds);', 'randi = native_steer_pull(1, GET_FIGHTER(gobj)->input.lstick[0].x, HSD_Randi(odds));')),
+            'control stick X at the pull: Bob-omb to 0.3, Mr. Saturn to 0.4, Beam Sword beyond')
+SITES = {site.id: site for site in (NEEDLE, MISFIRE, FLAME, SAUSAGE, PULL)}
+
+_FLAME_CODE = [
+    *Hook(0x802ACDB4, 0xC07D0008, (             # the speed's draw, in f1
+        *_gate(0x280C0016, 0x24), 0x280C000B,   # cmplwi r12, 11
+        0x4800000D, 0x00000000, 0x3F7FFF00,     # bl over the slowest and the fastest
+        0x7D6802A6, 0x41800008, 0x396B0004,     # mflr r11; blt +8; addi r11, r11, 4
+        0xC02B0000)).lines(),                   # lfs f1, 0(r11)
+    *Hook(0x802ACDD4, 0xC05D0010, (             # the angle's
+        *_gate(0x280C0016, 0x4C), 0x280C000B, 0x41800008, 0x398CFFF5,   # past 11, less 11
+        0x558C103A, 0x48000031, *_FLAME_WORDS,  # slwi r12, r12, 2; bl over the angles
+        0x7D6802A6, 0x7C2B642E)).lines()]       # mflr r11; lfsx f1, r11, r12
+
+# fighter -> (its sites, its code's name, its code)
+FIGHTERS = {
+    'sheik': ((NEEDLE,), 'RNG: Needle Height (C-Stick X)',
+              [*Hook(0x80112DD0, 0x3C80803D, _pick(9)).lines(),      # on the ground
+               *Hook(0x80112E24, 0x3C80803D, _pick(9)).lines()]),    # in the air
+    'luigi': ((MISFIRE,), 'RNG: Green Missile Misfire (C-Stick X)',
+              Hook(0x80142AE4, 0x2C030000, _pick(2)).lines()),
+    'bowser': ((FLAME,), 'RNG: Flame Speed and Angle (C-Stick X)', _FLAME_CODE),
+    'giga-bowser': ((FLAME,), 'RNG: Flame Speed and Angle (C-Stick X)', _FLAME_CODE),
+    # As many outcomes as the draw has: `cmplw r12, r28`.
+    'game-and-watch': ((SAUSAGE,), 'RNG: Chef Arc (C-Stick X)',
+                       Hook(0x8014E5EC, 0x5464103A, (*_gate(0x7C0CE040, 8), 0x7D836378)).lines()),
+    # Kept word for word: recordings made with it carry over.
+    'peach': ((PULL,), 'PeachPullManipulation', [
+        'C211D08C 00000006', '48000009 00000000', '7D8802A6 C03E0620', 'C00C0000 FC010040',
+        '4181000C 2C030000', '48000008 7C031800', '60000000 00000000',
+        'C211CF10 0000000B', '48000011 00000000', '3E99999A 3ECCCCCD', '7D8802A6 C03E0620',
+        'C00C0000 FC010040', '40810030 C00C0004', 'FC010040 4181000C', '38600000 4800001C',
+        'C00C0008 FC010040', '4181000C 38600003', '48000008 38600005', '80FF0018 00000000']),
+}
+
+
+def code_for(fighter):
+    """(name, lines) of the fighter's code, as dolphin_linux's codes are."""
+    if fighter not in FIGHTERS:
+        raise ValueError(f'{fighter} has no steered RNG code')
+    _, name, lines = FIGHTERS[fighter]
+    return name, list(lines)
+
+
+def apply(source, text):
+    """`source` with its draws passed through the native's steering, each patch asserted."""
+    for site in SITES.values():
+        for original, replacement, *count in site.patches if site.source == source else ():
+            if text.count(original) != (count[0] if count else 1):
+                raise ValueError(f'{source}: steered draw changed: {original[:60]!r}')
+            text = text.replace(original, replacement)
+    return text
+
+
+def steered(origin, pad, site, outcome):
+    """`pad` asking a site for its outcome (from 1), on the tick of the draw: a route.Pad."""
+    import route as R
+    if site == PULL.id:
+        # The press is what pulls, so the stick stays down. The game scales a stick longer than 80 back to 80:
+        # from a full 80 down these land at 23, 26 and 35, each inside its item's range.
+        down = pad.record[5] - origin.neutral().record[5]
+        asked = origin.pad(stick=((24, 28, 40)[outcome - 1], max(-80, min(80, down)))).record[4:6]
+        return R.Pad(pad.record[:4] + asked + pad.record[6:])
+    return R.Pad(pad.record[:6] + origin.pad(cstick=(outcome, 0)).record[6:8])

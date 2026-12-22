@@ -432,11 +432,11 @@ int native_route_state(char* out,size_t size,unsigned tick,bool terminal) {
     VsSceneController* controller = gmVs_GetSceneController();
     NativeRouteSummary s;
     route_summary(&s);
-    return snprintf(out,size,"{\"route_server\":\"state\",\"tick\":%u,\"terminal\":%s,\"outcome\":%u,\"remaining_targets\":%d,\"broken_targets\":%u,\"break_order\":\"%llx\",\"match_frames\":%u,\"timer_seconds\":%u,\"timer_subframes\":%u,\"stock\":%d,\"rng_seed\":%u,\"motion_id\":%d,\"anim_frame\":%.9g,\"allow_interrupt\":%d,\"ground_or_air\":%d,\"facing\":%.9g,\"jumps_used\":%u,\"percent\":%.9g,\"jumpsquat\":%.9g,\"on_platform\":%d,\"input_disabled\":%d,\"wall\":%d,\"wall_jumps_used\":%u,\"can_wall_jump\":%d,\"items\":%u,\"own_items\":%u,\"flying\":%u,\"position\":[%.9g,%.9g],\"velocity\":[%.9g,%.9g],\"hash\":\"%016llx\"}\n",
+    return snprintf(out,size,"{\"route_server\":\"state\",\"tick\":%u,\"terminal\":%s,\"outcome\":%u,\"remaining_targets\":%d,\"broken_targets\":%u,\"break_order\":\"%llx\",\"match_frames\":%u,\"timer_seconds\":%u,\"timer_subframes\":%u,\"stock\":%d,\"rng_seed\":%u,\"motion_id\":%d,\"anim_frame\":%.9g,\"allow_interrupt\":%d,\"ground_or_air\":%d,\"facing\":%.9g,\"jumps_used\":%u,\"percent\":%.9g,\"jumpsquat\":%.9g,\"on_platform\":%d,\"input_disabled\":%d,\"wall\":%d,\"wall_jumps_used\":%u,\"can_wall_jump\":%d,\"items\":%u,\"own_items\":%u,\"flying\":%u,\"steer_draws\":%u,\"steer_site\":%u,\"steer_options\":%u,\"steer_drawn\":%u,\"position\":[%.9g,%.9g],\"velocity\":[%.9g,%.9g],\"hash\":\"%016llx\"}\n",
         tick,terminal?"true":"false",s.outcome,s.remaining,native_broken_targets,native_break_order,controller->state.frame_count,
         controller->state.timer_seconds,controller->state.unk_2C,s.stock,*HSD_RandSeedPtr,
         s.motion_id,s.anim_frame,s.allow_interrupt,s.ground_or_air,s.facing,s.jumps_used,s.percent,s.jumpsquat,s.on_platform,s.input_disabled,s.wall,s.wall_jumps_used,s.can_wall_jump,
-        s.items,s.own,s.flying,s.x,s.y,s.vx,s.vy,s.hash);
+        s.items,s.own,s.flying,native_steered.draws,native_steered.site,native_steered.options,native_steered.drawn,s.x,s.y,s.vx,s.vy,s.hash);
 }
 
 /* The same state as one little-endian struct (route_server.c 'T'), for a
@@ -455,9 +455,10 @@ typedef struct __attribute__((packed)) {
     unsigned int rng_seed; int motion_id; double anim_frame; int allow_interrupt, ground_or_air; double facing;
     unsigned int jumps_used; double percent, jumpsquat; int on_platform, input_disabled, wall;
     unsigned int wall_jumps_used; int can_wall_jump; unsigned int items, own_items, flying;
+    unsigned int steer_draws, steer_site, steer_options, steer_drawn;
     double x, y, vx, vy; unsigned long long hash;
 } NativeRouteStateRecord;
-_Static_assert(sizeof(NativeRouteStateRecord) == 165, "route.STATE_RECORD is this record behind one status byte");
+_Static_assert(sizeof(NativeRouteStateRecord) == 181, "route.STATE_RECORD is this record behind one status byte");
 int native_route_state_binary(unsigned char* out,size_t size,unsigned tick,bool terminal) {
     if (size < sizeof(NativeRouteStateRecord)) return -1;
     VsSceneController* controller = gmVs_GetSceneController();
@@ -475,6 +476,8 @@ int native_route_state_binary(unsigned char* out,size_t size,unsigned tick,bool 
         .on_platform = s.on_platform, .input_disabled = s.input_disabled, .wall = s.wall,
         .wall_jumps_used = s.wall_jumps_used, .can_wall_jump = s.can_wall_jump,
         .items = s.items, .own_items = s.own, .flying = s.flying,
+        .steer_draws = native_steered.draws, .steer_site = native_steered.site,
+        .steer_options = native_steered.options, .steer_drawn = native_steered.drawn,
         .x = route_json_float(s.x), .y = route_json_float(s.y),
         .vx = route_json_float(s.vx), .vy = route_json_float(s.vy), .hash = s.hash };
     memcpy(out, &r, sizeof r);

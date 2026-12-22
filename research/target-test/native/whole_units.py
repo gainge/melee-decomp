@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 
 from definitions import FIGHTER_RUNTIME
+import rng_steer
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -803,12 +804,12 @@ _NULL_PADDING = re.compile(r'^[ \t]*GET_FIGHTER\((?:0|NULL)\);[ \t]*\n', re.M)
 
 
 def apply_patches(source, text):
-    """Apply source's PATCHES entries, each asserted against its target count."""
+    """Apply source's PATCHES entries, each asserted against its target count, then its steered draws."""
     for original, replacement, _, *count in PATCHES.get(source, ()):
         if text.count(original) != (count[0] if count else 1):
             raise ValueError(f'{source}: patch target changed: {original[:60]!r}')
         text = text.replace(original, replacement)
-    return _NULL_PADDING.sub('', text)
+    return _NULL_PADDING.sub('', rng_steer.apply(source, text))
 
 
 def generate(out, only=None):

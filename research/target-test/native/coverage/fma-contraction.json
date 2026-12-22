@@ -774,7 +774,7 @@
    "1c1b58e0a12a26b5"
   ],
   "src/melee/ft/kinds/ftSeak/ftseakspecialn.c:shootNeedles": [
-   "7de5c4136958701f"
+   "b87a2fddacd92d78"
   ],
   "src/melee/ft/kinds/ftSeak/ftseakspecials.c:ftSk_SpecialS_80110490": [
    "b999cfc6030c6c14"
@@ -951,7 +951,7 @@
    "c45c4d68ba0e0ba4"
   ],
   "src/melee/it/kinds/itkoopaflame.c:itKoopaFlame_Spawn": [
-   "cb338ff254a64c10"
+   "ee7b6029786a92ae"
   ],
   "src/melee/it/kinds/itlinkarrow.c:itLinkArrow_802A850C": [
    "a92f37040ddc7f1c"

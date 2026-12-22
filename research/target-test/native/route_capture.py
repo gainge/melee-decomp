@@ -57,17 +57,17 @@ def course_of(setup):
     return course.name if forced_course(fighter.name, course.name) else None
 
 
-def capture(name, movie_bytes, endpoint, course, record, character, ibg=False):
+def capture(name, movie_bytes, endpoint, course, record, character, ibg=False, steer=False):
     """Prepare a request for a movie (on `course` for a mismatch pairing) and
     capture it here and now."""
     folder = ROUTES / name
     movie = folder / f'{name}.dtm'
     movie.write_bytes(movie_bytes)
     request_dir = LOCAL / 'phase3' / name
-    request = prepare_generated(movie, character, name, request_dir, course=course, ibg=ibg, **endpoint)
+    request = prepare_generated(movie, character, name, request_dir, course=course, ibg=ibg, steer=steer, **endpoint)
     result = capture_gameplay.capture(request_dir / 'capture-request.json', trial(name))
-    if ibg:
-        record['ibg'] = True
+    record.update({mode: True for mode, on in (('ibg', ibg), ('steer', steer)) if on})
+    if ibg or steer:
         if record.get('calibration'):
             repeat = capture_gameplay.capture(request_dir / 'capture-request.json', f'{name}-reference-02')
             record['repeat_result'] = canonical(repeat)
@@ -99,10 +99,10 @@ def submit(case, route_path, name, build_dir, tail_ticks=300):
     return capture(name, origin.movie_for(route, tail_ticks), endpoint, course_of(origin.setup),
                    {'schema': 'btt.route-capture.v1', 'origin': origin.id, 'origin_case': canonical(case),
                     'route_sha256': route.sha256(), 'prediction': R.summary(prediction)},
-                   character_of(origin.setup), ibg=origin.ibg)
+                   character_of(origin.setup), ibg=origin.ibg, steer=origin.steer)
 
 
-def calibrate(character, course, name, ticks=240, ibg=False):
+def calibrate(character, course, name, ticks=240, ibg=False, steer=False):
     """A pairing's neutral start: the generated boot, then neutral input that
     covers the course load and `ticks` ticks, with the stage forced for a
     mismatch pairing. Its case is a start state that carries no route, so a
@@ -120,7 +120,7 @@ def calibrate(character, course, name, ticks=240, ibg=False):
     folder.mkdir(parents=True)
     return capture(name, movie, {'bounded_ticks': ticks}, course if mismatch else None,
                    {'schema': 'btt.route-capture.v1', 'calibration': True, 'origin': None,
-                    'clock': CANONICAL_CLOCK, 'prediction': None}, character, ibg=ibg)
+                    'clock': CANONICAL_CLOCK, 'prediction': None}, character, ibg=ibg, steer=steer)
 
 
 def input_alignment(record, case_file):
@@ -156,18 +156,19 @@ def finish(name, build_dir):
     try:
         # An earlier finish may have imported it; every run re-verifies a
         # case against its capture and request.
-        request_ibg = read_json(ROOT / record['request']).get('ibg', False)
-        require(record.get('ibg', False) is request_ibg, 'capture record and request disagree on IBG')
-        if request_ibg and record.get('calibration'):
+        request = read_json(ROOT / record['request'])
+        modes = tuple(request.get(mode, False) for mode in ('ibg', 'steer'))
+        require(modes == (record.get('ibg', False), record.get('steer', False)), 'capture record and request disagree on IBG or steered RNG')
+        if any(modes) and record.get('calibration'):
             repeat = ROOT / record.get('repeat_result', '')
             require(repeat.is_file() and not repeat.samefile(ROOT / record['result']),
-                    'IBG calibration needs a second cold boot')
+                    'a calibration with a mode code needs a second cold boot')
             _, repeated, *_ = inspect_capture(ROOT / record['request'], repeat)
             require(repeated['before_course_setup']['rng'] == observed['before_course_setup']['rng'],
-                    'IBG calibration cold boots produced different seeds')
+                    'the calibration cold boots produced different seeds')
         if record.get('origin_case'):
             source = R.Origin(ROOT / record['origin_case'])
-            require(source.ibg == request_ibg and
+            require((source.ibg, source.steer) == modes and
                     source.seed == int(observed['before_course_setup']['rng'], 16),
                     'captured mode or boot seed differs from route origin')
             require(all(observed['startup'][key] == value for key, value in source.startup.items())
@@ -209,6 +210,7 @@ def main():
     calibration.add_argument('--course', required=True, help="a registered course, e.g. 'pichu-targets'")
     calibration.add_argument('--name', required=True)
     calibration.add_argument('--ibg', action='store_true', help='boot with Invincibility Bypass Glitch enabled')
+    calibration.add_argument('--steer', action='store_true', help="boot with the character's steered RNG code (rng_steer.py)")
     calibration.add_argument('--ticks', type=int, default=240)
     done = commands.add_parser('finish')
     done.add_argument('--name', required=True)
@@ -218,7 +220,7 @@ def main():
         if args.command == 'submit':
             value = submit(args.case, args.route, args.name, args.build_dir, args.tail_ticks)
         elif args.command == 'calibrate':
-            value = calibrate(args.character, args.course, args.name, args.ticks, ibg=args.ibg)
+            value = calibrate(args.character, args.course, args.name, args.ticks, ibg=args.ibg, steer=args.steer)
         else:
             value = finish(args.name, args.build_dir)
     except (ValueError, R.RouteExecutionError) as error:

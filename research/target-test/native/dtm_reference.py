@@ -265,6 +265,8 @@ def build_case(request_path,capture_path,bounded_ticks=None):
             'artifacts':artifacts,'limits':limits}
     if request.get('ibg'):
         origin['initialization']['ibg'] = True
+    if request.get('steer'):
+        origin['initialization']['steer'] = True
     inputs={'schema':'btt.input.v2','representation':'observed_sdk_pad','coordinate':'scene_tick','sampling':'samples',
             'startup':{k:capture['startup'][k] for k in ('pad_lib','master','copy','game')},
             'records':[{'index':r['tick'],'raw':r['raw']} for r in rows],'consumption':mapping}

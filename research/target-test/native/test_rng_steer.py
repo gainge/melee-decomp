@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""Steered RNG's registry: each code hooks the instruction the game has there, asks through a C-stick the
+fighter cannot feel, and is what a steered capture request carries. That the codes and the native agree is
+the floors' to say (the steer cases of coverage/ratchet-floors.json)."""
+from pathlib import Path
+import struct
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parent / 'scripts')]
+import definitions
+import dtm_intake as intake
+import rng_steer as RS
+from test_dtm_intake import movie
+
+DOL = HERE.parent / 'local/extracted/sys/main.dol'
+
+
+def dol_word(data, address):
+    header = struct.unpack_from('>54I', data)
+    for offset, start, size in zip(header[:18], header[18:36], header[36:54]):
+        if start <= address < start + size:
+            return struct.unpack_from('>I', data, offset + address - start)[0]
+    raise ValueError(f'{address:08x} is in no section')
+
+
+def hooks(lines):
+    """[(address, words)] of a code's C2 blocks."""
+    out, at = [], 0
+    while at < len(lines):
+        head, count = (int(word, 16) for word in lines[at].split())
+        assert head >> 24 in (0xC2, 0xC3), lines[at]
+        words = [int(word, 16) for line in lines[at + 1:at + 1 + count] for word in line.split()]
+        assert len(words) == 2 * count
+        out.append((0x80000000 | head & 0x1FFFFFF, words))
+        at += 1 + count
+    return out
+
+
+class Registry(unittest.TestCase):
+    def test_codes_end_with_the_instruction_they_replace(self):
+        if not DOL.is_file():
+            self.skipTest('no extracted main.dol')
+        dol = DOL.read_bytes()
+        for fighter in RS.FIGHTERS:
+            for address, words in hooks(RS.code_for(fighter)[1]):
+                with self.subTest(fighter=fighter, address=hex(address)):
+                    self.assertEqual(words[-1], 0)      # the handler's branch back
+                    # The draw's call is the instruction before (Randi, Randf).
+                    call = dol_word(dol, address - 4)
+                    target = (address - 4 + (call & 0x3FFFFFC) - (0x4000000 if call & 0x2000000 else 0)) & 0xFFFFFFFF
+                    self.assertEqual((call >> 26, call & 3), (18, 1))
+                    self.assertIn(target, (0x80380580, 0x80380528))
+                    original = dol_word(dol, address)
+                    if fighter != 'peach' or address != 0x8011D08C:
+                        body = [word for word in words[:-1] if word != 0x60000000]
+                        self.assertEqual(body[-1], original)
+                    else:       # its compare is made inside, one of two ways
+                        self.assertIn(original, words)
+
+    def test_steering_is_under_the_fighters_deadzone(self):
+        for site in RS.SITES.values():
+            self.assertLessEqual(site.options, RS.MAX_OPTIONS)
+        self.assertLessEqual(struct.unpack('f', struct.pack('f', RS.MAX_OPTIONS / 80))[0], 0.28)
+
+    def test_flame_words_are_draws_the_game_can_make(self):
+        self.assertEqual((RS.FLAME_DRAWS[0], RS.FLAME_DRAWS[-1]), (0, 65535))
+        self.assertEqual([struct.unpack('>f', struct.pack('>I', word))[0] * 65536 for word in RS._FLAME_WORDS],
+                         list(RS.FLAME_DRAWS))
+
+    def test_patches_apply_once(self):
+        root = HERE.parents[2]
+        for site in RS.SITES.values():
+            text = RS.apply(site.source, (root / site.source).read_text())
+            self.assertIn('native_steer_', text)
+            with self.assertRaises(ValueError):
+                RS.apply(site.source, 'nothing to patch')
+        self.assertEqual(RS.apply('src/none.c', 'as it was'), 'as it was')
+
+    def test_registered_fighters(self):
+        self.assertLessEqual(set(RS.FIGHTERS), set(definitions.FIGHTERS))
+        with self.assertRaises(ValueError):
+            RS.code_for('ganondorf')
+
+    def test_request_carries_exactly_the_fighters_code(self):
+        import dolphin_linux
+        with tempfile.TemporaryDirectory() as tmp, patch.object(dolphin_linux, 'runtime', return_value={
+                'identity': 'test', 'manifest_sha256': '0' * 64}):
+            dtm = Path(tmp) / 'boot.dtm'
+            dtm.write_bytes(movie())
+            request = intake.prepare_generated(dtm, 'luigi', 'steer', Path(tmp) / 'request', bounded_ticks=3, steer=True)
+            self.assertEqual(intake.load_generated_request(request), request)
+            name, lines = RS.code_for('luigi')
+            self.assertEqual(request['gecko'], intake.gecko_for('luigi') + [{'name': name, 'lines': lines}])
+            both = intake.gecko_for('luigi', ibg=True, steer=True)
+            self.assertEqual(both, intake.gecko_for('luigi', ibg=True) + [{'name': name, 'lines': lines}])
+            for altered in (dict(request, gecko=intake.gecko_for('luigi')), dict(request, steer=1), dict(request, steer=False),
+                            {k: v for k, v in request.items() if k != 'steer'}):
+                with self.assertRaises(ValueError):
+                    intake.load_generated_request(altered)
+
+
+if __name__ == '__main__':
+    unittest.main(argv=sys.argv[:1])     # the gate's own arguments are for tests with an executable

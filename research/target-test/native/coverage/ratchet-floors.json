@@ -3907,6 +3907,589 @@
         }
       ],
       "ibg": true
+    },
+    {
+      "id": "sheik-steer-sheik-ground-01",
+      "case_file": "research/target-test/local/phase5/steer-sheik-ground-01-case/case.json",
+      "setup": {
+        "selection": 19,
+        "fighter": 7,
+        "stage": 62,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "80a5ddc85673a61907bc16d6e305ac2f69795d46f4a953b0e4e6e6793f573c3d",
+      "reference_sha256": "dc9a6177d23f39085f9c139b0a4b5d47e2fce7af3ee4348648c4ed95e035af2b",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 467,
+        "outcome": null
+      },
+      "floor": 467,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "804f5bf67beefdea6f5fd5e291c51c8a8107fb67",
+            "dirty": true,
+            "diff_sha256": "4842e80f91c00185bc26bbb3406db7795267934126f2aa55630a1f83ea3d257a",
+            "untracked_sources": [
+              "research/target-test/native/rng_steer.py",
+              "research/target-test/native/test_rng_steer.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "804f5bf67beefdea6f5fd5e291c51c8a8107fb67",
+            "dirty": true,
+            "diff_sha256": "4842e80f91c00185bc26bbb3406db7795267934126f2aa55630a1f83ea3d257a",
+            "untracked_sources": [
+              "research/target-test/native/rng_steer.py",
+              "research/target-test/native/test_rng_steer.py"
+            ]
+          }
+        }
+      ],
+      "steer": true
+    },
+    {
+      "id": "sheik-steer-sheik-air-02",
+      "case_file": "research/target-test/local/phase5/steer-sheik-air-02-case/case.json",
+      "setup": {
+        "selection": 19,
+        "fighter": 7,
+        "stage": 62,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "36dcd751675dfb095027dde6bc9bc078164ecdda8c5d60b2a5532074c8181fb2",
+      "reference_sha256": "fbd41105511615627ad97cd3ef3e2566d33630152bd05e30b62b1111c9747aab",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 1468,
+        "outcome": null
+      },
+      "floor": 1468,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "804f5bf67beefdea6f5fd5e291c51c8a8107fb67",
+            "dirty": true,
+            "diff_sha256": "4842e80f91c00185bc26bbb3406db7795267934126f2aa55630a1f83ea3d257a",
+            "untracked_sources": [
+              "research/target-test/native/rng_steer.py",
+              "research/target-test/native/test_rng_steer.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "804f5bf67beefdea6f5fd5e291c51c8a8107fb67",
+            "dirty": true,
+            "diff_sha256": "4842e80f91c00185bc26bbb3406db7795267934126f2aa55630a1f83ea3d257a",
+            "untracked_sources": [
+              "research/target-test/native/rng_steer.py",
+              "research/target-test/native/test_rng_steer.py"
+            ]
+          }
+        }
+      ],
+      "steer": true
+    },
+    {
+      "id": "luigi-steer-luigi-misfire-02",
+      "case_file": "research/target-test/local/phase5/steer-luigi-misfire-02-case/case.json",
+      "setup": {
+        "selection": 7,
+        "fighter": 17,
+        "stage": 51,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "43489972b3048adf93a601b7d1f11069f10215eb3ec06b78d30ba95f8afe4517",
+      "reference_sha256": "76cf96a6fa6b1b57c2f113b90cd8f686a1eb40eeca2c07b76c824ef06fb3514d",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 223,
+        "outcome": null
+      },
+      "floor": 223,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "804f5bf67beefdea6f5fd5e291c51c8a8107fb67",
+            "dirty": true,
+            "diff_sha256": "4842e80f91c00185bc26bbb3406db7795267934126f2aa55630a1f83ea3d257a",
+            "untracked_sources": [
+              "research/target-test/native/rng_steer.py",
+              "research/target-test/native/test_rng_steer.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "804f5bf67beefdea6f5fd5e291c51c8a8107fb67",
+            "dirty": true,
+            "diff_sha256": "4842e80f91c00185bc26bbb3406db7795267934126f2aa55630a1f83ea3d257a",
+            "untracked_sources": [
+              "research/target-test/native/rng_steer.py",
+              "research/target-test/native/test_rng_steer.py"
+            ]
+          }
+        }
+      ],
+      "steer": true
+    },
+    {
+      "id": "luigi-steer-luigi-none-02",
+      "case_file": "research/target-test/local/phase5/steer-luigi-none-02-case/case.json",
+      "setup": {
+        "selection": 7,
+        "fighter": 17,
+        "stage": 51,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "364661dbea00faba13070b685623a9631e6483d7e463306405e7d2c65ed1203c",
+      "reference_sha256": "72fd20e358f099222d2a5304fa2be63dc6bfe4426b498c488b62bfe3cc632582",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 223,
+        "outcome": null
+      },
+      "floor": 223,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "804f5bf67beefdea6f5fd5e291c51c8a8107fb67",
+            "dirty": true,
+            "diff_sha256": "4842e80f91c00185bc26bbb3406db7795267934126f2aa55630a1f83ea3d257a",
+            "untracked_sources": [
+              "research/target-test/native/rng_steer.py",
+              "research/target-test/native/test_rng_steer.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "804f5bf67beefdea6f5fd5e291c51c8a8107fb67",
+            "dirty": true,
+            "diff_sha256": "4842e80f91c00185bc26bbb3406db7795267934126f2aa55630a1f83ea3d257a",
+            "untracked_sources": [
+              "research/target-test/native/rng_steer.py",
+              "research/target-test/native/test_rng_steer.py"
+            ]
+          }
+        }
+      ],
+      "steer": true
+    },
+    {
+      "id": "bowser-steer-bowser-flame-02",
+      "case_file": "research/target-test/local/phase5/steer-bowser-flame-02-case/case.json",
+      "setup": {
+        "selection": 5,
+        "fighter": 5,
+        "stage": 49,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "c475e99a68509285d176b297d351d78c72e3e0a603e3ea4f81d014a5681e7211",
+      "reference_sha256": "257f78578889f711ee97e3bdf82d8248987758ee8097119547529d279b86746b",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 297,
+        "outcome": null
+      },
+      "floor": 297,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "804f5bf67beefdea6f5fd5e291c51c8a8107fb67",
+            "dirty": true,
+            "diff_sha256": "4842e80f91c00185bc26bbb3406db7795267934126f2aa55630a1f83ea3d257a",
+            "untracked_sources": [
+              "research/target-test/native/rng_steer.py",
+              "research/target-test/native/test_rng_steer.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "804f5bf67beefdea6f5fd5e291c51c8a8107fb67",
+            "dirty": true,
+            "diff_sha256": "4842e80f91c00185bc26bbb3406db7795267934126f2aa55630a1f83ea3d257a",
+            "untracked_sources": [
+              "research/target-test/native/rng_steer.py",
+              "research/target-test/native/test_rng_steer.py"
+            ]
+          }
+        }
+      ],
+      "steer": true
+    },
+    {
+      "id": "giga-bowser-steer-giga-flame-02",
+      "case_file": "research/target-test/local/phase5/steer-giga-flame-02-case/case.json",
+      "setup": {
+        "selection": 29,
+        "fighter": 31,
+        "stage": 40,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "2060ba004aefb66134a4742dc55255be309217c571803c60e786b8c5ded53313",
+      "reference_sha256": "05d84ee1339aaa3738f83101f902b9f6b9b1d0b1e318c616d3d23f83736414f5",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 297,
+        "outcome": null
+      },
+      "floor": 297,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "804f5bf67beefdea6f5fd5e291c51c8a8107fb67",
+            "dirty": true,
+            "diff_sha256": "4842e80f91c00185bc26bbb3406db7795267934126f2aa55630a1f83ea3d257a",
+            "untracked_sources": [
+              "research/target-test/native/rng_steer.py",
+              "research/target-test/native/test_rng_steer.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "804f5bf67beefdea6f5fd5e291c51c8a8107fb67",
+            "dirty": true,
+            "diff_sha256": "4842e80f91c00185bc26bbb3406db7795267934126f2aa55630a1f83ea3d257a",
+            "untracked_sources": [
+              "research/target-test/native/rng_steer.py",
+              "research/target-test/native/test_rng_steer.py"
+            ]
+          }
+        }
+      ],
+      "steer": true
+    },
+    {
+      "id": "game-and-watch-steer-chef-02",
+      "case_file": "research/target-test/local/phase5/steer-chef-02-case/case.json",
+      "setup": {
+        "selection": 3,
+        "fighter": 24,
+        "stage": 63,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "a58f96c46f570002dd5926c5f8c80f0a00a94237099b0d17655c7910479cf2b0",
+      "reference_sha256": "52c887c83c97597d2aa574eb8b5e5bb7963e46d7c169b22a54073be6aa5a6b32",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 517,
+        "outcome": null
+      },
+      "floor": 517,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "804f5bf67beefdea6f5fd5e291c51c8a8107fb67",
+            "dirty": true,
+            "diff_sha256": "4842e80f91c00185bc26bbb3406db7795267934126f2aa55630a1f83ea3d257a",
+            "untracked_sources": [
+              "research/target-test/native/rng_steer.py",
+              "research/target-test/native/test_rng_steer.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "804f5bf67beefdea6f5fd5e291c51c8a8107fb67",
+            "dirty": true,
+            "diff_sha256": "4842e80f91c00185bc26bbb3406db7795267934126f2aa55630a1f83ea3d257a",
+            "untracked_sources": [
+              "research/target-test/native/rng_steer.py",
+              "research/target-test/native/test_rng_steer.py"
+            ]
+          }
+        }
+      ],
+      "steer": true
+    },
+    {
+      "id": "game-and-watch-steer-chef-last-02",
+      "case_file": "research/target-test/local/phase5/steer-chef-last-02-case/case.json",
+      "setup": {
+        "selection": 3,
+        "fighter": 24,
+        "stage": 63,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "14faca9545524439b8f4a0247b40c390204861696c5aceb893d3648142f19606",
+      "reference_sha256": "3da1ef121e24ef2c942930d08d1ca29c64febeb6f80c5df3ad7475512baab9f2",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 517,
+        "outcome": null
+      },
+      "floor": 517,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "804f5bf67beefdea6f5fd5e291c51c8a8107fb67",
+            "dirty": true,
+            "diff_sha256": "4842e80f91c00185bc26bbb3406db7795267934126f2aa55630a1f83ea3d257a",
+            "untracked_sources": [
+              "research/target-test/native/rng_steer.py",
+              "research/target-test/native/test_rng_steer.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "804f5bf67beefdea6f5fd5e291c51c8a8107fb67",
+            "dirty": true,
+            "diff_sha256": "4842e80f91c00185bc26bbb3406db7795267934126f2aa55630a1f83ea3d257a",
+            "untracked_sources": [
+              "research/target-test/native/rng_steer.py",
+              "research/target-test/native/test_rng_steer.py"
+            ]
+          }
+        }
+      ],
+      "steer": true
+    },
+    {
+      "id": "peach-steer-pull-bomb-02",
+      "case_file": "research/target-test/local/phase5/steer-pull-bomb-02-case/case.json",
+      "setup": {
+        "selection": 12,
+        "fighter": 9,
+        "stage": 55,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "cbdd92cb086d27aa0c4e2bf1c7ed0adf0b0cc5860eeeedd84c5d15ee37cf32d7",
+      "reference_sha256": "4531342732b65e61975de1f9933e45d2b76184cc8dbd108bd3c010de0773081a",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 271,
+        "outcome": null
+      },
+      "floor": 271,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "804f5bf67beefdea6f5fd5e291c51c8a8107fb67",
+            "dirty": true,
+            "diff_sha256": "4842e80f91c00185bc26bbb3406db7795267934126f2aa55630a1f83ea3d257a",
+            "untracked_sources": [
+              "research/target-test/native/rng_steer.py",
+              "research/target-test/native/test_rng_steer.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "804f5bf67beefdea6f5fd5e291c51c8a8107fb67",
+            "dirty": true,
+            "diff_sha256": "4842e80f91c00185bc26bbb3406db7795267934126f2aa55630a1f83ea3d257a",
+            "untracked_sources": [
+              "research/target-test/native/rng_steer.py",
+              "research/target-test/native/test_rng_steer.py"
+            ]
+          }
+        }
+      ],
+      "steer": true
+    },
+    {
+      "id": "peach-steer-pull-saturn-02",
+      "case_file": "research/target-test/local/phase5/steer-pull-saturn-02-case/case.json",
+      "setup": {
+        "selection": 12,
+        "fighter": 9,
+        "stage": 55,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "d9d602600a3dc0e5e956e52698e96ffa7dd9e76aa5093795547b0adaed2f7f8e",
+      "reference_sha256": "f490c2e29462ecd52f27fa0f7d88f827e57f41b22503c5a0f988c6857cb8bc94",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 271,
+        "outcome": null
+      },
+      "floor": 271,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "804f5bf67beefdea6f5fd5e291c51c8a8107fb67",
+            "dirty": true,
+            "diff_sha256": "4842e80f91c00185bc26bbb3406db7795267934126f2aa55630a1f83ea3d257a",
+            "untracked_sources": [
+              "research/target-test/native/rng_steer.py",
+              "research/target-test/native/test_rng_steer.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "804f5bf67beefdea6f5fd5e291c51c8a8107fb67",
+            "dirty": true,
+            "diff_sha256": "4842e80f91c00185bc26bbb3406db7795267934126f2aa55630a1f83ea3d257a",
+            "untracked_sources": [
+              "research/target-test/native/rng_steer.py",
+              "research/target-test/native/test_rng_steer.py"
+            ]
+          }
+        }
+      ],
+      "steer": true
+    },
+    {
+      "id": "peach-steer-pull-sword-02",
+      "case_file": "research/target-test/local/phase5/steer-pull-sword-02-case/case.json",
+      "setup": {
+        "selection": 12,
+        "fighter": 9,
+        "stage": 55,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "c0363cd741fac0fcc8c63acb276bded6156bcc46dc734b0b4388b25f464a9d0d",
+      "reference_sha256": "3d97f14b7a40cc0f2fb1e78f3c07ae3df0619ff9d94394fa3f9a2539e8c880df",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 271,
+        "outcome": null
+      },
+      "floor": 271,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "804f5bf67beefdea6f5fd5e291c51c8a8107fb67",
+            "dirty": true,
+            "diff_sha256": "4842e80f91c00185bc26bbb3406db7795267934126f2aa55630a1f83ea3d257a",
+            "untracked_sources": [
+              "research/target-test/native/rng_steer.py",
+              "research/target-test/native/test_rng_steer.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "804f5bf67beefdea6f5fd5e291c51c8a8107fb67",
+            "dirty": true,
+            "diff_sha256": "4842e80f91c00185bc26bbb3406db7795267934126f2aa55630a1f83ea3d257a",
+            "untracked_sources": [
+              "research/target-test/native/rng_steer.py",
+              "research/target-test/native/test_rng_steer.py"
+            ]
+          }
+        }
+      ],
+      "steer": true
     }
   ]
 }

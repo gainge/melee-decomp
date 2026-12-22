@@ -20,7 +20,6 @@ import route as R
 
 PAGE = 4096
 ORIGIN = 0xFFFFFFFF
-RECORD = R.STATE_RECORD            # a status byte, then the state
 MARK = struct.Struct('<II')
 STOPS = ('complete', 'terminal', 'budget', 'timeout')
 MESSAGE = 24 << 20                 # route_arena.c reads messages up to 32 MiB
@@ -28,17 +27,17 @@ PROGRAMS = 8192                    # programs kept packed at most
 KEYS = ('tick', 'terminal', 'outcome', 'remaining_targets', 'broken_targets', 'break_order', 'match_frames',
         'timer_seconds', 'timer_subframes', 'stock', 'rng_seed', 'motion_id', 'anim_frame', 'allow_interrupt',
         'ground_or_air', 'facing', 'jumps_used', 'percent', 'jumpsquat', 'on_platform', 'input_disabled', 'wall',
-        'wall_jumps_used', 'can_wall_jump', 'items', 'own_items', 'flying')
+        'wall_jumps_used', 'can_wall_jump', 'items', 'own_items', 'flying', *R.STEER_KEYS)
 
 
 def state_of(fields):
     """The route server's state dict of one unpacked record (as route.decode_state)."""
-    state = dict(zip(KEYS, fields[1:28]))
+    state = dict(zip(KEYS, fields[1:32]))
     state['route_server'] = 'state'
     state['terminal'] = bool(state['terminal'])
     state['break_order'] = format(state['break_order'], 'x')
-    state['position'], state['velocity'] = [fields[28], fields[29]], [fields[30], fields[31]]
-    state['hash'] = format(fields[32], '016x')
+    state['position'], state['velocity'] = [fields[32], fields[33]], [fields[34], fields[35]]
+    state['hash'] = format(fields[36], '016x')
     return state
 
 
@@ -67,6 +66,7 @@ class Arena:
 
     def __init__(self, session, workers=None, slots=4096, slot_pages=1024, base_pages=1 << 15):
         self.session, self.origin = session, session.origin
+        R.require(session.steering, 'this build predates steered RNG and its state record: rebuild it (gate.py)')
         workers = workers or os.cpu_count()
         head = self.head = -(-(8 + 4 * slot_pages) // PAGE) * PAGE
         self.slot_bytes, self.slots_at = head + slot_pages * PAGE, (1 + base_pages) * PAGE
@@ -153,7 +153,7 @@ class Arena:
 
     def _parse(self, op, count, kept, data, at):
         """One request's replies from `data` at `at`: per item (status, state or None[, stop, marks]), and where they end."""
-        out, unpack, size = [], RECORD.unpack_from, RECORD.size
+        out, unpack, size = [], R.STATE_RECORD.unpack_from, R.STATE_RECORD.size
         for index in range(count):
             fields = unpack(data, at)
             at += size

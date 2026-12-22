@@ -753,6 +753,8 @@ int main(int argc, char** argv)
             controller_timeline=argv[arg]+22;
         else if (!strcmp(argv[arg], "--ibg") && !native_ibg)
             native_ibg = true;
+        else if (!strcmp(argv[arg], "--steer") && !native_steer)
+            native_steer = true;
         else if (!strcmp(argv[arg], "--validation-stream") && !native_validation_stream)
             native_validation_stream=true;
         else if (!strcmp(argv[arg], "--numeric-diagnostics"))

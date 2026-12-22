@@ -78,6 +78,9 @@ def origin(value):
     if 'ibg' in value['initialization']:
         require(value['initialization']['ibg'] is True, 'invalid IBG mode')
         keys += ' ibg'
+    if 'steer' in value['initialization']:
+        require(value['initialization']['steer'] is True, 'invalid steered-RNG mode')
+        keys += ' steer'
     obj(value['initialization'], keys, 'initialization')
     integer(value['initialization']['seed'])
     string(value['initialization']['recipe'])

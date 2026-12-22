@@ -16,6 +16,7 @@ from decimal import Decimal, InvalidOperation
 SCRIPTS = Path(__file__).resolve().parents[1] / 'scripts'
 sys.path.insert(0, str(SCRIPTS))
 from definitions import FIGHTERS, course_on, forced_course, setup_for
+import rng_steer
 
 ROOT = Path(__file__).resolve().parents[3]
 MAX_RECORDS = 100_000
@@ -195,10 +196,11 @@ def write_bundle(output, documents, copies=()):
 GENERATED_ROLES = {'movie', 'boot_recipe', 'definitions'}
 
 
-def gecko_for(character, course=None, *, ibg=False):
+def gecko_for(character, course=None, *, ibg=False, steer=False):
     """The codes a generated-boot capture of `character` (on `course`) runs:
     Boot to Break the Targets, unlock-all, Force Character and, for a mismatch
-    pairing, Force Stage. IBG adds the registered match-rule write."""
+    pairing, Force Stage. IBG adds the registered match-rule write, and steered
+    RNG the character's own code (rng_steer.py)."""
     import dolphin_linux as dl
     css = {'ice-climbers': 0x0E, 'sheik': 0x12}.get(character, FIGHTERS[character].selection)
     codes = [dl.BOOT_TO_BTT, dl.UNLOCK_ALL, dl.force_character(css)]
@@ -208,6 +210,9 @@ def gecko_for(character, course=None, *, ibg=False):
     require(type(ibg) is bool, 'invalid IBG mode')
     if ibg:
         codes.append(dl.IBG)
+    require(type(steer) is bool, 'invalid steered-RNG mode')
+    if steer:
+        codes.append(rng_steer.code_for(character))
     return [{'name': name, 'lines': lines} for name, lines in codes]
 
 
@@ -222,7 +227,8 @@ def endpoint_for(expected_time=None, bounded_ticks=None, expect_failure=False, m
 
 
 def prepare_generated(movie, character, name, output, course=None, runtime_identity=None, expected_time=None,
-                      bounded_ticks=None, expect_failure=False, max_records=MAX_RECORDS, max_ticks=MAX_TICKS, ibg=False):
+                      bounded_ticks=None, expect_failure=False, max_records=MAX_RECORDS, max_ticks=MAX_TICKS, ibg=False,
+                      steer=False):
     """A capture request (schema v4) for a movie that begins with the generated
     boot (scripts/boot_movie.py), captured on a Linux runtime with gecko codes
     choosing the character and, for a mismatch pairing, the course."""
@@ -242,9 +248,11 @@ def prepare_generated(movie, character, name, output, course=None, runtime_ident
                              artifact('definitions', Path(__file__).parent / 'definitions.py')],
                'movie': {k: v for k, v in decoded.items() if k != 'records'},
                'expected_setup': setup_for(character, course),
-               'gecko': gecko_for(character, course, ibg=ibg)}
+               'gecko': gecko_for(character, course, ibg=ibg, steer=steer)}
     if ibg:
         request['ibg'] = True
+    if steer:
+        request['steer'] = True
     forced = forced_course(character, course)
     if forced:
         request['force_stage'] = forced.external_kind
@@ -260,6 +268,9 @@ def load_generated_request(request):
     if 'ibg' in request:
         require(request['ibg'] is True, 'invalid IBG mode')
         fields.add('ibg')
+    if 'steer' in request:
+        require(request['steer'] is True, 'invalid steered-RNG mode')
+        fields.add('steer')
     require(set(request) in (fields, fields | {'force_stage'}), 'invalid capture request fields')
     require(request['status'] == 'pending_replay' and request['character'] in FIGHTERS, 'unsupported capture envelope')
     roles = {entry['role']: entry for entry in request['artifacts']}
@@ -271,7 +282,8 @@ def load_generated_request(request):
             'incompatible expected setup')
     mismatch = forced_course(request['character'], course.name) is not None
     require(request.get('force_stage') == (course.external_kind if mismatch else None), 'incompatible forced stage')
-    require(request['gecko'] == gecko_for(request['character'], course.name if mismatch else None, ibg=request.get('ibg', False)),
+    require(request['gecko'] == gecko_for(request['character'], course.name if mismatch else None, ibg=request.get('ibg', False),
+                                          steer=request.get('steer', False)),
             'gecko codes differ from the codes this pairing boots with')
     data = locate(roles['movie']['path']).read_bytes()
     decoded = decode(data, request['limits']['max_records'])

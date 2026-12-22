@@ -105,6 +105,8 @@ TESTS = [
          note="floor goals and the floor graph: a search toward every other floor from Fox's standing state is reproducible, its landing replays onto its floor, a one-floor graph build verifies and prices its edges; skips without cases"),
     Test('geometry', 'test_geometry.py', sanitized=False, quick=True,
          note='synthetic wall, floor, ceiling and platform guidance; no game assets needed'),
+    Test('rng_steer', 'test_rng_steer.py', sanitized=False, quick=True,
+         note='steered RNG codes hook the instruction after their draw and end with it, stay under the C-stick deadzone, and are exactly what a steered capture request carries; the DOL check skips without assets'),
     Test('intercept', 'test_intercept.py', sanitized=False, quick=True,
          note='a target that moves is met where it will be: met ahead, waited for, chased, shot at its place when the shot arrives; no game assets needed'),
     Test('order_descent', 'test_order_descent.py', sanitized=False, quick=True,

@@ -2,6 +2,8 @@
 NativeCapabilities native_caps = {.rng_observation_limit=4096, .item_observation_limit=16};
 bool native_integrated_course;
 bool native_ibg;
+bool native_steer;
+NativeSteer native_steered;
 unsigned native_fighter_texture_count;
 bool native_platform_numeric;
 
@@ -20,6 +22,57 @@ bool native_platform_numeric;
 #include <sysdolphin/baselib/memory.h>
 #include <sysdolphin/baselib/robj.h>
 #include <sysdolphin/baselib/jobj.h>
+
+/* Weak: the component builds have no controller. */
+extern HSD_PadStatus HSD_PadGameStatus[4] __attribute__((weak));
+
+/* The outcome port 1's C-stick asks for, from 0, or -1 (rng_steer.py's _gate). */
+static int steer_asked(int options)
+{
+    if (!HSD_PadGameStatus || HSD_PadGameStatus[0].subStickY != 0) return -1;
+    int x = HSD_PadGameStatus[0].subStickX;
+    return x >= 1 && x <= options ? x - 1 : -1;
+}
+
+static void steer_offer(int site, int options, int drawn)
+{
+    native_steered.draws++;
+    native_steered.site = (unsigned) site;
+    native_steered.options = (unsigned) options;
+    native_steered.drawn = (unsigned) drawn;
+}
+
+int native_steer_index(int site, int options, int drawn)
+{
+    if (!native_steer) return drawn;
+    /* A roll with one outcome and a rest (a misfire in eight) has the rest as its last. */
+    steer_offer(site, options, drawn < options ? drawn : options - 1);
+    int asked = steer_asked(options);
+    return asked < 0 ? drawn : asked;
+}
+
+/* A flame's two draws, speed and then angle, are one roll of 22: eleven angles at each end of the speeds. */
+float native_steer_flame(int angle, float drawn)
+{
+    static const float draws[11] = {
+        0 / 65536.0f, 6554 / 65536.0f, 13107 / 65536.0f, 19660 / 65536.0f, 26214 / 65536.0f, 32768 / 65536.0f,
+        39321 / 65536.0f, 45874 / 65536.0f, 52428 / 65536.0f, 58982 / 65536.0f, 65535 / 65536.0f };
+    if (!native_steer) return drawn;
+    /* None of the 22 is what the game rolled, so the drawn outcome is past them. */
+    if (!angle) steer_offer(3, 22, 22);
+    int asked = steer_asked(22);
+    if (asked < 0) return drawn;
+    return angle ? draws[asked % 11] : asked < 11 ? draws[0] : draws[10];
+}
+
+/* Whether Peach pulls an item (0 is yes), then which of the six chances it is: the stick's X at the pull. */
+int native_steer_pull(int item, float stick, int drawn)
+{
+    if (!native_steer) return drawn;
+    if (!item) steer_offer(5, 3, 3);
+    if (!(stick > 0.0f)) return drawn;
+    return !item ? 0 : stick <= 0.3f ? 0 : stick <= 0.4f ? 3 : 5;
+}
 
 /* Own every backing allocation. HSD's original object pools sit above these. */
 static void* allocations[4096];
