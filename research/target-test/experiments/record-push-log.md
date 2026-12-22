@@ -1765,3 +1765,14 @@ fresh vocabulary, `--hours 5.5`, `--descend-jobs 2`, 26 G, `--target 277`.
   showed (238 against 267). Lag grows most into target 1 (stage 5: 223 against 241) and into 5 (stage 8: 271
   against 286). Control **341**; stage 5 **343** (kept measured 264–270); stage 8 **352**. **No gain: F2
   doesn't carry over to Game & Watch here.** At mapped stages so far: 1 gain, 2 ties, 4 losses.
+- **F2 on E29's 408 (Ganondorf's course, standard; descent-4 base frontiers; host-24; 03:55–04:47).** Map: the
+  largest leg lag is into target 1 (stage 2, +10; the beam had it at 135, the route at 150), then into 4 (stage
+  7, +6). Control **408** (E29's base again, on today's build). Stage 2 **408**; stage 7 **408**. No gain.
+  **F2 at mapped stages, all pairings: 1 gain (Popo IBG stage 7), 4 ties, 4 losses.** The 301 stands as
+  F2's one result; as a method it doesn't transfer to another fighter or another course.
+
+### E37. Game & Watch on Ganondorf's course, IBG, steered (started 2026-12-22 04:50)
+
+`local/tour/course-65-game-and-watch-ganondorf-ibg.sh`, unit `btt-course-65`: E36's command on the
+`game-and-watch-on-ganondorf-ibg-rng-cal-01` case, fresh vocabulary, 5.5 h, 26 G, `--target 347` (the TAS's
+3.72 is 223 frames, 348 ticks).
