@@ -1776,3 +1776,11 @@ fresh vocabulary, `--hours 5.5`, `--descend-jobs 2`, 26 G, `--target 277`.
 `local/tour/course-65-game-and-watch-ganondorf-ibg.sh`, unit `btt-course-65`: E36's command on the
 `game-and-watch-on-ganondorf-ibg-rng-cal-01` case, fresh vocabulary, 5.5 h, 26 G, `--target 347` (the TAS's
 3.72 is 223 frames, 348 ticks).
+- **E37 stopped by the user at 6.0 h (10:50): 369 ticks, 244 frames, timer 4.06**, against the TAS's 3.72
+  (348 ticks). First searches (~1 h): 0,7,5,1,8,6,2,9,3,4 → 379; 1,5,0,4,6,2,9,3,8,7 → 413; 4,1,5,7,8,6,2,9,3,0
+  → 421. Round 1 (1.8 h) passed the 379 to **369**, broken 0,1,5,7,8,2+6,9,3,4: 0 at 88, 1 at 144, 5 at 148,
+  7 at 164, 8 at 223, 2+6 at 311 (an 88-tick leg), 9 at 336, 3 at 350, 4 at 368. Rounds 2 and 3 (4.2 h) kept
+  nothing sooner, and no descent ran. The user stopped it here: long stretches of rounds without gain
+  suggest a local minimum, and variance or noise should be tried to get out of one (a follow-up to
+  consider). Pared, captured as `beam-game-and-watch-ganondorf-ibg-244-01`: **matched_terminal** (369 of 369).
+  Registered. As for E36, the 369's order is searched once with its frontiers saved for map and lookahead.
