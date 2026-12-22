@@ -1753,3 +1753,8 @@ refinement, then map and lookahead.
 
 `local/tour/course-64-game-and-watch-luigi-ibg.sh`, unit `btt-course-64`: E35's command on the G&W case, host-24,
 fresh vocabulary, `--hours 5.5`, `--descend-jobs 2`, 26 G, `--target 277`.
+- **E36 ended 02:26 (5.6 h, 25.8 G peak of 26): 341 ticks, 216 frames, 3.60**, against the TAS's 2.55 (153 frames).
+  First searches (50 min): 8,9,0,1,4,6,3,2,5,7 → 343; 3,7,0,2,5,6,4,1,9,8 → 355; 1,7,5,2,0,8,9,4,6,3 → 387.
+  Round 1 (3.8 h, twice E35's) refined 343 → 341 (order 8,0,9,4,1,6,2,5,3,7) and 355 → 351. Round 2
+  (1.8 h) kept nothing sooner. No descent fit in 5.5 h. So for F2, the 341's order was searched once
+  with its frontiers saved (`scratch/gw/f2/base.sh`, the loop's settings, the 341 as its way).
