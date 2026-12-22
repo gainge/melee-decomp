@@ -1784,3 +1784,30 @@ fresh vocabulary, `--hours 5.5`, `--descend-jobs 2`, 26 G, `--target 277`.
   suggest a local minimum, and variance or noise should be tried to get out of one (a follow-up to
   consider). Pared, captured as `beam-game-and-watch-ganondorf-ibg-244-01`: **matched_terminal** (369 of 369).
   Registered. As for E36, the 369's order is searched once with its frontiers saved for map and lookahead.
+- **F2 on E37 (11:50–13:14).** The 369's order was searched once with frontiers saved (369 again). The route
+  map (66 routes, the moves of rounds 2–3) puts the largest leg lag into target 1 (stage 2, +10). The
+  search's own first ticks put it at stage 6 (258 against the route's 311). Control **369**; stage 2
+  **412**; stage 6 **387**.
+
+### Conclusion of the transfer test (2026-12-22)
+
+| Pairing | Mapped stages | Result against its control |
+|---|---|---|
+| Popo, Luigi's, IBG (303, then 301) | 3 | 1 gain (303 → 301), 1 tie, 1 loss |
+| Popo, Luigi's, standard (E34's 322) | 2 | 1 tie, 1 loss |
+| G&W, Luigi's, IBG (341) | 2 | 2 losses |
+| Ganondorf, his own course (E29's 408) | 2 | 2 ties |
+| G&W, Ganondorf's, IBG (369) | 2 | 2 losses |
+
+**F2 at mapped stages: 1 gain, 4 ties, 6 losses. It doesn't transfer to another fighter or course, and on
+the course where it gained it gave one step and no more.** At the one stage that gained, measured picks
+beat random picks three times out of three, so the measurement did something there. But narrowing the
+beam to a few states costs it the spread it needs everywhere else. The harness stays in scratch, and
+nothing of F2 goes into the loop.
+
+What these runs did show:
+- IBG with flipper chains gave Popo's 301 (beats the TAS).
+- Loops reach most of their result in 2–5 h.
+- E36 and E37 stalled after round 1 (341 against TAS 278; 369 against 348) and spent their later rounds on
+  passes that gained nothing. The user reads such stalls as a local minimum to escape with variance or
+  noise; that's the proposed next direction.
