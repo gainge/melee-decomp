@@ -145,8 +145,8 @@ class Origin:
         self.setup = case['origin']['setup']
         self.ibg = case['origin']['initialization'].get('ibg', False)
         require('ibg' not in case['origin']['initialization'] or self.ibg is True, 'invalid origin IBG mode')
-        self.steer = case['origin']['initialization'].get('steer', False)
-        require('steer' not in case['origin']['initialization'] or self.steer is True, 'invalid origin steered-RNG mode')
+        self.rng_codes = case['origin']['initialization'].get('rng_codes', False)
+        require('rng_codes' not in case['origin']['initialization'] or self.rng_codes is True, 'invalid origin steered-RNG mode')
         self.seed = case['origin']['initialization']['seed']
         self.clock = case['origin']['initialization']['clock']
         self.startup = {k: case['input']['startup'][k] for k in ('pad_lib', 'master', 'copy', 'game')}
@@ -310,7 +310,7 @@ class RouteSession:
         self.executable_sha256 = hashlib.sha256(self._image).hexdigest()
         # Whether the build steers RNG and reports it (STATE_RECORD), read as supports_fighter is.
         self.steering = b'"steer_draws":' in self._image
-        require(not origin.steer or self.steering, 'this build predates steered RNG: rebuild it (gate.py)')
+        require(not origin.rng_codes or self.steering, 'this build predates steered RNG: rebuild it (gate.py)')
         build = json.loads((self.executable.parent / 'build-report.json').read_text())
         self.environment = os.environ.copy()
         if build['sanitized']:
@@ -355,7 +355,7 @@ class RouteSession:
     def command(self, timeline, ticks):
         return [str(self.executable), str(self.packages['startup']), str(ticks), '--dtm-course-probe',
                 f'--controller-timeline={timeline}', f'--status-package={self.packages["status"]}',
-                f'--effect-package={self.packages["effect"]}', f'--seed={self.seed}'] + (['--ibg'] if self.origin.ibg else []) + (['--steer'] if self.origin.steer else [])
+                f'--effect-package={self.packages["effect"]}', f'--seed={self.seed}'] + (['--ibg'] if self.origin.ibg else []) + (['--rng-codes'] if self.origin.rng_codes else [])
 
     def run(self, route: Route, full=True) -> RouteResult:
         """Run to the route's last tick or the original outcome. `full` keeps
@@ -409,21 +409,21 @@ def search(session, routes):
             rows[name] = {'score': None, 'native_error': error.stderr.decode(errors='replace')[-2000:]}
     scored = [name for name, row in rows.items() if row['score'] is not None]
     best = min(scored, key=lambda name: (rows[name]['score'], name)) if scored else None
-    return {'schema': 'btt.route-search.v1', 'origin': session.origin.id, 'ibg': session.origin.ibg, 'steer': session.origin.steer, 'seed': session.seed,
+    return {'schema': 'btt.route-search.v1', 'origin': session.origin.id, 'ibg': session.origin.ibg, 'rng_codes': session.origin.rng_codes, 'seed': session.seed,
             'best': best, 'candidates': rows}
 
 
 FLOORS = Path(__file__).resolve().parent / 'coverage/ratchet-floors.json'
 
 
-def origin_cases(setup=None, terminal=False, *, ibg=False, steer=False):
+def origin_cases(setup=None, terminal=False, *, ibg=False, rng_codes=False):
     """Floor cases for the selected setup and mode. Use ibg=None to look up an
     explicit origin ID across every mode, steered RNG included."""
     cases = json.loads(FLOORS.read_text())['cases']
     # Floors whose cases this host does not hold (another host's evidence) cannot start a route.
     return [ROOT / row['case_file'] for row in cases
             if (not terminal or row['endpoint']['kind'] == 'terminal') and (setup is None or row['setup'] == setup)
-            and (ibg is None or (row.get('ibg', False), row.get('steer', False)) == (ibg, steer)) and (ROOT / row['case_file']).is_file()]
+            and (ibg is None or (row.get('ibg', False), row.get('rng_codes', False)) == (ibg, rng_codes)) and (ROOT / row['case_file']).is_file()]
 
 
 def completing_cases(fighter, course=None, *, ibg=False):
@@ -462,7 +462,7 @@ def map_origins(check, executable, asset_root, case_paths, extra=None, workers=8
 ROUTES = ROOT / 'research/target-test/local/routes'
 
 
-def calibrated_cases(setup=None, *, ibg=False, steer=False):
+def calibrated_cases(setup=None, *, ibg=False, rng_codes=False):
     """Mismatch pairings' imported calibration cases (route_capture.py
     calibrate). The start state comes from the capture, so it holds whether or
     not the native run matched yet."""
@@ -471,16 +471,16 @@ def calibrated_cases(setup=None, *, ibg=False, steer=False):
         value = json.loads(record.read_text())
         capture = json.loads((record.parent / 'capture.json').read_text())
         if (capture.get('calibration') and value.get('case_file')
-                and (ibg is None or (capture.get('ibg', False), capture.get('steer', False)) == (ibg, steer))
+                and (ibg is None or (capture.get('ibg', False), capture.get('rng_codes', False)) == (ibg, rng_codes))
                 and (setup is None or capture['setup'] == setup)):
             found.append(ROOT / value['case_file'])
     return found
 
 
-def origin_for(setup, *, ibg=False, steer=False):
+def origin_for(setup, *, ibg=False, rng_codes=False):
     """A pairing's start state: its first qualified full-run case, else its
     calibration case."""
-    found = origin_cases(setup, ibg=ibg, steer=steer) or calibrated_cases(setup, ibg=ibg, steer=steer)
+    found = origin_cases(setup, ibg=ibg, rng_codes=rng_codes) or calibrated_cases(setup, ibg=ibg, rng_codes=rng_codes)
     require(found, f'no qualified case starts {setup}; calibrate the pairing first')
     return Origin(found[0])
 
@@ -973,7 +973,7 @@ def decode_state(data):
     """(status, state dict) of one binary state reply."""
     (status, tick, terminal, outcome, remaining, broken, order, frames, seconds, subframes, stock, seed, motion,
      anim, allow, air, facing, jumps, percent, squat, platform, disabled, wall, wall_jumps, can_wall, items, own, flying,
-     *steer, x, y, vx, vy, h) = STATE_RECORD.unpack(data)
+     *steered, x, y, vx, vy, h) = STATE_RECORD.unpack(data)
     return status, {'route_server': 'state', 'tick': tick, 'terminal': bool(terminal), 'outcome': outcome,
                     'remaining_targets': remaining, 'broken_targets': broken, 'break_order': format(order, 'x'),
                     'match_frames': frames, 'timer_seconds': seconds, 'timer_subframes': subframes, 'stock': stock,
@@ -981,7 +981,7 @@ def decode_state(data):
                     'ground_or_air': air, 'facing': facing, 'jumps_used': jumps, 'percent': percent,
                     'jumpsquat': squat, 'on_platform': platform, 'input_disabled': disabled, 'wall': wall,
                     'wall_jumps_used': wall_jumps, 'can_wall_jump': can_wall, 'items': items, 'own_items': own, 'flying': flying,
-                    **dict(zip(STEER_KEYS, steer)),
+                    **dict(zip(STEER_KEYS, steered)),
                     'position': [x, y], 'velocity': [vx, vy], 'hash': format(h, '016x')}
 
 

@@ -40,19 +40,19 @@ class Dashboard(unittest.TestCase):
             self.stack.enter_context(patch.object(obj, name, value))
 
     def test_a_fighter_with_a_steered_rng_code_is_searched_with_it(self):
-        rows = [dict(id=name, fighter='luigi', course='luigi-targets', ibg=False, steer=steer)
-                for name, steer in (('steered', True), ('standard', False))]
+        rows = [dict(id=name, fighter='luigi', course='luigi-targets', ibg=False, rng_codes=rng_codes)
+                for name, rng_codes in (('steered', True), ('standard', False))]
         with patch.object(L, 'origins', lambda: rows), patch.object(V, 'origin_rules', lambda origin: (
                 'luigi', 'luigi-targets', False, origin == 'steered')):
             request = dict(self.req, fighter='luigi', course='luigi-targets', origin=None, route=None)
             launch = lambda **changes: L.launch(self.root, dict(request, **changes), uuid.uuid4().hex)
             self.assertEqual(launch()['origin'], 'steered')
-            self.assertEqual(launch(steer=False)['origin'], 'standard')
-            self.assertIs(launch(origin='standard')['steer'], False)     # an origin named says its own mode
+            self.assertEqual(launch(rng_codes=False)['origin'], 'standard')
+            self.assertIs(launch(origin='standard')['rng_codes'], False)     # an origin named says its own mode
             with self.assertRaisesRegex(ValueError, 'differs'):
-                launch(origin='steered', steer=False)
+                launch(origin='steered', rng_codes=False)
             with self.assertRaisesRegex(ValueError, 'no steered RNG code'):
-                L.launch(self.root, dict(request, fighter='fox', course='fox-targets', steer=True), uuid.uuid4().hex)
+                L.launch(self.root, dict(request, fighter='fox', course='fox-targets', rng_codes=True), uuid.uuid4().hex)
 
     def submit(self, **options):
         job = uuid.uuid4().hex

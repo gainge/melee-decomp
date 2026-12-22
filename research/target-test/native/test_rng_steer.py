@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Steered RNG's registry: each code hooks the instruction the game has there, asks through a C-stick the
 fighter cannot feel, and is what a steered capture request carries. That the codes and the native agree is
-the floors' to say (the steer cases of coverage/ratchet-floors.json)."""
+the floors' to say (the rng_codes cases of coverage/ratchet-floors.json)."""
 from pathlib import Path
 import struct
 import sys
@@ -91,14 +91,14 @@ class Registry(unittest.TestCase):
                 'identity': 'test', 'manifest_sha256': '0' * 64}):
             dtm = Path(tmp) / 'boot.dtm'
             dtm.write_bytes(movie())
-            request = intake.prepare_generated(dtm, 'luigi', 'steer', Path(tmp) / 'request', bounded_ticks=3, steer=True)
+            request = intake.prepare_generated(dtm, 'luigi', 'rng', Path(tmp) / 'request', bounded_ticks=3, rng_codes=True)
             self.assertEqual(intake.load_generated_request(request), request)
             name, lines = RS.code_for('luigi')
             self.assertEqual(request['gecko'], intake.gecko_for('luigi') + [{'name': name, 'lines': lines}])
-            both = intake.gecko_for('luigi', ibg=True, steer=True)
+            both = intake.gecko_for('luigi', ibg=True, rng_codes=True)
             self.assertEqual(both, intake.gecko_for('luigi', ibg=True) + [{'name': name, 'lines': lines}])
-            for altered in (dict(request, gecko=intake.gecko_for('luigi')), dict(request, steer=1), dict(request, steer=False),
-                            {k: v for k, v in request.items() if k != 'steer'}):
+            for altered in (dict(request, gecko=intake.gecko_for('luigi')), dict(request, rng_codes=1), dict(request, rng_codes=False),
+                            {k: v for k, v in request.items() if k != 'rng_codes'}):
                 with self.assertRaises(ValueError):
                     intake.load_generated_request(altered)
 

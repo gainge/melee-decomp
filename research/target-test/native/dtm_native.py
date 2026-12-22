@@ -140,8 +140,8 @@ def execute_file(case_path, executable, asset_root, output, cache_root=None, dia
              '--seed='+str(case['origin']['initialization']['seed']),'--validation-stream']
     if case['origin']['initialization'].get('ibg'):
         command.append('--ibg')
-    if case['origin']['initialization'].get('steer'):
-        command.append('--steer')
+    if case['origin']['initialization'].get('rng_codes'):
+        command.append('--rng-codes')
     (output/'command.json').write_text(json.dumps(command,indent=2)+'\n')
     provenance=[artifact('native_executable',executable),artifact('build_report',build_report),
                 artifact('raw_transport',timeline),artifact('case',case_path),
