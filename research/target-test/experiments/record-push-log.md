@@ -1728,3 +1728,28 @@ controls show that measuring there gains where random picks lose; it is not yet 
 and one loss at mapped stages, none on the standard case). F1's queue and F3a found nothing. F3b isn't
 built. Two memory kills (E35 at 28 G, the first F1 try at 26 G with three jobs): this host's searches need a
 measured peak before a cap is chosen.
+
+### F2 again, on the 301 (2026-12-21 20:03–20:48)
+
+The user chose step 1: map the 301's own search (the F1 test's plain base, the 301 again, frontiers saved)
+and look ahead at its bottlenecks. The map: the largest leg lag is still into target 5 (stage 7, +13), then
+into 3 (stage 5, +10). On host-24 (the user's steered-RNG commits; host-23 is refused by the arena):
+control (whole frontier) **301**, the same route. Stage 7 **301**, kept 238, 246, 249, 249. Stage 5 **312**.
+**No gain: the lookahead took one step and doesn't repeat.** Its tally at mapped stages: one gain, two ties,
+two losses.
+
+## Game & Watch on Luigi's and Ganondorf's courses (user's choice, 2026-12-21)
+
+The user wants transfer tests for map plus lookahead: a new fighter on Luigi's course, then Ganondorf's
+course. Settings: IBG on with steered RNG (Chef's arc; leaving Judge's roll out is intentional). TAS 2.55 on
+Luigi's (153 frames: ≤278 ticks to match, ≤277 to beat) and 3.72 on Ganondorf's. Both are in
+`runs/records.json`. Cases `game-and-watch-on-luigi-ibg-rng-cal-01` and `-ganondorf-ibg-rng-cal-01`: both
+boots agree, `matched_interval` 240. **Shorter loops (agreed):** on E35, E34 and E29 almost every gain came
+by about 5–6 h (E35 nothing after 5 h; E34 6 ticks after 5.5 h; E29 408 at 6 h). So each loop gets
+`--hours 5.5`, enough for round 1, the first descent (whose base saves the frontiers F2 needs) and its
+refinement, then map and lookahead.
+
+### E36. Game & Watch on Luigi's course, IBG, steered (started 2026-12-21 20:50)
+
+`local/tour/course-64-game-and-watch-luigi-ibg.sh`, unit `btt-course-64`: E35's command on the G&W case, host-24,
+fresh vocabulary, `--hours 5.5`, `--descend-jobs 2`, 26 G, `--target 277`.
