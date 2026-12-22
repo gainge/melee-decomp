@@ -11,6 +11,7 @@ import shlex
 import sys
 import tidy
 
+import rng_steer
 import run_view as V
 from definitions import FIGHTERS, COURSES
 
@@ -68,7 +69,7 @@ def label(value):
 def comparable_request(request):
     values = dict(request)
     for field, default in (('tool', 'frame_course'), ('vocabulary', 'shared'), ('vocab_name', 'default'),
-                           ('ibg', False), ('calibrate', False)):
+                           ('ibg', False), ('steer', rng_steer.default(values.get('fighter'))), ('calibrate', False)):
         if values.get(field) in (None, '', default):
             values.pop(field, None)
     for field in ('label', 'route', 'origin', 'vocab_source'):
@@ -122,7 +123,8 @@ def origins():
     for path in V._case_paths():
         case = json.loads(path.read_text())
         fighter, course = V.pairing_of_setup(case['origin']['setup'])
-        rows.append(dict(id=case['id'], fighter=fighter, course=course, ibg=case['origin']['initialization'].get('ibg', False)))
+        rows.append(dict(id=case['id'], fighter=fighter, course=course, **{
+            mode: case['origin']['initialization'].get(mode, False) for mode in ('ibg', 'steer')}))
     return rows
 
 
@@ -146,7 +148,7 @@ def options(root):
         if fighter:
             vocabularies[fighter]['sources'].append(V.display_path(path))
     return {'tools': {k: dict(title=v[0], help=v[1], common=v[2], flags=fields(k)) for k, v in TOOLS.items()},
-            'fighters': sorted(FIGHTERS), 'courses': sorted(COURSES), 'origins': origins(),
+            'fighters': sorted(FIGHTERS), 'steered': sorted(rng_steer.FIGHTERS), 'courses': sorted(COURSES), 'origins': origins(),
             'build': str(BUILD), 'vocabularies': vocabularies,
             'memory': MEMORY}
 
@@ -190,7 +192,7 @@ def advanced(tool, words, root, origin, save, nested=False):
 
 
 def launch(root, request, job, *, save=False, output_id=None, build=None):
-    require(isinstance(request, dict) and set(request) <= {'tool', 'fighter', 'course', 'ibg', 'origin', 'route', 'args',
+    require(isinstance(request, dict) and set(request) <= {'tool', 'fighter', 'course', 'ibg', 'steer', 'origin', 'route', 'args',
             'vocabulary', 'vocab_name', 'vocab_source', 'calibrate', 'label'}, 'invalid search request fields')
     tool = request.get('tool', 'frame_course')
     require(tool in TOOLS, 'unknown search tool')
@@ -198,12 +200,18 @@ def launch(root, request, job, *, save=False, output_id=None, build=None):
     require(fighter in FIGHTERS and course in COURSES, 'choose a registered fighter and course')
     ibg = request.get('ibg', False)
     require(type(ibg) is bool, 'ibg must be boolean')
+    # A fighter with a steered RNG code is searched with it, unless the origin named or the request says otherwise.
+    steer = request.get('steer')
+    if steer is None:
+        steer = V.origin_rules(request['origin'])[3] if request.get('origin') else rng_steer.default(fighter)
+    require(type(steer) is bool, 'steer must be boolean')
+    require(not steer or fighter in rng_steer.FIGHTERS, f'{fighter} has no steered RNG code')
     origin = request.get('origin')
     pending = False
     if origin:
         case_path = V.origin_case(origin)
     else:
-        choices = [v for v in origins() if (v['fighter'], v['course'], v['ibg']) == (fighter, course, ibg)]
+        choices = [v for v in origins() if (v['fighter'], v['course'], v['ibg'], v['steer']) == (fighter, course, ibg, steer)]
         if choices:
             origin = choices[0]['id']
             case_path = V.origin_case(origin)
@@ -212,7 +220,7 @@ def launch(root, request, job, *, save=False, output_id=None, build=None):
             pending = True
             case_path = LOCAL / 'phase5' / ('web-cal-' + job + '-case') / 'case.json'
     if not pending:
-        require(V.origin_rules(origin) == (fighter, course, ibg), 'origin differs from fighter, course or mode')
+        require(V.origin_rules(origin) == (fighter, course, ibg, steer), 'origin differs from fighter, course or mode')
     build = build or BUILD
     require((build / 'scene-start-probe').is_file(), f'search build is unavailable: {build}')
     base = root / 'jobs' / identifier(output_id or job)
@@ -272,7 +280,7 @@ def launch(root, request, job, *, save=False, output_id=None, build=None):
     repeat = dict(request, args=resolved, origin=origin)
     if request.get('route'):
         repeat['route'] = str(path)
-    return dict(repeat=repeat, tool=tool, fighter=fighter, course=course, ibg=ibg, origin=origin, case=str(case_path), output=str(output),
+    return dict(repeat=repeat, tool=tool, fighter=fighter, course=course, ibg=ibg, steer=steer, origin=origin, case=str(case_path), output=str(output),
                 command=[sys.executable, '-B', str(HERE / (tool + '.py')), *argv], build=str(build),
                 vocabulary=str(vocab) if vocab else None, vocab_source=str(source) if source else None, mode=mode,
                 arena=getattr(ns, 'arena', None), workers=getattr(ns, 'workers', None), calibration=pending)

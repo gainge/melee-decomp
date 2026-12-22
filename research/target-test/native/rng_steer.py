@@ -139,6 +139,12 @@ def code_for(fighter):
     return name, list(lines)
 
 
+def default(fighter):
+    """Whether a fighter's searches and calibrations are steered unless asked otherwise: wherever there is a
+    code. Every draw left unasked is the game's own, so a steered origin offers all a plain one does."""
+    return fighter in FIGHTERS
+
+
 def apply(source, text):
     """`source` with its draws passed through the native's steering, each patch asserted."""
     for site in SITES.values():

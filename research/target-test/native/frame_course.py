@@ -97,7 +97,7 @@ class Course:
             from frame_orders import read_report
             for path in self.reports():
                 read_report(path, origin)
-        self.state.update(origin=origin, ibg=case['origin']['initialization'].get('ibg', False))
+        self.state.update(origin=origin, **{mode: case['origin']['initialization'].get(mode, False) for mode in ('ibg', 'steer')})
         self.save()
         # `known`: the routes refined so far, each with its order and ticks; `best` is the soonest of them.
         self.shared = ['--case', args.case, '--build-dir', args.build_dir, '--asset-root', args.asset_root]

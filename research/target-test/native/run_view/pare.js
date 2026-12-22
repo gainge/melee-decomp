@@ -19,7 +19,7 @@
 
   function updateModes() {
     const rows = options?.pairings.filter(row => row.fighter === $('fighter').value && row.course === $('course').value) || [];
-    select('mode', rows.map(row => row.ibg ? ['1', 'IBG'] : ['0', 'Standard']), 'Choose mode');
+    select('mode', rows.map(row => [`${+row.ibg}${+row.steer}`, [row.ibg ? 'IBG' : 'Standard', row.steer ? 'steered RNG' : ''].filter(Boolean).join(', ')]), 'Choose mode');
     updateSubmit();
   }
 
@@ -93,7 +93,7 @@
     $('form-status').textContent = 'Submitting Lua…';
     try {
       const query = new URLSearchParams({ fighter: $('fighter').value, course: $('course').value,
-        ibg: $('mode').value, retry: retry ? '1' : '0' });
+        ibg: $('mode').value[0], steer: $('mode').value[1], retry: retry ? '1' : '0' });
       const job = await api(endpoint + '?' + query, { method: 'POST',
         headers: { 'Content-Type': 'application/octet-stream' }, body });
       clearTimeout(timer);

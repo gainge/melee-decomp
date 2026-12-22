@@ -36,8 +36,23 @@ class Dashboard(unittest.TestCase):
         self.seed.write_text(json.dumps(self.route))
         self.req = {'tool': 'frame_course', 'fighter': 'fox', 'course': 'fox-targets', 'origin': 'fixture', 'route': str(self.seed)}
         for obj, name, value in ((L, 'BUILD', self.build), (V, 'origin_case', lambda origin:self.case),
-                                 (V, 'origin_rules', lambda origin:('fox', 'fox-targets', False))):
+                                 (V, 'origin_rules', lambda origin:('fox', 'fox-targets', False, False))):
             self.stack.enter_context(patch.object(obj, name, value))
+
+    def test_a_fighter_with_a_steered_rng_code_is_searched_with_it(self):
+        rows = [dict(id=name, fighter='luigi', course='luigi-targets', ibg=False, steer=steer)
+                for name, steer in (('steered', True), ('standard', False))]
+        with patch.object(L, 'origins', lambda: rows), patch.object(V, 'origin_rules', lambda origin: (
+                'luigi', 'luigi-targets', False, origin == 'steered')):
+            request = dict(self.req, fighter='luigi', course='luigi-targets', origin=None, route=None)
+            launch = lambda **changes: L.launch(self.root, dict(request, **changes), uuid.uuid4().hex)
+            self.assertEqual(launch()['origin'], 'steered')
+            self.assertEqual(launch(steer=False)['origin'], 'standard')
+            self.assertIs(launch(origin='standard')['steer'], False)     # an origin named says its own mode
+            with self.assertRaisesRegex(ValueError, 'differs'):
+                launch(origin='steered', steer=False)
+            with self.assertRaisesRegex(ValueError, 'no steered RNG code'):
+                L.launch(self.root, dict(request, fighter='fox', course='fox-targets', steer=True), uuid.uuid4().hex)
 
     def submit(self, **options):
         job = uuid.uuid4().hex

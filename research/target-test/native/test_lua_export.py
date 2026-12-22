@@ -43,7 +43,7 @@ class ExportTests(unittest.TestCase):
         stack = ExitStack()
         stack.enter_context(patch.object(V, 'origin_case', return_value=case_path))
         stack.enter_context(patch.object(E.R, 'Origin', return_value=SimpleNamespace(
-            id=self.value['origin'], setup=setup, seed=1, clock=2, ibg=ibg)))
+            id=self.value['origin'], setup=setup, seed=1, clock=2, ibg=ibg, steer=False)))
         stack.enter_context(patch.object(V, 'pairing_of_setup', return_value=('ganondorf', 'fox-targets')))
         stack.enter_context(patch.object(E.L, 'runtime', return_value=(self.root, {'identity': 'runtime-a'})))
         stack.enter_context(patch.object(E, 'reference', return_value=({'kind': 'observed_reference',
@@ -156,7 +156,7 @@ local inputs = {{"idle", 1}, {'all', 2, 'ABXYZLRS', 0, 255, 128, 129},
         text = '-- BTT playback: ' + json.dumps(config) + '\n' + table
         with self.assertRaisesRegex(ValueError, 'another fighter or course'):
             P.prepare(text, fighter, 'mario-targets', start=False)
-        with self.assertRaisesRegex(ValueError, 'select the Standard or IBG mode'):
+        with self.assertRaisesRegex(ValueError, 'select the mode'):
             P.prepare(text, fighter, course, start=False)
         config['codes'] = E.X.codes_for(fighter, course, ['ucf'])
         text = '-- BTT playback: ' + json.dumps(config) + '\n' + table
@@ -291,15 +291,17 @@ local inputs = {{"idle", 1}, {'all', 2, 'ABXYZLRS', 0, 255, 128, 129},
 
     def test_playback_codes_split_into_mode_seed_and_extras(self):
         fighter, course = 'ice-climbers', 'luigi-targets'
-        origin = SimpleNamespace(setup=E.I.setup_for(fighter, course), seed=0x5AF86E3F, ibg=False)
+        origin = SimpleNamespace(setup=E.I.setup_for(fighter, course), seed=0x5AF86E3F, ibg=False, steer=False)
         codes = E.playback_codes(origin, ['ucf', 'cstick'])
         self.assertEqual(codes, E.I.gecko_for(fighter, course) + [E.seed_code(0x5AF86E3F)]
                          + E.X.codes_for(fighter, course, ['cstick', 'ucf'])[len(E.I.gecko_for(fighter, course)):])
-        self.assertEqual(E.code_parts(fighter, course, codes), (False, 0x5AF86E3F, ['cstick', 'ucf']))
+        self.assertEqual(E.code_parts(fighter, course, codes), (False, False, 0x5AF86E3F, ['cstick', 'ucf']))
         ibg = E.playback_codes(SimpleNamespace(**vars(origin) | {'ibg': True}))
-        self.assertEqual(E.code_parts(fighter, course, ibg), (True, 0x5AF86E3F, []))
+        self.assertEqual(E.code_parts(fighter, course, ibg), (True, False, 0x5AF86E3F, []))
         # Tables exported before the seed code still name only the pairing codes.
-        self.assertEqual(E.code_parts(fighter, course, E.I.gecko_for(fighter, course)), (False, None, []))
+        self.assertEqual(E.code_parts(fighter, course, E.I.gecko_for(fighter, course)), (False, False, None, []))
+        steered = E.playback_codes(SimpleNamespace(setup=E.I.setup_for('sheik', course), seed=1, ibg=False, steer=True))
+        self.assertEqual(E.code_parts('sheik', course, steered), (False, True, 1, []))
         tampered = [dict(code) for code in codes]
         tampered[len(E.I.gecko_for(fighter, course))]['lines'] = ['C21B65BC 00000001', '3C605AF8 60636E3F']
         for bad in (tampered, codes[1:], ibg + [E.X.registered('ucf')],
@@ -469,7 +471,7 @@ local inputs = {{"idle", 1}, {'all', 2, 'ABXYZLRS', 0, 255, 128, 129},
             # Past the code check: the short table is the next refusal.
             with self.assertRaisesRegex(ValueError, 'omits the final frame'):
                 E.playback(path, self.root / 'extras-playback')
-            origin = SimpleNamespace(setup=config['setup'], seed=7, ibg=False)
+            origin = SimpleNamespace(setup=config['setup'], seed=7, ibg=False, steer=False)
             config['codes'] = E.playback_codes(origin, ['cstick'])
             path.write_text('-- BTT playback: ' + json.dumps(config) + '\nlocal inputs = {{"idle",878}}; return inputs')
             with self.assertRaisesRegex(ValueError, 'omits the final frame'):

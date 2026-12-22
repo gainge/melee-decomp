@@ -89,8 +89,9 @@ def enqueue(root, job, request, parent=None, resume=False):
             preparing = db.execute("""SELECT id, spec FROM jobs WHERE kind='calibrate'
                 AND state IN ('starting','running') AND json_extract(spec,'$.fighter')=?
                 AND json_extract(spec,'$.course')=? AND json_extract(spec,'$.ibg')=?
+                AND COALESCE(json_extract(spec,'$.steer'),0)=?
                 AND json_extract(spec,'$.build_sha256')=?""",
-                (spec['fighter'], spec['course'], spec['ibg'], spec['build_sha256'])).fetchone()
+                (spec['fighter'], spec['course'], spec['ibg'], spec.get('steer', False), spec['build_sha256'])).fetchone()
             if preparing:
                 dependency = preparing['id']
                 name = json.loads(preparing['spec'])['name']
@@ -98,7 +99,7 @@ def enqueue(root, job, request, parent=None, resume=False):
                 spec['command'][spec['command'].index('--case') + 1] = spec['case']
             else:
                 dependency = uuid.uuid4().hex
-                capture = dict(name='web-cal-' + job, fighter=spec['fighter'], course=spec['course'], ibg=spec['ibg'],
+                capture = dict(name='web-cal-' + job, fighter=spec['fighter'], course=spec['course'], ibg=spec['ibg'], steer=spec.get('steer', False),
                                build=spec['build'], build_sha256=spec['build_sha256'])
                 insert(db, dependency, 'calibrate', {}, capture)
                 db.execute("UPDATE jobs SET state='starting',started=?,boot=? WHERE id=?", (time.time(), BOOT, dependency))
@@ -154,7 +155,7 @@ def evidence(root, row):
         if not (folder / 'capture.json').is_file():
             phase('Capturing on Dolphin')
             if row['kind'] == 'calibrate':
-                calibrate(spec['fighter'], spec['course'], spec['name'], ibg=spec['ibg'])
+                calibrate(spec['fighter'], spec['course'], spec['name'], ibg=spec['ibg'], steer=spec.get('steer', False))
             else:
                 submit(Path(spec['case']), Path(spec['route']), spec['name'], Path(spec['build']))
         phase('Importing and comparing capture')
@@ -288,7 +289,7 @@ def worker(root):
 def summary(row):
     spec = row['spec']
     return {k: row[k] for k in ('id', 'kind', 'state', 'created', 'started', 'ended', 'error', 'dependency', 'parent')} | {
-        k: spec.get(k) for k in ('tool', 'fighter', 'course', 'ibg', 'origin', 'arena', 'workers', 'name')} | {'label': row['request'].get('label')}
+        k: spec.get(k) for k in ('tool', 'fighter', 'course', 'ibg', 'steer', 'origin', 'arena', 'workers', 'name')} | {'label': row['request'].get('label')}
 
 
 def past():
@@ -320,7 +321,8 @@ def direct_pairing(group):
             if 'setup' in origin:
                 try:
                     fighter, course = V.pairing_of_setup(origin['setup'])
-                    return dict(fighter=fighter, course=course, ibg=origin.get('initialization', {}).get('ibg', False))
+                    return dict(fighter=fighter, course=course, **{
+                        mode: origin.get('initialization', {}).get(mode, False) for mode in ('ibg', 'steer')})
                 except (ValueError, KeyError):
                     pass
     return {}
@@ -491,9 +493,9 @@ def result_build(root, job=None):
 def selected(root, source, expected=None):
     path, route = L.snapshot(root, source)
     require(not expected or path.stem == expected, 'the route has changed; select its updated result')
-    fighter, course, ibg = V.origin_rules(route['origin'])
+    fighter, course, ibg, steer = V.origin_rules(route['origin'])
     return dict(route_path=V.display_path(path), route_sha256=path.stem, name=Path(source).name,
-                origin=route['origin'], fighter=fighter, course=course, ibg=ibg, ticks=len(route['pads']),
+                origin=route['origin'], fighter=fighter, course=course, ibg=ibg, steer=steer, ticks=len(route['pads']),
                 evidence=V.evidence_for(path.stem))
 
 
@@ -574,7 +576,7 @@ def register(root, payload, *, save, runs_root=None):
 
 
 def routes(root, origin):
-    fighter, course, _ = V.origin_rules(origin)
+    fighter, course, *_ = V.origin_rules(origin)
     paths = list((V.RUNS / fighter / course).glob('*.json'))
     for folder in (L.LOCAL / 'tour', L.LOCAL / 'search'):
         paths.extend(folder.glob('*/best.json'))
@@ -612,6 +614,8 @@ def request(root, op, p, *, runs_root=None):
         for name in ('ibg', 'calibrate'):
             if req.get(name):
                 cli.append('--' + name)
+        if req.get('steer') is False:
+            cli.append('--no-steer')
         spec['managed_command'] = [*cli, '--', *req['args']]
         return spec
     if op == 'submit':
@@ -671,6 +675,8 @@ def main(argv=None):
         sub.add_argument('--course', required=True)
         sub.add_argument('--origin')
         sub.add_argument('--ibg', action='store_true')
+        sub.add_argument('--no-steer', dest='steer', action='store_const', const=False,
+                         help="the origin without the fighter's steered RNG code, which one that has it gets (rng_steer.py)")
         sub.add_argument('--calibrate', action='store_true')
         sub.add_argument('--route')
         sub.add_argument('--label')

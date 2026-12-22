@@ -1067,7 +1067,7 @@ def main(argv=None):
         shared += ['--whole', str(args.whole)]
     if args.joint:
         shared += ['--joint']
-    report = {'origin': origin.id, 'ibg': origin.ibg, 'searched': [], 'surveyed': []}
+    report = {'origin': origin.id, 'ibg': origin.ibg, 'steer': origin.steer, 'searched': [], 'surveyed': []}
 
     def measured(path):
         with R.RouteSession((args.build_dir / 'scene-start-probe').resolve(), args.asset_root.resolve(), origin) as session, \

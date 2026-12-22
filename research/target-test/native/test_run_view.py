@@ -33,7 +33,7 @@ def _route(ticks=3, pads=None):
 
 def envelope(folder):
     runs = folder / 'runs'
-    with mock.patch.object(RV, 'origin_rules', lambda origin: ('fox', 'fox-targets', False)):
+    with mock.patch.object(RV, 'origin_rules', lambda origin: ('fox', 'fox-targets', False, False)):
         run = RV.make_run('smoke-01', _route(), {'match_frames': 10, 'centiseconds': 17, 'outcome': 6},
                           {'status': 'prediction', 'validation': None}, {'kind': 'test'}, ('b', 'a'), 'note')
         require(run['fighter'] == 'fox' and run['tags'] == ['a', 'b'], 'envelope fields')
@@ -100,7 +100,7 @@ def scan(folder):
             (root / name / 'report.json').write_text(json.dumps(report))
     (root / 'b-run' / 'best.json').write_text(json.dumps(_route(pads=[NEUTRAL] * 5)))
     (root / 'stray.json').write_text('{}')
-    with mock.patch.object(RV, 'origin_rules', lambda origin: ('fox', 'fox-targets', False)), \
+    with mock.patch.object(RV, 'origin_rules', lambda origin: ('fox', 'fox-targets', False, False)), \
             mock.patch.object(RV, 'evidence_for', lambda sha: {'status': 'prediction', 'validation': None}):
         rows = RV.scan_root_rows(root, 'unit')
         require([r['name'] for r in rows] == ['a-run', 'b-run'], f'scan rows {[r["name"] for r in rows]}')
@@ -122,7 +122,7 @@ def scan(folder):
     (nested / 'candidate.report.json').write_text('{')
     (nested / 'unrelated.json').write_text('{"schema":"other"}')
     (root / 'outside').symlink_to(folder, target_is_directory=True)
-    with mock.patch.object(RV, 'origin_rules', lambda origin: ('fox', 'fox-targets', False)), \
+    with mock.patch.object(RV, 'origin_rules', lambda origin: ('fox', 'fox-targets', False, False)), \
             mock.patch.object(RV, 'evidence_for', lambda sha: {'status': 'prediction'}):
         index = RV.Index(runs, [(root, 'unit'), (nested, 'overlap')])
         discovered = [r for r in index.rows() if r.get('ticks') == 7]
@@ -273,7 +273,7 @@ class StubCache:
 
 def server(folder):
     runs = folder / 'runs3'
-    with mock.patch.object(RV, 'origin_rules', return_value=('fox', 'fox-targets', False)):
+    with mock.patch.object(RV, 'origin_rules', return_value=('fox', 'fox-targets', False, False)):
         run = RV.make_run('served-01', _route(), {'match_frames': 1, 'centiseconds': 2, 'outcome': 6}, pairing=('fox', 'fox-targets'))
     path = RV.write_run(run, runs)
     # The temporary runs root stands in for a scan root: a path the server may read.

@@ -66,10 +66,11 @@ async function pairing(origin, refresh = true) {
     if (version !== pairingVersion) return;
     config.origins = latest;
   }
+  $('steer').disabled = !config.steered.includes($('fighter').value);
   const vocabularies = config.vocabularies[$('fighter').value] || {shared: [], sources: []};
   $('vocab-names').replaceChildren(...vocabularies.shared.map(name => option(name)));
   $('vocab-files').replaceChildren(...vocabularies.sources.map(path => option(path)));
-  const choices = config.origins.filter(r => r.fighter === $('fighter').value && r.course === $('course').value && r.ibg === $('ibg').checked);
+  const choices = config.origins.filter(r => r.fighter === $('fighter').value && r.course === $('course').value && r.ibg === $('ibg').checked && r.steer === $('steer').checked);
   $('origin').replaceChildren(...(choices.length ? choices.map(r => option(r.id)) : [option('', 'Calibrate on Dolphin')]));
   if (origin && choices.some(c => c.id === origin)) $('origin').value = origin;
   $('origin-help').textContent = choices.length ? 'Seeds must use this exact start state.' :
@@ -111,7 +112,7 @@ function form() {
   for (const input of $('common').querySelectorAll('input')) {
     if (input.value.trim()) args.push('--' + input.dataset.flag, shell(input.value.trim()));
   }
-  const r = {tool:$('tool').value, fighter:$('fighter').value, course:$('course').value, ibg:$('ibg').checked,
+  const r = {tool:$('tool').value, fighter:$('fighter').value, course:$('course').value, ibg:$('ibg').checked, steer:$('steer').checked,
     origin:$('origin').value || null, calibrate:!$('origin').value, label:$('label').value,
     args:args.join(' ') + ' ' + $('advanced').value};
   if (!$('route-field').hidden && $('route').value.trim()) r.route = $('route').value.trim();
@@ -127,7 +128,7 @@ function selectJob(id) {
   $('detail').scrollIntoView({block:'nearest'});
   return inspect(id);
 }
-const jobTitle = r => r.label || [config.tools[r.tool]?.title || r.tool || r.kind, r.fighter, r.course, r.ibg ? 'IBG' : ''].filter(Boolean).join(' · ');
+const jobTitle = r => r.label || [config.tools[r.tool]?.title || r.tool || r.kind, r.fighter, r.course, r.ibg ? 'IBG' : '', r.steer ? 'steered RNG' : ''].filter(Boolean).join(' · ');
 function historyList() {
   const term = $('filter').value.toLowerCase();
   const jobs = (listing?.jobs || []).filter(r => !active(r.state)).sort((a,b) => (b.ended || b.created) - (a.ended || a.created)).map(r => ({...r, title:jobTitle(r)}));
@@ -308,7 +309,7 @@ async function inspect(id) {
     node.append(el('h3', 'Survey vocabulary'), el('code', r.spec.vocabulary));
     node.append(button('Use survey in a course loop', async() => {
       $('tool').value = 'frame_course'; tool();
-      $('fighter').value = r.fighter; $('course').value = r.course; $('ibg').checked = r.ibg;
+      $('fighter').value = r.fighter; $('course').value = r.course; $('ibg').checked = r.ibg; $('steer').checked = !!r.steer;
       await pairing(r.origin);
       $('mode').value = 'copy'; $('source-field').hidden = false; $('vocab-source').value = r.spec.vocabulary;
       $('launch').scrollIntoView();
@@ -362,9 +363,10 @@ async function init() {
   $('form').addEventListener('input', invalidate);
   $('fighter').onchange = () => {
     $('vocab-source').value = '';
+    $('steer').checked = config.steered.includes($('fighter').value);
     pairing().catch(notice);
   };
-  for (const k of ['course', 'ibg']) $(k).onchange = () => pairing().catch(notice);
+  for (const k of ['course', 'ibg', 'steer']) $(k).onchange = () => pairing().catch(notice);
   $('origin').onchange = () => changeOrigin().catch(notice);
   $('tool').onchange = tool;
   $('mode').onchange = () => { $('source-field').hidden = $('mode').value === 'fresh'; };
@@ -392,7 +394,7 @@ async function init() {
   };
   $('reuse').onclick = async() => {
     $('result').close(); $('tool').value = selected.prediction.stop_reason === 'completed' ? 'frame_beam' : 'search'; tool();
-    $('fighter').value = selected.fighter; $('course').value = selected.course; $('ibg').checked = selected.ibg;
+    $('fighter').value = selected.fighter; $('course').value = selected.course; $('ibg').checked = selected.ibg; $('steer').checked = !!selected.steer;
     try {await pairing(selected.origin); $('route').value = selected.route_path; $('launch').scrollIntoView();} catch (e) {notice(e);}
   };
   for (const [id, op] of [['verify', 'verify'], ['prepare-reg', 'registration'], ['register', 'register']]) {

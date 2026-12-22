@@ -80,16 +80,18 @@ def playback_codes(origin, extras=()):
     """What a table from `origin` plays with: the pairing codes, the origin's
     seed, then registered extras."""
     fighter, course = V.pairing_of_setup(origin.setup)
-    return (I.gecko_for(fighter, course, ibg=origin.ibg) + [seed_code(origin.seed)]
+    return (I.gecko_for(fighter, course, ibg=origin.ibg, steer=origin.steer) + [seed_code(origin.seed)]
             + [X.registered(name) for name in X.normalize(extras)])
 
 
 def code_parts(fighter, course, codes):
-    """(ibg, seed, extras) of a playback code list, which is the pairing codes
-    in one mode, an optional seed code (None without one) and registered extras;
-    raises for anything else. Tables exported before the seed code have none."""
-    for ibg in (True, False):
-        base = I.gecko_for(fighter, course, ibg=ibg)
+    """(ibg, steer, seed, extras) of a playback code list, which is the pairing
+    codes in one mode, an optional seed code (None without one) and registered
+    extras; raises for anything else. Tables exported before the seed code have none."""
+    for ibg, steer in ((True, True), (False, True), (True, False), (False, False)):
+        if steer and fighter not in I.rng_steer.FIGHTERS:
+            continue
+        base = I.gecko_for(fighter, course, ibg=ibg, steer=steer)
         if codes[:len(base)] == base:
             break
     else:
@@ -106,9 +108,9 @@ def code_parts(fighter, course, codes):
             raise ValueError('malformed RNG seed code')
         rest = rest[1:]
     extras = X.extras_of(fighter, course, I.gecko_for(fighter, course) + rest)
-    if ibg and extras:
+    if (ibg or steer) and extras:
         raise ValueError('extra codes apply to standard origins only')
-    return ibg, seed, extras
+    return ibg, steer, seed, extras
 
 
 def origin_startup_rng(origin):
@@ -287,7 +289,7 @@ def reference(route, origin):
         return None
     case_path = I.locate(validation['case_file'])
     case = json.loads(case_path.read_text())
-    if case['origin']['initialization'].get('ibg', False) != origin.ibg:
+    if tuple(case['origin']['initialization'].get(mode, False) for mode in ('ibg', 'steer')) != (origin.ibg, origin.steer):
         return None
     if case['origin']['setup'] != origin.setup or any(case['origin']['initialization'][key] != value
             for key, value in (('seed', origin.seed), ('clock', origin.clock))):
@@ -327,7 +329,7 @@ def prepare(path, build_dir=V.DEFAULT_BUILD, root=ROOT, start=True, retry=False)
         case_data = V.origin_case(route.origin_id).read_bytes()
         origin, case, origin_files = snapshot_origin(case_data)
         initialization = case['origin']['initialization']
-        if set(initialization) - {'seed', 'seed_phase', 'recipe', 'clock', 'ibg'}:
+        if set(initialization) - {'seed', 'seed_phase', 'recipe', 'clock', 'ibg', 'steer'}:
             raise ValueError('origin has unregistered initialization overrides')
         fighter, course = V.pairing_of_setup(origin.setup)
         codes = playback_codes(origin)

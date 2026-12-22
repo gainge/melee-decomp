@@ -26,11 +26,11 @@ def options():
         try:
             origin = json.loads(path.read_text())['origin']
             fighter, course = V.pairing_of_setup(origin['setup'])
-            pairings.add((fighter, course, origin['initialization'].get('ibg', False)))
+            pairings.add((fighter, course, *(origin['initialization'].get(mode, False) for mode in ('ibg', 'steer'))))
         except (OSError, ValueError, KeyError):
             continue
-    return {'pairings': [{'fighter': fighter, 'course': course, 'ibg': ibg}
-                          for fighter, course, ibg in sorted(pairings)], 'max_upload_bytes': MAX_BYTES}
+    return {'pairings': [{'fighter': fighter, 'course': course, 'ibg': ibg, 'steer': steer}
+                          for fighter, course, ibg, steer in sorted(pairings)], 'max_upload_bytes': MAX_BYTES}
 
 
 def read_table(text):
@@ -47,39 +47,39 @@ def read_table(text):
     return commands, pre, header
 
 
-def prepare(text, fighter, course, ibg=False, build_dir=V.DEFAULT_BUILD, root=ROOT, start=True, retry=False):
+def prepare(text, fighter, course, ibg=False, build_dir=V.DEFAULT_BUILD, root=ROOT, start=True, retry=False, steer=False):
     _, _, header = read_table(text)
-    V.require(type(ibg) is bool, 'invalid origin mode')
+    V.require(type(ibg) is bool and type(steer) is bool, 'invalid origin mode')
     setup = I.setup_for(fighter, course)
     pairing, header_seed = [fighter, course], None
     if header:
         V.require(header.get('pairing') == pairing and header.get('setup') == setup,
                   'the playback header belongs to another fighter or course')
         try:
-            header_ibg, header_seed, extras = E.code_parts(fighter, course, header.get('codes'))
+            header_ibg, header_steer, header_seed, extras = E.code_parts(fighter, course, header.get('codes'))
         except (ValueError, TypeError, AttributeError):
             extras = None
         V.require(extras == [], 'the playback header uses extra or unregistered codes; '
-                  'Pare Lua supports the pairing codes, IBG and the seed code')
-        if header_ibg != ibg:
-            raise ValueError('select the Standard or IBG mode named in the playback header')
+                  'Pare Lua supports the pairing codes, IBG, steered RNG and the seed code')
+        if (header_ibg, header_steer) != (ibg, steer):
+            raise ValueError('select the mode (Standard, IBG, steered RNG) named in the playback header')
 
     executed = E.sources(__file__)
     sources = {name: E.sha(data) for name, data in executed.items()}
     V.require(sources == LOADED_SOURCES, 'Lua paring code changed during preparation; submit again')
     original = text.encode()
-    request = {'fighter': fighter, 'course': course, 'ibg': ibg}
+    request = {'fighter': fighter, 'course': course, 'ibg': ibg, **({'steer': True} if steer else {})}
     identity = {'integration': E.PARE_INTEGRATION, 'upload': E.sha(original), 'sources': sources,
                 'pairing': pairing, 'setup': setup}
     files = {'upload.lua': original}
     error = None
     try:
-        found = R.origin_cases(setup, ibg=ibg) or R.calibrated_cases(setup, ibg=ibg)
+        found = R.origin_cases(setup, ibg=ibg, steer=steer) or R.calibrated_cases(setup, ibg=ibg, steer=steer)
         V.require(found, f'no qualified start for {fighter} on {course} in this mode')
         case_data = found[0].read_bytes()
         origin, case, origin_files = E.snapshot_origin(case_data)
-        V.require(origin.setup == setup and origin.ibg == ibg, 'the origin does not match the requested pairing and mode')
-        V.require(not set(case['origin']['initialization']) - {'seed', 'seed_phase', 'recipe', 'clock', 'ibg'},
+        V.require(origin.setup == setup and (origin.ibg, origin.steer) == (ibg, steer), 'the origin does not match the requested pairing and mode')
+        V.require(not set(case['origin']['initialization']) - {'seed', 'seed_phase', 'recipe', 'clock', 'ibg', 'steer'},
                   'the origin has unregistered initialization overrides')
         game = next(a['sha256'] for a in case['artifacts'] if a['role'] == 'game')
         if header:
@@ -265,7 +265,7 @@ def main():
         return
     if operation == 'prepare':
         value = prepare(request['text'], request['fighter'], request['course'], request['ibg'],
-                        request['build'], args.root, retry=request['retry'])
+                        request['build'], args.root, retry=request['retry'], steer=request.get('steer', False))
     elif operation == 'status':
         value = E.status(request['id'], args.root)
     elif operation == 'options':

@@ -21,6 +21,7 @@ import json
 from pathlib import Path
 import sys
 
+import rng_steer
 import route as R
 from definitions import COURSES, FIGHTERS, forced_course, resolve_setup
 from dtm_intake import ROOT, canonical, prepare_generated, read_json, require, slug
@@ -102,13 +103,15 @@ def submit(case, route_path, name, build_dir, tail_ticks=300):
                    character_of(origin.setup), ibg=origin.ibg, steer=origin.steer)
 
 
-def calibrate(character, course, name, ticks=240, ibg=False, steer=False):
+def calibrate(character, course, name, ticks=240, ibg=False, steer=None):
     """A pairing's neutral start: the generated boot, then neutral input that
     covers the course load and `ticks` ticks, with the stage forced for a
     mismatch pairing. Its case is a start state that carries no route, so a
     search from it derives its route from scratch (route.calibrated_cases), and
-    its native comparison is the pairing's first parity check."""
+    its native comparison is the pairing's first parity check. A fighter with a
+    steered RNG code boots with it unless `steer` is False (rng_steer.default)."""
     slug(name)
+    steer = rng_steer.default(character) if steer is None else steer
     require(character in FIGHTERS, f'unregistered fighter {character}')
     require(course in COURSES, f'unregistered course {course}')
     mismatch = forced_course(character, course) is not None
@@ -210,7 +213,8 @@ def main():
     calibration.add_argument('--course', required=True, help="a registered course, e.g. 'pichu-targets'")
     calibration.add_argument('--name', required=True)
     calibration.add_argument('--ibg', action='store_true', help='boot with Invincibility Bypass Glitch enabled')
-    calibration.add_argument('--steer', action='store_true', help="boot with the character's steered RNG code (rng_steer.py)")
+    calibration.add_argument('--no-steer', dest='steer', action='store_const', const=False,
+                             help="boot without the character's steered RNG code, which one that has it gets (rng_steer.py)")
     calibration.add_argument('--ticks', type=int, default=240)
     done = commands.add_parser('finish')
     done.add_argument('--name', required=True)

@@ -174,7 +174,7 @@ def prepare(request, root=ROOT, start=True, retry=False, label=None):
         case_data = Path(found[0]).read_bytes()
         origin, case, origin_files = E.snapshot_origin(case_data)
         require(origin.setup == setup, 'origin override belongs to another pairing')
-        require(not origin.ibg, 'DTM conversions require a standard origin')
+        require(not origin.ibg and not origin.steer, 'DTM conversions require a standard origin')
         initialization = case['origin']['initialization']
         require(not set(initialization) - {'seed', 'seed_phase', 'recipe', 'clock'},
                 'origin has unregistered initialization overrides')
@@ -265,7 +265,7 @@ def describe(endpoint):
 def advisory(origin, route, identity):
     """The native engine's run of a code-free route, for comparison only; it
     never blocks a conversion, and extras put the route outside its model."""
-    if E.code_parts(*identity['pairing'], identity['codes'])[2]:
+    if E.code_parts(*identity['pairing'], identity['codes'])[3]:
         return {'status': 'not_modelled', 'reason': 'extra codes are not modelled natively'}
     try:
         with R.RouteSession(V.DEFAULT_BUILD / 'scene-start-probe', V.ASSET_ROOT, origin) as session:
