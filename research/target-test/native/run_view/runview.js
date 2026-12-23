@@ -178,7 +178,7 @@ if (typeof document !== 'undefined') (() => {
       $('run-title').textContent = row.name;
       fill($('run-badges'), badge(row.fighter, 'info'), badge(row.course, 'info'),
         badge(row.evidence ? row.evidence.status : 'prediction', Core.evidenceKind(row.evidence && row.evidence.status)),
-        badge(row.ibg ? 'IBG' : 'Standard', 'info'), row.rng_codes ? badge('Steered RNG', 'info') : null, badge(row.searchSnapshot ? 'native replay · ' + doc.build.build_dir.split('/').slice(-2).join('/') : 'native replay', 'dim'));
+        badge(row.ibg ? 'IBG' : 'Standard', 'info'), row.rng_codes ? badge('Steered RNG', 'info') : null, Number.isInteger(row.rng_seed) ? badge('RNG seed ' + seedText(row.rng_seed), 'info') : null, badge(row.searchSnapshot ? 'native replay · ' + doc.build.build_dir.split('/').slice(-2).join('/') : 'native replay', 'dim'));
       fit();
       renderBreaks();
       updateTimeline();
@@ -190,6 +190,7 @@ if (typeof document !== 'undefined') (() => {
   }
 
   const badge = (text, kind) => el('span', { class: `badge ${kind}` }, text);
+  const seedText = (seed) => '0x' + seed.toString(16).toUpperCase().padStart(8, '0');
 
   let exportTimer;
   async function loadExport(row, identifier) {
@@ -297,7 +298,7 @@ if (typeof document !== 'undefined') (() => {
       const status = r.error ? 'error' : (r.evidence && r.evidence.status) || 'prediction';
       const replayNote = r.replay && r.replay.error ? el('span', { class: 'sub error' }, 'replay failed') :
         time && time.source === 'claim' ? el('span', { class: 'sub' }, S.index && S.index.replay ? ' claim, replay pending' : ' claim') : null;
-      const pairingText = r.fighter ? `${r.fighter} on ${r.course}${r.ibg ? " · IBG" : ""}${r.rng_codes ? " · Steered RNG" : ""}` : null;
+      const pairingText = r.fighter ? `${r.fighter} on ${r.course}${r.ibg ? " · IBG" : ""}${r.rng_codes ? " · Steered RNG" : ""}${Number.isInteger(r.rng_seed) ? " · RNG seed " + seedText(r.rng_seed) : ""}` : null;
       const origin = r.registered ? (r.tags || []).join(', ') || 'registered' : `scan: ${r.scan}`;
       const tr = el('tr', { class: `${S.current && S.current.id === r.id ? 'current ' : ''}${r.duplicate ? 'dup' : ''}`,
         title: r.error || r.notes || r.id, onclick: () => openRow(r) },

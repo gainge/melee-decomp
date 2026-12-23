@@ -267,6 +267,10 @@ def build_case(request_path,capture_path,bounded_ticks=None):
         origin['initialization']['ibg'] = True
     if request.get('rng_codes'):
         origin['initialization']['rng_codes'] = True
+    if 'rng_seed' in request:
+        # The code writes its seed after the boundary observed above, where the boot's own still stood. That it took
+        # is the comparison's to say: every tick's RNG is compared with a native run begun from this one.
+        origin['initialization'].update(seed=request['rng_seed'], seed_set=True)
     inputs={'schema':'btt.input.v2','representation':'observed_sdk_pad','coordinate':'scene_tick','sampling':'samples',
             'startup':{k:capture['startup'][k] for k in ('pad_lib','master','copy','game')},
             'records':[{'index':r['tick'],'raw':r['raw']} for r in rows],'consumption':mapping}

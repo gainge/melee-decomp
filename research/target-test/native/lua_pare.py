@@ -75,11 +75,14 @@ def prepare(text, fighter, course, ibg=False, build_dir=V.DEFAULT_BUILD, root=RO
     error = None
     try:
         found = R.origin_cases(setup, ibg=ibg, rng_codes=rng_codes) or R.calibrated_cases(setup, ibg=ibg, rng_codes=rng_codes)
+        if header_seed is not None and found and R.Origin(found[0]).seed != header_seed:
+            # A table of a chosen seed starts from that seed's own case, where there is one.
+            found = R.calibrated_cases(setup, ibg=ibg, rng_codes=rng_codes, rng_seed=header_seed) or found
         V.require(found, f'no qualified start for {fighter} on {course} in this mode')
         case_data = found[0].read_bytes()
         origin, case, origin_files = E.snapshot_origin(case_data)
         V.require(origin.setup == setup and (origin.ibg, origin.rng_codes) == (ibg, rng_codes), 'the origin does not match the requested pairing and mode')
-        V.require(not set(case['origin']['initialization']) - {'seed', 'seed_phase', 'recipe', 'clock', 'ibg', 'rng_codes'},
+        V.require(not set(case['origin']['initialization']) - {'seed', 'seed_phase', 'recipe', 'clock', 'ibg', 'rng_codes', 'seed_set'},
                   'the origin has unregistered initialization overrides')
         game = next(a['sha256'] for a in case['artifacts'] if a['role'] == 'game')
         if header:

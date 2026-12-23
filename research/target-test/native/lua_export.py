@@ -54,26 +54,7 @@ ID = re.compile(r'^[0-9a-f]{64}$')
 # InputSaver's first record (buffer slot 169) is this scene tick's input.
 FIRST_INPUT = 85
 
-# The game seeds its RNG from OSGetTick() during boot (gmmain, 0x8015FF9C), so
-# each Dolphin build and setup boots to its own RNG, and a table played on
-# another emulator would not meet the one it was verified with. An origin's seed
-# is the RNG its capture held on entering gm_801B6428, which sets up the Target
-# Test match once on leaving the CSS (dtm_reference: before_course_setup); the
-# native engine starts from it. The seed code stores it at that function's
-# epilogue (lwz r0,0x1C(r1)). Nothing in the function draws, so on the
-# generated capture boot the store rewrites the value already there.
-SEED_NAME = 'Set RNG Seed'
-
-
-def seed_code(seed):
-    if type(seed) is not int or not 0 <= seed < 1 << 32:
-        raise ValueError('invalid RNG seed')
-    return {'name': SEED_NAME, 'lines': [
-        'C21B65BC 00000004',
-        f'3C60{seed >> 16:04X} 6063{seed & 0xFFFF:04X}',   # lis/ori r3, seed
-        '3C80804D 80845F94',                                # r4 = HSD_RandSeedPtr
-        '90640000 8001001C',                                # *r4 = r3; replaced instruction
-        '60000000 00000000']}
+SEED_NAME, seed_code = I.rng_steer.SEED_NAME, I.rng_steer.seed_code
 
 
 def playback_codes(origin, extras=()):
@@ -329,7 +310,7 @@ def prepare(path, build_dir=V.DEFAULT_BUILD, root=ROOT, start=True, retry=False)
         case_data = V.origin_case(route.origin_id).read_bytes()
         origin, case, origin_files = snapshot_origin(case_data)
         initialization = case['origin']['initialization']
-        if set(initialization) - {'seed', 'seed_phase', 'recipe', 'clock', 'ibg', 'rng_codes'}:
+        if set(initialization) - {'seed', 'seed_phase', 'recipe', 'clock', 'ibg', 'rng_codes', 'seed_set'}:
             raise ValueError('origin has unregistered initialization overrides')
         fighter, course = V.pairing_of_setup(origin.setup)
         codes = playback_codes(origin)

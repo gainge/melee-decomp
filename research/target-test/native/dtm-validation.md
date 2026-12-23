@@ -115,7 +115,8 @@ name and add `--ibg`. For example, from the repository root:
 ```
 
 A fighter with a [steered RNG](../native-plan.md#steered-rng) code is calibrated with it;
-`--no-rng-codes` leaves it out.
+`--no-rng-codes` leaves it out. `--seed 0x...` calibrates an [origin of a chosen RNG seed](../native-plan.md#steered-rng), for
+a route whose rolls need it.
 
 Such a calibration boots Dolphin twice because changing the code list can change the RNG seed.
 Use the resulting `local/phase5/<name>-case/case.json` as `--case` for discovery and

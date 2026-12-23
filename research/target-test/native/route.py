@@ -148,6 +148,9 @@ class Origin:
         self.rng_codes = case['origin']['initialization'].get('rng_codes', False)
         require('rng_codes' not in case['origin']['initialization'] or self.rng_codes is True, 'invalid origin steered-RNG mode')
         self.seed = case['origin']['initialization']['seed']
+        # Whether the seed was chosen, and set by code in the capture, or is the boot's own.
+        self.seed_set = case['origin']['initialization'].get('seed_set', False)
+        require('seed_set' not in case['origin']['initialization'] or self.seed_set is True, 'invalid origin chosen-seed mode')
         self.clock = case['origin']['initialization']['clock']
         self.startup = {k: case['input']['startup'][k] for k in ('pad_lib', 'master', 'copy', 'game')}
         self.movie_path = _verified(_artifact(case, 'movie'))
@@ -462,16 +465,18 @@ def map_origins(check, executable, asset_root, case_paths, extra=None, workers=8
 ROUTES = ROOT / 'research/target-test/local/routes'
 
 
-def calibrated_cases(setup=None, *, ibg=False, rng_codes=False):
+def calibrated_cases(setup=None, *, ibg=False, rng_codes=False, rng_seed=None):
     """Mismatch pairings' imported calibration cases (route_capture.py
     calibrate). The start state comes from the capture, so it holds whether or
-    not the native run matched yet."""
+    not the native run matched yet. A case of a chosen seed is for the runs that
+    need that seed: it is found by `rng_seed`, or across every mode (ibg=None),
+    and never as a pairing's start."""
     found = []
     for record in sorted(ROUTES.glob('*/validation.json')):
         value = json.loads(record.read_text())
         capture = json.loads((record.parent / 'capture.json').read_text())
         if (capture.get('calibration') and value.get('case_file')
-                and (ibg is None or (capture.get('ibg', False), capture.get('rng_codes', False)) == (ibg, rng_codes))
+                and (ibg is None or (capture.get('ibg', False), capture.get('rng_codes', False), capture.get('rng_seed')) == (ibg, rng_codes, rng_seed))
                 and (setup is None or capture['setup'] == setup)):
             found.append(ROOT / value['case_file'])
     return found

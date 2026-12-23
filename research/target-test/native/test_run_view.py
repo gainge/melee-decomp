@@ -31,9 +31,14 @@ def _route(ticks=3, pads=None):
     return {'schema': 'btt.route.v1', 'origin': 'test-origin', 'pads': pads or [NEUTRAL] * ticks}
 
 
+def known_origin(seed=None):
+    """The test origin's pairing and, for one of a chosen RNG seed, that seed."""
+    return mock.patch.multiple(RV, origin_rules=lambda origin: ('fox', 'fox-targets', False, False), origin_seed=lambda origin: seed)
+
+
 def envelope(folder):
     runs = folder / 'runs'
-    with mock.patch.object(RV, 'origin_rules', lambda origin: ('fox', 'fox-targets', False, False)):
+    with known_origin():
         run = RV.make_run('smoke-01', _route(), {'match_frames': 10, 'centiseconds': 17, 'outcome': 6},
                           {'status': 'prediction', 'validation': None}, {'kind': 'test'}, ('b', 'a'), 'note')
         require(run['fighter'] == 'fox' and run['tags'] == ['a', 'b'], 'envelope fields')
@@ -64,6 +69,16 @@ def envelope(folder):
         require([r['name'] for r in rows] == ['broken', 'smoke-01'], f'registered rows {[r["name"] for r in rows]}')
         require(rows[0].get('error') and rows[1]['claimed']['centiseconds'] == 17 and rows[1]['registered'], 'row contents')
         require(RV.route_of(path) == run['route'], 'route_of reads the run')
+    require('rng_seed' not in run and rows[1]['rng_seed'] is None, "a boot's own seed is not named")
+    with known_origin(0x24FB246):
+        seeded = RV.make_run('seeded-01', _route())
+    require(RV.validate_run(seeded)['rng_seed'] == 0x24FB246, 'a chosen seed is named')
+    for bad in ('0x24FB246', -1, 1 << 32, True):
+        try:
+            RV.validate_run(dict(seeded, rng_seed=bad))
+            raise AssertionError(f'seed {bad!r} accepted')
+        except ValueError:
+            pass
     return {'runs': len(rows)}
 
 
@@ -100,7 +115,7 @@ def scan(folder):
             (root / name / 'report.json').write_text(json.dumps(report))
     (root / 'b-run' / 'best.json').write_text(json.dumps(_route(pads=[NEUTRAL] * 5)))
     (root / 'stray.json').write_text('{}')
-    with mock.patch.object(RV, 'origin_rules', lambda origin: ('fox', 'fox-targets', False, False)), \
+    with known_origin(), \
             mock.patch.object(RV, 'evidence_for', lambda sha: {'status': 'prediction', 'validation': None}):
         rows = RV.scan_root_rows(root, 'unit')
         require([r['name'] for r in rows] == ['a-run', 'b-run'], f'scan rows {[r["name"] for r in rows]}')
@@ -122,7 +137,7 @@ def scan(folder):
     (nested / 'candidate.report.json').write_text('{')
     (nested / 'unrelated.json').write_text('{"schema":"other"}')
     (root / 'outside').symlink_to(folder, target_is_directory=True)
-    with mock.patch.object(RV, 'origin_rules', lambda origin: ('fox', 'fox-targets', False, False)), \
+    with known_origin(), \
             mock.patch.object(RV, 'evidence_for', lambda sha: {'status': 'prediction'}):
         index = RV.Index(runs, [(root, 'unit'), (nested, 'overlap')])
         discovered = [r for r in index.rows() if r.get('ticks') == 7]
@@ -273,7 +288,7 @@ class StubCache:
 
 def server(folder):
     runs = folder / 'runs3'
-    with mock.patch.object(RV, 'origin_rules', return_value=('fox', 'fox-targets', False, False)):
+    with known_origin():
         run = RV.make_run('served-01', _route(), {'match_frames': 1, 'centiseconds': 2, 'outcome': 6}, pairing=('fox', 'fox-targets'))
     path = RV.write_run(run, runs)
     # The temporary runs root stands in for a scan root: a path the server may read.

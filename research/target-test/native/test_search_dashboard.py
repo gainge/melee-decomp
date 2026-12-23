@@ -36,7 +36,8 @@ class Dashboard(unittest.TestCase):
         self.seed.write_text(json.dumps(self.route))
         self.req = {'tool': 'frame_course', 'fighter': 'fox', 'course': 'fox-targets', 'origin': 'fixture', 'route': str(self.seed)}
         for obj, name, value in ((L, 'BUILD', self.build), (V, 'origin_case', lambda origin:self.case),
-                                 (V, 'origin_rules', lambda origin:('fox', 'fox-targets', False, False))):
+                                 (V, 'origin_rules', lambda origin:('fox', 'fox-targets', False, False)),
+                                 (V, 'origin_seed', lambda origin:None)):
             self.stack.enter_context(patch.object(obj, name, value))
 
     def test_a_fighter_with_a_steered_rng_code_is_searched_with_it(self):
@@ -66,6 +67,14 @@ class Dashboard(unittest.TestCase):
     def state(self, job, value):
         with C.database(self.root, True) as db:
             db.execute('UPDATE jobs SET state=? WHERE id=?', (value, job))
+
+    def test_a_chosen_seeds_origin_is_not_offered(self):
+        paths = []
+        for name, extra in (('boot', {}), ('chosen', {'seed_set': True})):
+            paths.append(self.root / f'{name}.json')
+            paths[-1].write_text(json.dumps({'id': name, 'origin': {'setup': {}, 'initialization': extra}}))
+        with patch.object(V, '_case_paths', lambda: paths), patch.object(V, 'pairing_of_setup', lambda setup: ('fox', 'fox-targets')):
+            self.assertEqual([row['id'] for row in L.origins()], ['boot'])
 
     def test_tools_and_paths(self):
         for tool in L.TOOLS:

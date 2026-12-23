@@ -159,6 +159,29 @@ def code_for(fighter):
     return name, list(lines)
 
 
+# The game seeds its RNG from OSGetTick() during boot (gmmain, 0x8015FF9C), so
+# each Dolphin build and setup boots to its own RNG, and a table played on
+# another emulator would not meet the one it was verified with. An origin's seed
+# is the RNG its capture held on entering gm_801B6428, which sets up the Target
+# Test match once on leaving the CSS (dtm_reference: before_course_setup); the
+# native engine starts from it. The seed code stores it at that function's
+# epilogue (lwz r0,0x1C(r1)). Nothing in the function draws, so on the
+# generated capture boot the store rewrites the value already there. An origin
+# of a chosen seed is captured with the code, which there replaces the boot's.
+SEED_NAME = 'Set RNG Seed'
+
+
+def seed_code(seed):
+    if type(seed) is not int or not 0 <= seed < 1 << 32:
+        raise ValueError('invalid RNG seed')
+    return {'name': SEED_NAME, 'lines': [
+        'C21B65BC 00000004',
+        f'3C60{seed >> 16:04X} 6063{seed & 0xFFFF:04X}',   # lis/ori r3, seed
+        '3C80804D 80845F94',                                # r4 = HSD_RandSeedPtr
+        '90640000 8001001C',                                # *r4 = r3; replaced instruction
+        '60000000 00000000']}
+
+
 def site_of(origin):
     """The site a steered origin's fighter has, or None for an origin that is not steered."""
     if not origin.rng_codes:

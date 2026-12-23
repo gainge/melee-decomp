@@ -12,7 +12,7 @@ scope to it.
 A run is one stock from spawn to a score or a failure, defined entirely by its
 inputs. The project already has that object: `btt.route.v1`, one port-1 controller
 record per scene tick from a named origin (a qualified case's start state, which
-fixes the pairing, seed, controller history and IBG mode). Every search, refinement,
+fixes the pairing, seed, controller history and IBG mode; a seed chosen for the run is named beside it). Every search, refinement,
 splice and capture writes it (`best.json`, `route.json`), its SHA-256 is the
 identity qualifications and captures bind to, and `route.py` replays it on a
 native build. The viewer keeps it as the payload and does not invent a second

@@ -102,6 +102,37 @@ class Registry(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     intake.load_generated_request(altered)
 
+    def test_request_of_a_chosen_seed_carries_the_code_that_sets_it(self):
+        import dolphin_linux
+        with tempfile.TemporaryDirectory() as tmp, patch.object(dolphin_linux, 'runtime', return_value={
+                'identity': 'test', 'manifest_sha256': '0' * 64}):
+            dtm = Path(tmp) / 'boot.dtm'
+            dtm.write_bytes(movie())
+            request = intake.prepare_generated(dtm, 'luigi', 'seed', Path(tmp) / 'request', bounded_ticks=3, rng_seed=0x24FB246)
+            self.assertEqual(intake.load_generated_request(request), request)
+            self.assertEqual(request['gecko'], intake.gecko_for('luigi') + [RS.seed_code(0x24FB246)])
+            for altered in (dict(request, rng_seed=1), dict(request, rng_seed=None), dict(request, rng_seed='1'),
+                            {k: v for k, v in request.items() if k != 'rng_seed'}):
+                with self.assertRaises(ValueError):
+                    intake.load_generated_request(altered)
+            with self.assertRaises(ValueError):
+                intake.prepare_generated(dtm, 'luigi', 'bad', Path(tmp) / 'bad', bounded_ticks=3, rng_seed=1 << 32)
+
+    def test_a_chosen_seeds_case_is_no_pairings_start(self):
+        import json
+        import route as R
+        with tempfile.TemporaryDirectory() as tmp, patch.object(R, 'ROUTES', Path(tmp)):
+            for name, mode in (('boot', {}), ('chosen', {'rng_seed': 7}), ('steered', {'rng_codes': True})):
+                (Path(tmp) / name).mkdir()
+                (Path(tmp) / name / 'validation.json').write_text(json.dumps({'case_file': f'{name}.json'}))
+                (Path(tmp) / name / 'capture.json').write_text(json.dumps({'calibration': True, 'setup': 1, **mode}))
+            names = lambda **asked: [path.stem for path in R.calibrated_cases(1, **asked)]
+            self.assertEqual(names(), ['boot'])
+            self.assertEqual(names(rng_codes=True), ['steered'])
+            self.assertEqual(names(rng_seed=7), ['chosen'])
+            self.assertEqual(names(rng_seed=8), [])
+            self.assertEqual(names(ibg=None), ['boot', 'chosen', 'steered'])      # by id, for a run that names it
+
 
 if __name__ == '__main__':
     unittest.main(argv=sys.argv[:1])     # the gate's own arguments are for tests with an executable

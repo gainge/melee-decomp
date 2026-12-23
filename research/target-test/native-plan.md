@@ -430,6 +430,12 @@ Calibrations and dashboard searches are steered by default for a fighter with a 
 that has probably no seed behind it. A misfire is 3 bits, a needle 3.2, one chosen item of Peach's 8 to
 10. `pare.py` drops the steering a route does not need.
 
+**An origin of a chosen seed** is how such a route is played without the codes. `route_capture.py calibrate --seed`
+boots with [Set RNG Seed](lua-exports.md#rng-seed), and the case carries that seed with `seed_set`. The code
+writes after the boundary where a boot's own seed is observed, so what shows that it took is the comparison: every tick's RNG
+is held against a native run begun from the same seed. Such an origin belongs to the runs that need its seed. Lookups of a
+pairing's start and the search dashboard pass it over, so no search begins from a seed picked for a route.
+
 **Left out:** Shadow Ball's wobble (drawn again every 12 ticks of flight, while the fighter acts), Judge
 (the hammers differ little in what they reach), and rolls that change nothing a target
 sees (Megavitamin colours, turnip faces, Pikachu's Quick Attack sparks). Peach's forward

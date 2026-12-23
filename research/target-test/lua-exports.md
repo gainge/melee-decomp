@@ -190,7 +190,7 @@ one automatically.
 Clock, setup and RNG seed come from the origin. Native-only seed, geometry or setup
 overrides are not exportable, and an unregistered override is rejected. The one
 RNG code is [Set RNG Seed](#rng-seed), which writes the origin's own seed, the value
-the capture observed and the native engine starts from; it never chooses another.
+the native engine starts from and the capture was compared under; an export never chooses another.
 A steered origin's export also lists its fighter's [outcome code](native-plan.md#steered-rng).
 Any other RNG-forcing code would need a shared capture/native definition and a replay
 qualification, rather than accepting an arbitrary code list from a run envelope.
@@ -218,6 +218,10 @@ and the native engine starts from the same value. Nothing in the function draws,
 on the generated capture boot the code rewrites the value already there: captures and
 the native engine need no change, and the code is a value the evidence already holds,
 not an override. Retrying from the character select reseeds each attempt.
+
+An [origin of a chosen seed](native-plan.md#steered-rng) is the exception: its captures boot with the code too, which there
+replaces the boot's seed. Its exports list the code like any other, and Pare finds such an origin by the seed in the
+table's header.
 
 Calibration checks that the Lua boot begins the match (scene tick 1) with the origin
 capture's RNG, and Pare checks its baseline playback the same way, so a seed code that

@@ -119,6 +119,13 @@ def origin_rules(origin_id):
     return (*pairing_of_setup(origin['setup']), *(origin['initialization'].get(mode, False) for mode in ('ibg', 'rng_codes')))
 
 
+@lru_cache(maxsize=None)
+def origin_seed(origin_id):
+    """The RNG seed an origin's match is started from by code, None where it is the boot's own."""
+    initialization = json.loads(origin_case(origin_id).read_text())['origin']['initialization']
+    return initialization['seed'] if initialization.get('seed_set') else None
+
+
 _origin_objects = {}
 
 
@@ -244,9 +251,10 @@ def make_run(name, route_json, claimed=None, evidence=None, source=None, tags=()
     fighter, course, ibg, rng_codes = origin_rules(route['origin'])
     require(pairing is None or tuple(pairing) == (fighter, course), 'pairing differs from route origin')
     require(fighter in FIGHTERS and course in COURSES, f'unknown pairing {fighter}/{course}')
-    sha = route_sha256(route)
+    sha, seed = route_sha256(route), origin_seed(route['origin'])
     return {'schema': RUN_SCHEMA, 'name': name, 'fighter': fighter, 'course': course,
-            **({'ibg': True} if ibg else {}), **({'rng_codes': True} if rng_codes else {}), 'route': route, 'route_sha256': sha, 'claimed': claimed,
+            **({'ibg': True} if ibg else {}), **({'rng_codes': True} if rng_codes else {}),
+            **({'rng_seed': seed} if seed is not None else {}), 'route': route, 'route_sha256': sha, 'claimed': claimed,
             'evidence': evidence if evidence is not None else evidence_for(sha),
             'source': source or {}, 'tags': sorted(set(tags)), 'notes': notes,
             'created': created or dt.date.today().isoformat()}
@@ -259,6 +267,7 @@ def validate_run(run):
     require(NAME.match(run['name']), f'bad run name {run["name"]!r}')
     require(run['fighter'] in FIGHTERS and run['course'] in COURSES, 'unknown pairing')
     require(all(type(run.get(mode, False)) is bool for mode in ('ibg', 'rng_codes')), 'invalid run IBG or steered-RNG mode')
+    require('rng_seed' not in run or type(run['rng_seed']) is int and 0 <= run['rng_seed'] < 1 << 32, 'invalid run RNG seed')
     route = run['route']
     require(route.get('schema') == ROUTE_SCHEMA, 'run route schema')
     R.Route.from_json(route)
@@ -366,7 +375,7 @@ def registered_runs(runs_root=RUNS, evidence=None):
             rows.append({'id': display_path(path), 'name': path.stem, 'error': str(error)[:300], 'registered': True})
             continue
         rows.append({'id': display_path(path), 'name': run['name'], 'fighter': run['fighter'], 'course': run['course'],
-                     'ibg': run.get('ibg', False), 'rng_codes': run.get('rng_codes', False), 'origin': run['route']['origin'], 'ticks': len(run['route']['pads']),
+                     'ibg': run.get('ibg', False), 'rng_codes': run.get('rng_codes', False), 'rng_seed': run.get('rng_seed'), 'origin': run['route']['origin'], 'ticks': len(run['route']['pads']),
                      'route_sha256': run['route_sha256'], 'claimed': run['claimed'],
                      'evidence': (current_evidence.get(run['route_sha256'], run['evidence'])
                                   if run['evidence']['status'] in ('prediction', 'captured') else run['evidence']),
@@ -412,6 +421,7 @@ def scan_root_rows(root, label=None, evidence=None):
             row['ticks'] = len(route_json['pads'])
             row['route_sha256'] = route_sha256(route_json)
             row['fighter'], row['course'], row['ibg'], row['rng_codes'] = origin_rules(route_json['origin'])
+            row['rng_seed'] = origin_seed(route_json['origin'])
             row['evidence'] = (evidence_for(row['route_sha256']) if evidence is None else
                                evidence.get(row['route_sha256'], {'status': 'prediction', 'validation': None}))
             report = route_file.with_suffix('.report.json')
@@ -554,7 +564,8 @@ def replay(route_json, executable, asset_root=ASSET_ROOT, ticks=None):
     stop = 'completed' if last['terminal'] and last['outcome'] == 6 else 'failed' if last['terminal'] else 'horizon'
     inputs = [decode_pad(pad.record, origin.pad_origin) for pad in pads[:len(states) - 1]]
     return {
-        'origin': origin.id, 'setup': origin.setup, 'ibg': origin.ibg, 'rng_codes': origin.rng_codes, 'ticks': len(states) - 1, 'executed_pads': len(states) - 1,
+        'origin': origin.id, 'setup': origin.setup, 'ibg': origin.ibg, 'rng_codes': origin.rng_codes,
+        'rng_seed': origin.seed if origin.seed_set else None, 'ticks': len(states) - 1, 'executed_pads': len(states) - 1,
         'route_ticks': len(route.pads),
         'fighter': columns,
         'items': [[[it[0], it[1], it[2], it[3], it[6], it[7], it[8], it[9], it[10]] for it in row] for row in items],
