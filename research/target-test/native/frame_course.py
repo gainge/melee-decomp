@@ -578,6 +578,20 @@ class Course:
         while len(self.state['rounds']) < args.rounds and idle < args.idle and room(longest):
             if args.target and self.state['ticks'] and self.state['ticks'] <= args.target:
                 break
+            if args.noise and idle and self.state['best'] is not None and self.state.get('noised') != self.state['best'] and room(longest):
+                # A round that kept nothing: the best order searched again with ranking noise, once for each best
+                # route. On Game & Watch's stalled 369 of Ganondorf's course six such searches of six came sooner
+                # (352 to 366), where the same search with another seed or a wider beam came to 369 again.
+                folders = sorted(int(path.name.split('-')[1]) for path in self.out.glob('round-*'))
+                number, began, before = max(folders, default=0) + 1, time.time(), self.state['best']
+                (self.out / f'round-{number:02d}').mkdir()
+                near = self.noise(number)
+                entry = {'round': number, 'best': self.state['ticks'], 'asked': None, 'noise': [row[1] for row in near], 'refined': []}
+                if self.keep(entry, near, self.refine(near, number) if near else [], began):
+                    idle = 0
+                self.state['noised'] = before
+                self.save()
+                continue
             if args.descend and self.state['rounds'] and self.descent_due() and self.state['best'] is not None and \
                     room(args.descend_hours * 3600 * (args.descend if not self.state.get('phases') else 1)):
                 # Before any round of the model's neighbours: the soonest orders each bettered by the search
@@ -676,6 +690,27 @@ class Course:
         self.pare()
         self.tidy()
         return self.state
+
+    def noise(self, number):
+        """The best route's order searched again from --noise seeds with ranking noise (frame_beam --soft, --heat),
+        one after another on the whole arena: [(ticks, path, order)] of those that came sooner than the best.
+
+        A loop stalls where every search and pass made from its best route is the same search again: the
+        beam cuts by the same merits, and what its merits put behind never comes through. A share of the
+        beam drawn at random by merit keeps some of that, and from another seed, other of it."""
+        args, best = self.args, next(known for known in self.state['known'] if known['route'] == self.state['best'])
+        found = []
+        for seed in range(1, args.noise + 1):
+            output = self.out / f'round-{number:02d}' / f'noise-{seed}.json'
+            ways = self.ways(best['order'])
+            self.run('frame_beam.py', [
+                *self.shared, *self.tables, '--order', ','.join(map(str, best['order'])), '--output', output, '--beam', args.order_beam,
+                '--arena', args.arena, '--seed', seed, '--soft', args.noise_soft, '--heat', args.noise_heat,
+                '--vocabulary', self.vocabulary, '--frozen', *self.flags, *(['--ways', *ways] if ways else [])],
+                output.with_suffix('.out')).wait()
+            if output.exists() and ticks_of(output) < self.state['ticks']:
+                found.append((ticks_of(output), str(output), list(best['order'])))
+        return sorted(found)
 
     def own(self, order):
         """The soonest route held of `order` itself, as a way: ways() leaves an order's own routes out, being
@@ -1010,6 +1045,11 @@ def argument_parser():
     parser.add_argument('--relearn', action=argparse.BooleanOptionalAction, default=True,
                         help='the best route is passed again once a round has searched orders since its last pass')
     parser.add_argument('--idle', type=int, default=2, help='rounds in a row that keep nothing, after which it ends')
+    parser.add_argument('--noise', type=int, default=0,
+                        help="after a round that keeps nothing, the best route's order searched again from this many seeds "
+                             "with ranking noise (--noise-soft, --noise-heat), once for each best route (0: never)")
+    parser.add_argument('--noise-soft', type=float, default=0.2, help='with --noise: as frame_beam --soft')
+    parser.add_argument('--noise-heat', type=float, default=25.0, help='with --noise: as frame_beam --heat')
     parser.add_argument('--target', type=int, default=0, help='ticks at which it ends')
     parser.add_argument('--first', type=int, default=3, help="the first round's picks, from the seed")
     parser.add_argument('--apart', type=float, default=0.0,

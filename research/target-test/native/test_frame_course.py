@@ -376,6 +376,55 @@ def check_due_round(folder):
     return [row['steps'] for row in two['refined']]
 
 
+def check_noise(folder):
+    """After a round that keeps nothing, the best route's order is searched again from --noise seeds with ranking noise,
+    one after another on the whole arena; one sooner is refined and is the best, and is itself searched so after the next
+    round that keeps nothing; a best route already searched so is not searched again; without --noise, never."""
+    calls = []
+
+    def stand_in(tool, arguments, log):
+        arguments = list(map(str, arguments))
+        value = lambda flag: arguments[arguments.index(flag) + 1]
+        calls.append((tool, arguments))
+        output = Path(value('--output'))
+        if tool == 'frame_orders.py':
+            output.mkdir(parents=True, exist_ok=True)
+            (output / 'report.json').write_text(json.dumps({'searched': []}))
+        elif tool == 'frame_beam.py' and '--soft' in arguments:
+            # Seed 2 comes to 700, seed 1 to 730, whatever the best.
+            output.write_text(route(700 if value('--seed') == '2' else 730))
+        elif tool in ('trim.py', 'pare.py'):
+            output.write_text(route(C.ticks_of(value('--route'))))
+        return Done()
+
+    best = folder / 'best.json'
+    best.write_text(route(720))
+    argv = ['--case', str(folder / 'case.json'), '--output', str(folder / 'out'), '--build-dir', str(folder), '--poll', '0', '--no-shots',
+            '--wide-beam', '0', '--stale', '0', '--rounds', '8', '--idle', '2', '--arena', '30', '--order-beam', '1500', '--noise', '2']
+    course = C.Course(C.parse(argv), stand_in)
+    (folder / 'out' / 'round-01').mkdir(parents=True)
+    course.state.update(best=str(best), ticks=720, known=[{'route': str(best), 'order': [1, 0], 'ticks': 720}], rounds=[
+        {'round': 1, 'refined': [{'order': [1, 0], 'steps': [720, 720, 720, 720], 'route': str(best), 'from': 'a.json'}]}])
+    state = course.main()
+    noisy = [arguments for tool, arguments in calls if tool == 'frame_beam.py' and '--soft' in arguments]
+    assert [(a[a.index('--seed') + 1], a[a.index('--order') + 1], a[a.index('--arena') + 1], a[a.index('--beam') + 1],
+             a[a.index('--soft') + 1], a[a.index('--heat') + 1]) for a in noisy[:2]] == \
+        [('1', '1,0', '30', '1500', '0.2', '25.0'), ('2', '1,0', '30', '1500', '0.2', '25.0')], 'two seeds, one after another, the whole arena'
+    three = state['rounds'][2]
+    assert three['round'] == 3 and three['asked'] is None and three['noise'] == [str(folder / 'out' / 'round-03' / 'noise-2.json')], three
+    assert state['ticks'] == 700 and three['refined'][0]['steps'][0] == 700, 'the sooner one refined, and the best'
+    assert len(noisy) == 4, 'the new best searched so once, after the next round that kept nothing; the old one not again'
+    assert state['noised'] == state['best'] and [row['round'] for row in state['rounds']] == [1, 2, 3, 4, 5, 6], state['rounds']
+    calls.clear()
+    plain = C.Course(C.parse([*argv[:-2], '--output', str(folder / 'plain')]), stand_in)
+    (folder / 'plain' / 'round-01').mkdir(parents=True)
+    plain.state.update(best=str(best), ticks=720, known=[{'route': str(best), 'order': [1, 0], 'ticks': 720}], rounds=[
+        {'round': 1, 'refined': [{'order': [1, 0], 'steps': [720, 720, 720, 720], 'route': str(best), 'from': 'a.json'}]}])
+    plain.main()
+    assert not any('--soft' in arguments for _, arguments in calls), 'without --noise, never'
+    return [row['round'] for row in state['rounds']]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--executable', type=Path)
@@ -395,6 +444,8 @@ def main():
         report['due'] = check_due_round(case(folder))
     with tempfile.TemporaryDirectory() as folder:
         report['stale'] = check_stale(case(folder))
+    with tempfile.TemporaryDirectory() as folder:
+        report['noise'] = check_noise(case(folder))
     if args.report:
         args.report.write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report))
