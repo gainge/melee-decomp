@@ -1842,3 +1842,11 @@ there must leave a search's result and expansion count the same (to be tested on
 - **Control needed:** `--soft 0.2` keeps 20% more states, so a plain beam of 1800 (1500 + 20%) is run. Then
   noise on E36's stalled 341 (heat 25, seeds 1–3, with its own seed-1 control) for transfer
   (`scratch/gw/noise/run2.sh`, unit `btt-noise2`).
+- **Controls and transfer (13:12–16:09).** The 369 at **beam 1800**, no noise: **369** (1560 s). Keeping 20%
+  more states gains nothing; the noise is what gained. E36's 341 order searched again as its base was:
+  `--seed 1` alone **341** (1771 s); noise at heat 25, seeds 1–3: **341, 341, 341** (2222–2753 s). **No gain
+  there.**
+- **Where noise stands:** on E37's stalled search it gained six of six, 4 to 17 ticks, against a seed control
+  and a width control. On E36's it gained none of three. A real effect, and the first of these follow-ups
+  that moved a search on a second fighter. But one stall of two, so not yet a general escape. Costs about
+  40% more time per search (more states drawn, then followed).
