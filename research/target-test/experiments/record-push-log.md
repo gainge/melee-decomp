@@ -1811,3 +1811,25 @@ What these runs did show:
 - E36 and E37 stalled after round 1 (341 against TAS 278; 369 against 348) and spent their later rounds on
   passes that gained nothing. The user reads such stalls as a local minimum to escape with variance or
   noise; that's the proposed next direction.
+
+## Ranking noise and search speed (user's choice, 2026-12-23)
+
+The user chose ranking noise as a cheap experiment against stalls, and asked that search speed and
+throughput be looked at critically too: faster high-level results may help search everywhere.
+
+**Noise already exists as `frame_beam --soft`.** An extra share of the beam is drawn at random from a group's
+states not kept, each weighted e^(−ticks behind the best through its next targets / `--heat`), seeded by
+`--seed`. It was tried once before on a single opening (navigation history) and never against a stall.
+So the test needs no code: E37's stalled 369 is searched again as its base was (`scratch/gw/g2/base.sh`,
+369 at seed 0), first with `--seed 1` alone (does the seed change anything without soft?), then `--soft 0.2`
+at heat 25 and 50, seeds 1–3 each (`scratch/gw/noise/run.sh`, unit `btt-noise`, one at a time; a search
+peaks at 12–13 G).
+
+**Where a search's time goes** (seven logs: E35, E36, E37, F2, E29). Settling (following each committed
+state to where it can act, 3–5 ways) is 60–75% of every search; expanding 12–20%; keeping and rerooting
+little. A cProfile of the 301's kept arm (257 s, main process): 88 s waiting on workers (`epoll`);
+about 55 s decoding their replies (`arena.state_of` 7.8 M calls, `_parse`, `unpack_from`, `format`); 21 s
+sending and `madvise`; the rest is `expand`, `settle`, `physical` and `cell_key`. **The director is the
+bottleneck.** While it decodes and ranks, the 30 workers wait. A base search used about 19 of the 32 cores
+on average (8.9 CPU-h in 28 min), E35 about 22. Overlapping that work could give up to about 1.5×. A change
+there must leave a search's result and expansion count the same (to be tested on the 301's arm).
