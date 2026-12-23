@@ -190,6 +190,8 @@ local inputs = {{"idle", 1}, {'all', 2, 'ABXYZLRS', 0, 255, 128, 129},
         self.assertIn('append_final=true', request)
         self.assertIn(f'high={int("08488c00", 16)}', request)
         self.assertIn(f'low={int("30508090", 16)}', request)
+        self.assertIn('steered=false', request)
+        self.assertIn('steered=true', E.extraction_request({'samples': [previous, final]}, steered=True))
         final['gameplay']['input_saver_count'] += 2
         self.assertIn('append_final=false', E.extraction_request({'samples': [previous, final]}))
         final['gameplay']['input_saver_count'] -= 2

@@ -170,6 +170,11 @@ from analog-only triggers or an original analog-L value of 140. Verification,
 rather than a claim that those differences are irrelevant, determines whether a
 particular file is downloadable. No minimization search is performed.
 
+A [steered roll](native-plan.md#steered-rng) is asked for by a C-stick inside that dead zone. With no button held the saver
+writes such a tick as `idle` or one direction and the roll is lost, so on a steered origin the exporter has it written whole, as
+`sticks`. The saver's file is unchanged: its reading of an entry is corrected as it runs (`lua_export_runner.lua`). On other
+origins, conversions included, the saver's reading stands, since there a C-stick in the dead zone is a controller's noise.
+
 The table includes the final observed scene tick. Completion and death can stop
 the game's fighter-input hook before that tick is recorded by InputSaver. The
 exporter detects the stopped buffer counter and supplies the endpoint's consumed

@@ -1,5 +1,5 @@
 -- The boot is driven by scene time because disc loading changes poll offsets.
--- InputSaver is executed without edits; input_runner carries the vendored pre-run
+-- InputSaver's file is executed without edits, its reading of a steered tick corrected (saver); input_runner carries the vendored pre-run
 -- patch (linux-host/input-runner-pre.patch).
 local config = dofile('export-config.lua')
 package.path = 'Sys/Scripts/?.lua;' .. package.path
@@ -23,9 +23,27 @@ function onStateLoaded()
     if core then core.timerRestart() end
 end
 
-local function save(request)
+-- A steered roll is asked for by a C-stick inside the deadzone, which the saver takes for neutral
+-- unless a button is held: it wrote such a tick as `left` or `idle` and the roll was lost. The tick is
+-- written whole instead, as the saver writes sticks.
+local function saver(steered)
     local env = setmetatable({}, {__index = _G})
     assert(loadfile('Sys/Scripts/input_saver.lua', 't', env))()
+    local interpret = env.interpretEntry
+    if steered then
+        env.interpretEntry = function(high, low)
+            local entry, cx, cy = interpret(high, low), (low >> 8) & 255, low & 255
+            if entry[1] ~= 'all' and (cx ~= 128 or cy ~= 128) then
+                return {'sticks', 1, (low >> 24) & 255, (low >> 16) & 255, cx, cy}
+            end
+            return entry
+        end
+    end
+    return env
+end
+
+local function save(request)
+    local env = saver(request.steered)
     local count = ReadValue32(0x804E6BF0)
     local frame = ReadValue32(0x80479D60)
     assert(frame == request.scene_frame and count == request.count,
@@ -39,8 +57,7 @@ local function save(request)
         -- Pre-run ticks pass through the same saver, so they get the table's own
         -- normalization and run-length encoding. It reads them as if recorded from
         -- slot 169, two slots per tick like the hook's buffer.
-        local pre = setmetatable({}, {__index = _G})
-        assert(loadfile('Sys/Scripts/input_saver.lua', 't', pre))()
+        local pre = saver(request.steered)
         pre.ReadValue32 = function(address)
             if address == 0x804E6BF0 then return 169 + 2 * #request.pre end
             local offset = address - 0x804E6BF4 - 169 * 8

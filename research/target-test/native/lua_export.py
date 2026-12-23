@@ -555,9 +555,10 @@ def saver_sample(row):
     return flags.to_bytes(2, 'little') + raw[6:8] + bytes((axis + 128) % 256 for axis in master[24:28])
 
 
-def extraction_request(result, pre_from=None):
+def extraction_request(result, pre_from=None, steered=False):
     """The saver's extraction request: the endpoint, a final tick the hook may
-    have missed, and the observed samples of ticks `pre_from`..84 for `pre`."""
+    have missed, the observed samples of ticks `pre_from`..84 for `pre`, and
+    whether the C-stick steers RNG, whose values the saver takes for neutral."""
     rows = result['samples']
     last = rows[-1]
     count = last['gameplay']['input_saver_count']
@@ -580,8 +581,8 @@ def extraction_request(result, pre_from=None):
             data = saver_sample(row)
             samples.append('{%d,%d}' % (int.from_bytes(data[:4], 'big'), int.from_bytes(data[4:], 'big')))
         pre = ',pre={%s}' % ','.join(samples)
-    return ("return {scene_frame=%d,count=%d,append_final=%s,high=%d,low=%d%s}" %
-            (last['tick'], count, str(missing).lower(),
+    return ("return {scene_frame=%d,count=%d,append_final=%s,steered=%s,high=%d,low=%d%s}" %
+            (last['tick'], count, str(missing).lower(), str(steered).lower(),
              int.from_bytes(sample[:4], 'big'), int.from_bytes(sample[4:], 'big'), pre))
 
 
@@ -624,7 +625,7 @@ def input_coverage(commands, extraction, horizon):
             'appended_final': extraction['appended_final'], 'endpoint_scene_tick': horizon}
 
 
-def trial(folder, name, movie, codes, config, identity, setup, ticks, extract=False, pre_from=None):
+def trial(folder, name, movie, codes, config, identity, setup, ticks, extract=False, pre_from=None, steered=False):
     directory, result = folder / name, {}
     files = {'export-config.lua': "return {mode='%s',sheik=%s}" % (config, str(identity['pairing'][0] == 'sheik').lower())}
     if config in ('replay', 'playback'):
@@ -639,7 +640,7 @@ def trial(folder, name, movie, codes, config, identity, setup, ticks, extract=Fa
             if config in ('replay', 'playback') and any(row['movie_consumption']['play_mode'] == 2 for row in result['samples']):
                 raise ValueError('movie playback remained active during Lua gameplay')
             if extract:
-                (directory / 'extract.request').write_text(extraction_request(result, pre_from))
+                (directory / 'extract.request').write_text(extraction_request(result, pre_from, steered))
                 for address in (L.cg.PRODUCE[0], L.cg.TICK_END[0]):
                     runtime.rsp.breakpoint(address, on=False)
                 runtime.rsp.send('c')
@@ -759,7 +760,8 @@ def source_pass(folder, origin, pads, horizon, codes, identity, cal, label='sour
         movie = movie_for(origin, padded, cal['prefix'], schedule, bytes.fromhex(cal['calibration']['startup']['origin']))
         name = f'{label}-{attempt + 1}'
         source = trial(folder, name, movie, codes + [('InputSaver', cal['saver'])], 'extract', identity,
-                       origin.setup, horizon, extract=True, pre_from=held[0] if held and horizon >= FIRST_INPUT else None)
+                       origin.setup, horizon, extract=True, pre_from=held[0] if held and horizon >= FIRST_INPUT else None,
+                       steered=origin.rng_codes)
         observed = offsets(source, movie)
         shifted = aligned(source, pads, origin)
         write_json(folder / f'{name}/alignment.json', {'first_shifted_tick': shifted, 'offsets': observed})
