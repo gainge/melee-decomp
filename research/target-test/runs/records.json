@@ -57,6 +57,10 @@
     "game-and-watch/ganondorf-targets": {
       "centiseconds": 372,
       "source": "TAS record supplied by the user on 2026-12-21"
+    },
+    "bowser/bowser-targets": {
+      "centiseconds": 745,
+      "source": "TAS record, resources/MM_Times_TAS.csv (user snapshot sheet)"
     }
   }
 }
