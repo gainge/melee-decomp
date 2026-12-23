@@ -600,6 +600,7 @@ class Beam:
         # A steered origin (rng_steer.py): after the pads the vocabulary chooses among, the same pads asking for each
         # outcome of the fighter's roll, pad + plain * outcome. Only a tick that draws tries them (expand).
         self.plain, self.site, self.steered = len(self.pads), RS.site_of(origin), 0
+        self.stream = self.site.stream if self.site is not None else ()
         if self.site is not None:
             self.pads += [RS.steered(origin, pad, self.site.id, outcome) for outcome in range(1, self.site.options + 1)
                           for pad in self.pads[:self.plain]]
@@ -1563,7 +1564,7 @@ class Beam:
                 self.vocabulary.learn(key, cells, later)
             children.append((node, key, [(pad, state, cell) for pad, state, cell in zip(chosen, states, cells) if state is not None]))
         if self.site is not None:
-            children += self.outcomes_of(children)
+            children += self.puffs(children) if self.stream else self.outcomes_of(children)
         for node, key, family in children:
             before = physical(node.state)
             for pad, state, cell in family:
@@ -1612,10 +1613,104 @@ class Beam:
                              for pad, state in zip(wanted, states) if state is not None])
                 for (node, key, wanted), states in zip(asked, replies)]
 
+    def reachable(self, state, *places):
+        """Whether an article of a stream (Site.stream) made between two places can strike a target neither broken
+        nor already owed."""
+        track, (ax, ay), (bx, by) = self.world.track[min(state['tick'], len(self.world.track) - 1)], places[0], places[-1]
+        for slot in self.order:
+            if slot in self.floors or state['broken_targets'] >> slot & 1 or slot in state.get('owed', ()):
+                continue
+            (x, y), square = track[slot][:2], (bx - ax) ** 2 + (by - ay) ** 2
+            along = max(0.0, min(1.0, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / square)) if square else 0.0
+            if math.dist((x, y), (ax + along * (bx - ax), ay + along * (by - ay))) <= self.stream[1]:
+                return True
+        return False
+
+    def puffs(self, children):
+        """outcomes_of() for a special that rolls all through its press (Site.stream).
+
+        What an article of it breaks is settled as it leaves the fighter, whatever the fighter does after and
+        whatever the next one rolls, so each is asked about alone: followed for as long as it strikes, the
+        fighter set aside, and only where a target stands in its reach. Of its outcomes the game's own is
+        kept, and of each other set of targets one breaks the soonest there is. A breath whose one puff takes
+        a target high and whose next takes another low is two such branches."""
+        life, count, asked, drawn = self.stream[0], len(STICKS), {}, []
+        for node, key, family in children:
+            seen = set()
+            for pad, state, cell in family:
+                which = (cell, pad // count, self.vocabulary.rank(key, pad))
+                if state['steer_draws'] == node.state['steer_draws'] or which in seen:
+                    continue
+                seen.add(which)
+                state['owed'] = node.state.get('owed', {})
+                if not self.reachable(state, state['position']):
+                    continue
+                # (Two states that stand alike at a puff of the same place in the breath make the same one.)
+                alike = (*(round(value, 1) for value in state['position']), state['facing'], state['motion_id'], state['steer_draws'],
+                         state['broken_targets'], tuple(sorted(state['owed'].items())))
+                asked.setdefault(alike, (node, pad, state))
+                drawn.append((node, key, pad, state, alike))
+        if not drawn:
+            return []
+        aside, families = self.aside[0] if self.aside is not None else self.pads[0], {}
+        for alike, (node, pad, state) in asked.items():
+            programs = self.followers.get((pad, 'puff'))
+            if programs is None:
+                programs = self.followers[pad, 'puff'] = [
+                    R.Program((R.Step(self.pads[pad + self.plain * outcome], 1, 1), R.Step(aside, life, life)), life + 1, False, True)
+                    for outcome in range(self.site.options + 1)]
+            families.setdefault(id(node), (node, [], []))[1].append((alike, state))
+            families[id(node)][2].extend(programs)
+        kept = {}
+        for (_, entries, programs), replies in zip(families.values(), self.programs([(node, programs) for node, _, programs in families.values()])):
+            self.rollouts += len(programs)
+            for index, (alike, state) in enumerate(entries):
+                found = []
+                for _, marks in replies[index * (self.site.options + 1):(index + 1) * (self.site.options + 1)]:
+                    broke = {}
+                    for tick, mask in marks or ():
+                        for slot in self.order:
+                            if slot not in self.floors and mask >> slot & 1 and not state['broken_targets'] >> slot & 1:
+                                broke[slot] = min(tick, broke.get(slot, tick))
+                    found.append(broke)
+                best = {frozenset(found[0]): (sum(found[0].values()), 0)}
+                for outcome, broke in enumerate(found[1:], 1):
+                    mine = (sum(broke.values()), outcome)
+                    if broke and mine[0] < best.get(frozenset(broke), (math.inf,))[0]:
+                        best[frozenset(broke)] = mine
+                kept[alike] = found[0], [(outcome, found[outcome]) for _, outcome in sorted(best.values()) if outcome]
+        wanted = {}
+        for node, key, pad, state, alike in drawn:
+            own, others = kept[alike]
+            state['owed'] = {**own, **state['owed']}
+            for outcome, broke in others:
+                wanted.setdefault(id(node), (node, key, []))[2].append((pad + self.plain * outcome, {**broke, **node.state.get('owed', {})}))
+        replies = self.branches([(node, [(self.pads[pad],) for pad, _ in pads]) for node, _, pads in wanted.values()])
+        self.steered += sum(map(len, replies))
+        self.expansions += sum(map(len, replies))
+        out = []
+        for (node, key, pads), states in zip(wanted.values(), replies):
+            family = []
+            for (pad, owed), state in zip(pads, states):
+                if state is not None:
+                    self.mark(state, node.state['broken_targets'])
+                    state['owed'] = owed
+                    family.append((pad, state, physical(state)))
+            out.append((node, key, family))
+        return out
+
     def rolled(self, before, state, asked):
         """What sets a state apart that its cell does not show: the outcomes it has rolled, for as long as they
         last (Site.lasts), 0 once they are spent. A misfire looks like any Green Missile until it fires."""
         roll = before.get('roll', 0)
+        if self.stream:
+            # Two states of a breath are two for what its articles out will break, and for nothing else they rolled.
+            roll, owed = 0, {slot: tick for slot, tick in state.get('owed', before.get('owed', {})).items()
+                             if tick >= state['tick'] and not state['broken_targets'] >> slot & 1}
+            for slot, tick in sorted(owed.items()):
+                roll = (roll * 31 + tick * 32 + slot + 1) % 0x7FFFFFFF
+            state['owed'], state['roll'] = owed, roll
+            return roll
         if state['steer_draws'] != before['steer_draws']:
             drawn = state['steer_drawn'] + 1
             outcome = asked or (drawn if drawn <= state['steer_options'] else self.site.options + 1)
@@ -1706,12 +1801,12 @@ class Beam:
             for side in sides:
                 walled = abs(side) == WALLED
                 first, was = (self.walls[side] if walled else self.sticks[side] + button), known.get(side)
-                if not side and self.site is not None:
+                if self.site is not None and (not side or self.stream and abs(side) == 1):
                     # And what its parent was followed with an outcome held for (looked), where this is that a tick on.
                     drew = state['steer_draws'] != node.state['steer_draws']
-                    for look, (begun, how, end) in [(key[1], entry) for key, entry in known.items() if type(key) is tuple]:
+                    for look, (begun, how, end) in [(key[1], entry) for key, entry in known.items() if type(key) is tuple and key[0] == side]:
                         if begun == pad % self.plain and how == aerial and pad // self.plain == (look if drew else 0):
-                            followed[0, look] = (first, aerial, end)
+                            followed[side, look] = (first, aerial, end)
                             if end is not None:
                                 ends.setdefault(fine, []).append(end)
                 if not walled and was is not None and was[0] == pad and was[1] == aerial:
@@ -1758,11 +1853,15 @@ class Beam:
             self.looked(fresh, ends)
         for fine in [fine for fine in fresh if fine not in ends]:
             del fresh[fine]
-        if self.args.promise:
+        if self.stream:
+            # (All its articles strike before the fighter can act, and every way it is followed shows them.)
+            for _, _, state, _, _ in fresh.values():
+                state['promise'] = state.get('owed', {})
+        elif self.args.promise:
             before = time.perf_counter()
             self.promise(fresh, ends)
             self.promising += time.perf_counter() - before
-        if self.site is not None:
+        if self.site is not None and not self.stream:
             self.alike(fresh, ends)
         for fine, found in ends.items() if self.spare else ():
             # (What a state is judged from has used what the state has.)
@@ -1772,32 +1871,40 @@ class Beam:
         return ends
 
     def looked(self, fresh, ends):
-        """Follow again, the stick let go, each state that has a steerable draw ahead of it before it can act:
+        """Follow again, the stick let go (a stream: held each way as well), each state that has a steerable draw ahead of it before it can act:
         with each outcome held for, so that it is judged by the best its roll can be and not by the one the game
         would make. A search told only the game's own roll lets a press go before the draw it is made for."""
         asked = {}
         for fine, followed in self.settled.items():
-            if fine not in fresh or 0 not in followed or any(type(side) is tuple for side in followed):
+            if fine not in fresh:
                 continue
             node, pad, state, _, _ = fresh[fine]
-            _, aerial, end = followed[0]
-            if end is None or end['steer_draws'] == state['steer_draws']:
-                continue
-            press = (state['tick'] + 1) % 2 if aerial in ('shield', 'mash') else 0
-            family = asked.setdefault(id(node), (node, [], []))
-            for look in self.site.ahead():
-                which = (pad, press, 'look', look, aerial)
-                program = self.followers.get(which)
-                if program is None:
-                    program = self.followers[which] = R.Program((R.Step(self.pads[pad], 1, 1),) + self.holding_for(look, aerial, press),
-                                                                HORIZON + 1, False, True)
-                family[1].append((fine, look))
-                family[2].append(program)
+            # (What a stream breaks is a matter of where the fighter goes while it is made: a press can take more
+            # targets drifting than let go, so it is followed held each way too.)
+            for side in (0, -1, 1) if self.stream else (0,):
+                looks = [look for look in self.site.ahead() if (side, look) not in followed]
+                if side not in followed or not looks or (len(looks) < len(self.site.ahead()) and not self.stream):
+                    continue
+                _, aerial, end = followed[side]
+                if end is None or end['steer_draws'] == state['steer_draws']:
+                    continue
+                if self.stream and not self.reachable(state, state['position'], end['position']):
+                    continue
+                press = (state['tick'] + 1) % 2 if aerial in ('shield', 'mash') else 0
+                family = asked.setdefault(id(node), (node, [], []))
+                for look in looks:
+                    which = (pad, press, 'look', look, aerial, side)
+                    program = self.followers.get(which)
+                    if program is None:
+                        program = self.followers[which] = R.Program((R.Step(self.pads[pad], 1, 1),) + self.holding_for(look, aerial, press, side),
+                                                                    HORIZON + 1, False, True)
+                    family[1].append((fine, side, look))
+                    family[2].append(program)
         requests = [(node, programs) for node, _, programs in asked.values()]
         for (_, entries, _), replies in zip(asked.values(), self.programs(requests)):
             self.rollouts += len(entries)
-            for (fine, look), (end, marks) in zip(entries, replies):
-                first, aerial, _ = self.settled[fine][0]
+            for (fine, side, look), (end, marks) in zip(entries, replies):
+                first, aerial, _ = self.settled[fine][side]
                 if end is not None and end['terminal'] and end['outcome'] != COMPLETED:
                     end = None
                 if end is not None:
@@ -1807,11 +1914,31 @@ class Beam:
                         marks = [(tick, mask | stood) for tick, mask in marks[:-1]] + [(end['tick'], end['broken_targets'])]
                     end['marks'] = marks
                     ends.setdefault(fine, []).append(end)
-                self.settled[fine][0, look] = (first, aerial, end)
+                self.settled[fine][side, look] = (first, aerial, end)
+        for fine, followed in self.settled.items() if self.stream else ():
+            # One roll of a stream breaks one target and another roll another: a press is worth what all of its
+            # outcomes break between them, the fighter going one way.
+            for side in (0, -1, 1) if fine in fresh else ():
+                ways = [end for key, (_, _, end) in followed.items() if type(key) is tuple and key[0] == side and end is not None]
+                if not ways:
+                    continue
+                before, found = fresh[fine][2]['broken_targets'], {}
+                for end in ways:
+                    for tick, mask in end['marks']:
+                        for slot in self.order:
+                            if mask >> slot & 1 and not before >> slot & 1:
+                                found[slot] = min(tick, found.get(slot, tick))
+                if len(found) > max(bin(end['broken_targets'] & ~before).count('1') for end in ways):
+                    end, mask, marks = dict(max(ways, key=lambda way: bin(way['broken_targets']).count('1'))), before, []
+                    for slot, tick in sorted(found.items(), key=lambda one: one[1]):
+                        mask |= 1 << slot
+                        marks.append((tick, mask))
+                    end['broken_targets'], end['marks'] = mask, marks + [(end['tick'], mask)]
+                    ends[fine].append(end)
 
-    def holding_for(self, look, aerial, press):
-        """settle()'s steps with the stick let go, every tick of them asking for an outcome."""
-        ask = lambda pad: self.pads[pad + self.plain * look]
+    def holding_for(self, look, aerial, press, side=0):
+        """settle()'s steps with the stick let go, or held to a side, every tick of them asking for an outcome."""
+        ask = lambda pad: self.pads[pad + self.sticks[side] + self.plain * look]
         button = {'shield': SHIELD, 'mash': SPECIAL}.get(aerial)
         if button is not None:
             return tuple(R.Step(ask(button * ((step + press) % 2)), 0, 1, 'free') for step in range(HORIZON))

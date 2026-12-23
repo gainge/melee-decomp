@@ -71,7 +71,11 @@ class Site:
     long two states that differ only in the outcome are two states to a search:
     in the 'flight' of what it made (told apart by what that will break), until
     the 'move' is over, or while the item is 'held'. `looks` are the outcomes a
-    search looks ahead with before the draw is made: all, or a spread of many."""
+    search looks ahead with before the draw is made: all, or a spread of many.
+    `stream`: a press rolls again and again, and all it makes is gone before the
+    fighter can act: (the ticks each article strikes for, how far from the fighter
+    it can: Giga Bowser's flames 67 units and Bowser's 47, and a target's own size). A search then asks a roll for only what its own article changes: asked
+    for every outcome, a breath of Bowser's fourteen puffs was 22 branches fourteen deep."""
     id: int
     name: str
     options: int
@@ -80,6 +84,7 @@ class Site:
     outcomes: str
     lasts: str = 'flight'
     looks: tuple = ()
+    stream: tuple = ()
 
     def ahead(self):
         return self.looks or tuple(range(1, self.options + 1))
@@ -97,7 +102,7 @@ FLAME = Site(3, 'flame', 2 * ANGLES, 'src/melee/it/kinds/itkoopaflame.c',
                'rng = native_steer_flame(0, HSD_Randf());\n        min = attrs->x8_min_speed;'),
               ('rng = HSD_Randf();\n        range = attrs->x14_max_angle',
                'rng = native_steer_flame(1, HSD_Randf());\n        range = attrs->x14_max_angle')),
-             'X=1..11: slowest, shallowest to steepest; X=12..22: the same, fastest', looks=(1, 6, 11, 12, 17, 22))
+             'X=1..11: slowest, shallowest to steepest; X=12..22: the same, fastest', looks=(1, 6, 11, 12, 17, 22), stream=(22, 80.0))
 SAUSAGE = Site(4, 'sausage', 5, 'src/melee/ft/kinds/ftGameWatch/ftgamewatchspecialn.c',
                (('HSD_Randi(var_r28)', 'native_steer_index(4, var_r28, HSD_Randi(var_r28))'),),
                'X=k: the k-th of the arcs not among the last two thrown, flattest first')

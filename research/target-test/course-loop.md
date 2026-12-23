@@ -390,6 +390,12 @@ a steered origin, and nothing else is asked of the loop:
   kept once. Until then a cell tells its states apart by what they rolled.
 - **A press is judged by the best its roll can come to.** A state with a draw ahead of it is
   followed with each outcome held for (a spread of six for a flame, five for Blizzard).
+- **A press that rolls again and again is asked one article at a time.** A breath of Bowser's is fourteen puffs, one
+  every three ticks, each with a roll of its own, and all of them are gone before he can act (the last at 76 ticks from
+  the press, he at 92). What a puff breaks is settled as it leaves him, so it is followed alone for the ticks it strikes, only
+  where a target stands in its reach, and of its outcomes one is kept for each set of targets broken. One breath can so take a target
+  with a high puff and another with a low one. Asked for every outcome of every puff instead, one first search
+  on his course takes 1,297 s to tick 120 and asks 721,000 draws, against 414 s and 1,998 (beam 1500, ten workers).
 - **The shot survey asks for every outcome,** the ends of the range as fully as the game's own roll. It
   takes about four times as long.
 

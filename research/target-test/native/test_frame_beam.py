@@ -545,6 +545,60 @@ def check_steered(args):
     return found
 
 
+def check_breath(args):
+    """A special that rolls all through its press is asked of each roll only what its own article changes: over the top
+    right of Bowser's course one breath breaks target 1 by one flame and 4 by another, and no one height held for
+    breaks both. The press is judged by the two, a search going on straight down has the state that
+    breaks them, played again its inputs do, and a puff with no target in reach asks for nothing."""
+    cases = R.calibrated_cases(setup_for('bowser', 'bowser-targets'), rng_codes=True)
+    if not cases:
+        return None
+    origin = R.Origin(cases[0])
+    flags = F.argument_parser().parse_args(['--case', '-', '--output', '-', '--build-dir', '-', '--order', ','.join(map(str, range(10)))])
+    nothing, press, every = origin.neutral(), origin.pad(('B',)), {1, 4}
+    over = R.Place(origin, 82, 104, -1, press)
+    with R.RouteSession(args.executable.resolve(), args.asset_root.resolve(), origin) as session, \
+            F.S.World(session, ticks=300, calibrate=False) as world:
+        beam = F.Beam(session, world, (), flags, F.Vocabulary(len(F.BUTTONS) * len(F.STICKS)), lambda row: None, list(range(10)))
+        beam.promising = 0.0
+        broken = lambda state: {slot for slot in range(10) if state['broken_targets'] >> slot & 1}
+
+        def children(path, owed):
+            beam.seen, root = set(), world.root.keep(path)
+            try:
+                root.state['owed'] = owed
+                fresh, _ = beam.expand([F.Node(None, None, root, root.state)], root.state['tick'] + 1)
+                ends = beam.settle(fresh)
+                # (Of each roll the child nearest to where he goes with the stick let go.)
+                near, plain = {}, root.branches([(nothing,)])[0]['position']
+                apart = lambda state: abs(state['position'][0] - plain[0]) + abs(state['position'][1] - plain[1])
+                for fine, (_, pad, state, _, _) in fresh.items():
+                    if state['roll'] not in near or apart(state) < apart(near[state['roll']][1]):
+                        near[state['roll']] = pad, state, ends[fine]
+                return list(near.values())
+            finally:
+                root.close()
+
+        start = (nothing,) * 130 + (over,)
+        with world.root.keep(start) as held:
+            single = [broken(end) for end in held.branches([(beam.pads[beam.plain * look],) * 88 for look in range(1, beam.site.options + 1)]) if end]
+        assert set().union(*single) >= every and not any(every <= one for one in single), single
+        (_, _, ends), = children(start, {})
+        assert any(every <= broken(end) for end in ends), 'the press is worth both'
+        ways, most = [(start, {})], 0
+        for _ in range(66):
+            ways = [(path + (beam.pads[pad],), state['owed']) for path, owed in ways for pad, state, _ in children(path, owed)]
+            most = max(most, len(ways))
+        found = [path for path, _ in ways if every <= broken(world.root.branches([path + (nothing,) * 26])[0])]
+        assert found, 'and the search has the breath that breaks them'
+        assert most <= 24, 'of few states'
+        beam.steered = 0
+        far = (nothing,) * 130 + (R.Place(origin, -100, 200, -1, press),) + (nothing,) * 21
+        children(far, {})
+        assert beam.steered == 0, 'a puff out of reach of every target asks for nothing'
+        return {'most': most, 'all': len(found)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--executable', type=Path, required=True)
@@ -570,10 +624,10 @@ def main():
         assert result.stop_reason == 'completed'
         whole = origin.recorded.pads[:result.ticks]
     sideways = check_sideways(origin, args, whole)
-    steered = check_steered(args)
+    steered, breath = check_steered(args), check_breath(args)
     with tempfile.TemporaryDirectory() as folder:
         report = check_search(origin, args, whole, Path(folder))
-    report = {**report, 'jumps': sideways, 'steered': steered, 'passed': True}
+    report = {**report, 'jumps': sideways, 'steered': steered, 'breath': breath, 'passed': True}
     print(json.dumps(report))
     if args.report:
         args.report.write_text(json.dumps(report) + '\n')
