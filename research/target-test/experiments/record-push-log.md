@@ -1833,3 +1833,12 @@ sending and `madvise`; the rest is `expand`, `settle`, `physical` and `cell_key`
 bottleneck.** While it decodes and ranks, the 30 workers wait. A base search used about 19 of the 32 cores
 on average (8.9 CPU-h in 28 min), E35 about 22. Overlapping that work could give up to about 1.5×. A change
 there must leave a search's result and expansion count the same (to be tested on the 301's arm).
+- **Noise results (08:55–12:24), E37's 369 order searched again as its base was (369 at seed 0):** `--seed 1`
+  alone **369** (1333 s). `--soft 0.2 --heat 25`, seeds 1–3: **365, 352, 366** (1741–1919 s). `--heat 50`:
+  **355, 364, 363**. **Six of six below 369**, by 4 to 17 ticks, at about 40% more time. The 352 (227 frames,
+  timer 3.78, the TAS 3.72) breaks 0,1,5,7,4,8,2+6,9,3: 0 at 88, 1 at 147, 5 at 153, 7 at 161, **4 at 203 on
+  the way** (the 369 left it last), 8 at 212, 2+6 at 311, 9 at 335, 3 at 351. Pared, captured as
+  `beam-game-and-watch-ganondorf-ibg-227-01`: **matched_terminal** (352 of 352). Registered.
+- **Control needed:** `--soft 0.2` keeps 20% more states, so a plain beam of 1800 (1500 + 20%) is run. Then
+  noise on E36's stalled 341 (heat 25, seeds 1–3, with its own seed-1 control) for transfer
+  (`scratch/gw/noise/run2.sh`, unit `btt-noise2`).
