@@ -1850,3 +1850,33 @@ there must leave a search's result and expansion count the same (to be tested on
   and a width control. On E36's it gained none of three. A real effect, and the first of these follow-ups
   that moved a search on a second fighter. But one stall of two, so not yet a general escape. Costs about
   40% more time per search (more states drawn, then followed).
+- **Stall escape built (`frame_course --noise N`, off by default, commit dae7a0bc4).** After a round that keeps
+  nothing, the best order is searched again with `--soft`/`--heat` (defaults 0.2, 25) and seeds 1..N, one at a
+  time on the whole arena. Anything sooner is refined and kept. A best is noised once. It has a synthetic test in
+  `test_frame_course.py`, but no real loop has used it yet.
+
+**Mistake: "the director is the bottleneck" above is wrong.** cProfile inflated per-call costs. A leaner
+`state_of` (bound defaults, no per-record dict building beyond the fields) timed on the 301's arm, twice each,
+alternating: old 227.4 and 229.1 s, new 228.2 and 227.7 s, with the same route (hash 7ba74d4d58f74a30) and
+5418430 expansions in all four. No gain, reverted. A wall-clock sampler (`scratch/perf/sampler.py`, the main
+thread's stack every 5 ms, 228 s, 31212 samples) puts **156 s of the 228 in `select`, waiting on workers**,
+139 s of it inside settle's programs. The director's own work (expand, cell keys, decoding, release, cut,
+scores) is about 72 s. So workers are the critical path most of the time. Yet they are 45% busy overall
+(3100 worker CPU-s over 30 × 228), about 20 of 30 even while the director waits. Each `Arena.run` waits for its
+slowest batch, and batches are cut by payload bytes, while a settle program runs 1 to 90 ticks. The bounds:
+perfect balance alone would take the wait from 156 s to about 103 s (3100 / 30); that plus overlapping the
+director's 72 s gives about 105 s, **2.2× at most** on this arm with the same work.
+
+**Width sweep, with ways (`scratch/perf/width/run.sh`, 16:30–19:09).** One order searched whole from the origin
+with the ways its loop had (which include the route it re-finds), wall time and ticks:
+
+| | 1500 | 1000 | 500 | 1500, `--steers 3` |
+|---|---|---|---|---|
+| G&W, Ganondorf's (369 order) | 369, 1338 s | 369, 1013 s | 369, 569 s | 369, 1253 s |
+| Popo, Luigi's, IBG (303 order) | 304, 1890 s | 302, 1339 s | 304, 629 s | 302, 1601 s |
+
+In this regime (a pass over a known route) a beam of 500 loses nothing at a third of the time, and 1000 or
+three steers found 302 where 1500 found 304. Width does not order results here. But the ways held the answer,
+so this says nothing about discovery. A control without ways (G&W 1500/1000/500, Popo 1500/500) is running
+(`width/run2.sh`, unit `btt-width2`), then a scheduling trace of the 301's arm, fixed shares against guided
+(shrinking) ones (`perf/sched.py`, unit `btt-sched`).
