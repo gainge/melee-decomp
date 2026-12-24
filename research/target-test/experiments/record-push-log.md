@@ -2004,3 +2004,114 @@ slots keep their pages; quiet ticks skip printing-only work (every check that ca
 5.6%); and a profile-guided build, trained on 41 registered runs with Popo/Luigi's (the timed pairing) held out. Full
 observations of 24 runs, one a pairing, are the same bytes from both new builds as from host-24. The arena's own branches
 cannot train a build: undo takes back the counters with the rest of memory.
+
+### Peach's items (user's choice, 2026-12-23): fixes, and the throw design for the user's decision
+
+**Written on `research/peach-items` (worktree), to be built, gated and captured once the queued runs end:**
+- The Bob-omb is asked for from any press (X worked out from Y; 25 from full down).
+- **Thrown items survive landing** (user's request). `it_8026DDFC` and `it_8026DE98` destroy a thrown item on its *first*
+  floor contact if `HSD_Randi(4) == 0` (ItCo.dat x48 = 0x44), and always on its fourth throw. The code
+  (`0426DE60 4800001C`, `0426DEFC 4800001C`) keeps the draw and passes over its zero, so a seed can replace it later. The
+  fourth-throw rule stays. The code moves the boot seed: new calibrations, and the 426 captured again.
+
+**Measured natively (host-24, `scratch/peach/fly.py`, `sword.py`, `throws.py`, `probe.py`):**
+- **The search cannot throw a Beam Sword.** A swings it; Z throws it, and the search's buttons are none, X, A, B, L.
+- One sword throw from the start broke **three** targets: 4 at 44, 1 at 82, 9 at 91 ticks (air, forward). Peach can act
+  again after 23. Another broke three over 214 ticks. Swords were still out after 700.
+- **Strong and tilt throws are told apart by how long the stick has been held** (user's point, confirmed): on the ground a
+  tap within 3 ticks is strong and 4 or more is not; in the air the change falls between 6 and 10. Turnip, up from the
+  ground: 2.60 against 1.86 units a tick. In the air with no direction, Z drops the item and A throws it forward. On the ground a held
+  direction also starts a dash or a jump, which is a throw of its own.
+- **A partial stick is the other way to a tilt throw** (user's correction; `scratch/peach/tilt.py`, A pressed on the stick's first
+  tick). On the ground, of 80: sideways 24 to 62 is a tilt and 64 up is strong; up and down, 24 to 52 and 54 up. The search's
+  half sticks (40) give all four ground tilts at once. In the air it does not carry over: any fresh stick of 24 or more threw strong,
+  and only the forward tilt comes without holding (A with no direction). Back, up and down tilts in the air were seen only with the
+  direction held first, 10 ticks but not 6.
+- **Bomb-boost works natively:** a Bob-omb thrown down from 4 to 16 units up hits Peach after 11 to 13 ticks (25%), and she rises
+  to 15 to 22 above the floor.
+- Peach can be placed anywhere with an item in hand and throws it from there.
+
+**Design.** Nothing names an item to the search; each is known by what its throws are measured to do.
+1. *Buttons.* Z joins the pads, tried only from a state that holds an item, so every other fighter's search is as it was.
+2. *Telling states apart.* While an item is held: which item (in the vocabulary's kind and the cell) and whether the
+   stick's tap is fresh on each axis (in the cell), since those decide what a throw does. On the ground the half sticks reach both
+   kinds from any state; the tap matters for the air's tilts and for a full stick already held.
+3. *Throw survey.* From a base state per item in hand, the shot survey's grid with each throw as a "special": strong, tilt (half stick on the ground, held in the air),
+   forward, back, up, down, drop. Followed until the item is spent or settles, not 150 ticks.
+4. *Pricing.* Every target here moves. A break before the first bounce is kept relative to the target, as shots are. One after a
+   bounce depends on the terrain, so it is kept by place and time and surveyed at sample ticks across a run. A state
+   without the item also pays for the pull.
+5. *Following.* An item in flight is already credited with what it will break, several targets too; the 120-tick look-ahead
+   grows to cover the sword.
+6. *Bomb-boost, after 1–5.* The launch survey (where a hit throws the fighter) run with a Bob-omb in hand.
+
+**Mistake: first searches were rebuilt with a trained, frozen vocabulary (stage 1 of the width A/B, found 23:50).** A loop's
+first-round searches start with no kinds learned and learn as they go. The rebuild forced `--frozen` and the loop's final
+vocabulary on every search. The first pair's wide run showed it: E35's first search of 8,0,9,1,7,3,5,6,2,4 came to **323**
+with 43.0 M expansions, and rebuilt so to **455** with 19.9 M. (The build differs too, host-23 against host-24.)
+- **Stage 1:** 7 of the 14 were affected, all round searches. Descents and refinement passes run frozen in the loop, and
+  Popo's and E36's pass still have the very vocabulary they ran with (E37's pass has the loop's final one). The queue was rewritten (`ab1/run2.sh`, `list2.txt`): first
+  searches begin from the surveys alone and learn, repeat searches go on from what the first at the same width learned, and the
+  moved-order search learns from the loop's final vocabulary. The first pair is kept as what a frozen vocabulary does.
+- **"Width without ways" above has the same fault.** Those searches (G&W 351, 385, 355; Popo 350, 370) also ran frozen on
+  final vocabularies. They compare widths under conditions no loop uses, and say nothing yet of discovery. The G&W 351 itself
+  stands: it is captured and matched.
+- **To follow up:** one search, but 132 ticks is a lot. A trained vocabulary halves a search's work and may be pruning
+  inputs it needs. Descents, passes and `--noise` all run frozen.
+- **Wrong (12-24, 01:30): the vocabulary's kinds were not the cause.** Rebuilt to learn from nothing, the same search came to
+  **451**, about the frozen 455, at 2.7 times the work. All three rebuilt first searches part from their originals by tick 100,
+  G&W's too (347 for 343, 384 for 379), which ran on this same build. What they share is my reset vocabulary: it dropped the
+  kinds and kept the shots searches had learned (540 places for Popo, whose survey found none). Queued after stage 1
+  (`ab1/why.sh`): the search with those dropped, and on E35's own code and build, to tell that from a regression.
+
+**Peach, design steps 1 and 2 written (`research/peach-items`, d494dea16), not yet built.** Z joins the buttons of a fighter that
+comes by items (Peach alone so far). The state record gains the item in hand and whether a throw now would be strong; kinds,
+cells and niches tell states apart by them. With nothing in hand every one of those is what it was.
+
+**Stage 1, first searches so far (01:34).** Learning from the surveys, wide (1500) against 500:
+
+| | 1500 | 500 |
+|---|---|---|
+| Popo, Luigi's | 451, 1423 s, 9.4 G | 453, 594 s, 3.7 G |
+| G&W, Luigi's | **347**, 1579 s, 11.5 G | 409, 665 s, 3.4 G |
+| G&W, Ganondorf's (a) | **384**, 955 s, 8.6 G | 952, 1069 s, 4.2 G |
+| G&W, Ganondorf's (b) | **413**, 1119 s, 8.2 G | 418, 493 s, 3.6 G |
+
+**Descent neighbours (03:30)**, E35's, from its frontiers and vocabulary; "–" is given up at its deadline:
+
+| | E35, in the loop | 1500 alone | 500 alone |
+|---|---|---|---|
+| 01/002 | 311 | –, 722 s, 15.4 G | –, 315 s, 8.7 G |
+| 01/015 | 312 | –, 672 s, 14.7 G | **303**, 297 s, 8.5 G |
+| 01/003 | – | –, 758 s, 17.3 G | –, 327 s, 8.7 G |
+| 04/020 | – | –, 716 s, 14.7 G | –, 295 s, 5.9 G |
+
+- **Free memory has been setting the loop's beam.** `--room 8` lets go of every other state of a cut while the host has under
+  8 GB to give, and logs `room`. **38 of E35's 44 searches were cut so** (E36: 5 of 10; E37: 4 of 56; Peach's shakedown: 5 of 6).
+  01/002 kept 4292 states in the loop where it keeps about 9000 alone, and completed there and not here. So a loop's
+  "1500" was often nearer half that, a search's result has depended on what else was running, and a loop cannot be repeated exactly.
+- **Consequence for the kept slots (speed item 1):** pages held by freed slots count against `room`. It must count them as
+  free, or the change would narrow a loop's searches.
+
+**Refinement passes (05:25), 1000 against 500:** Popo's 303 stays 303 (1805 s, 16.9 G; 969 s, 8.7 G) and G&W/Luigi's 341 stays 341
+(2520 s, 14.0 G; 1419 s, 7.3 G). **These say little:** both passes gained nothing in their loops either, a poor choice of mine. Two that did gain are to
+follow the speed timing (`ab1/run3.sh`): E35's 323 to 304 and E34's 365 to 348.
+
+**G&W/Ganondorf's refinement pass (07:21): width mattered.** At 1000 alone it took E37's 369 to **353** (1289 s, 11.4 G); at 500 it kept 369
+(867 s, 6.9 G). In the loop the same pass at 1000 had kept 369. It was not faithful in one thing: its own vocabulary is gone, and the loop's final one was
+read in its place. **Popo's repeat search:** 388 at 1500 (2700 s, 17.2 G), 390 at 500 (1108 s, 6.7 G); 384 in the loop.
+
+**Found: stale shot places mislead every search after the first on courses whose targets move (09:16).** E35's first search, rebuilt
+with the shots its loop had learned left out, comes to **325** on today's code and build (323 in E35, 451 with them). No regression.
+- **Cause:** `Beam.shot` keeps where a shot broke a target from, except a target that moves. It knew those by `self.phases`, which is empty
+  with `--intercept`. So since intercept pricing came in, each search has left places for targets that had moved on (Popo on Luigi's
+  540, G&W on Luigi's 310, G&W on Ganondorf's 614 with those of its one standing target), and the guide takes a place as good for
+  good. The shot survey drops such places on purpose.
+- **Reach:** every search that read a loop's vocabulary in E34 to E37: repeat searches, later rounds, passes, descents, `--noise`, F2.
+  One search's worth is measured (126 ticks); what it cost the loops is not known.
+- **Fixed** on `research/peach-items`: none is recorded, and those already in a vocabulary are dropped when it is read. To be tested
+  after the speed timing on descents and passes.
+- **Stage 1:** both widths of a pair had the same places, so pairs stand, but all but `clean` ran misled. Popo's first-search pair
+  (451, 453) is to be run again without them.
+
+**Stage 1's last pairs:** G&W/Luigi's repeat search 353 at both widths (4053 s, 16.9 G; 1583 s, 6.5 G). The moved-order search was given up at both.

@@ -26,6 +26,7 @@ state and roadmap. Current per-recording parity is in
 | [Native simulator](native/README.md) | Architecture, build, behavioral gate, replay/search API, evidence |
 | [Route search](navigation-search.md) | Route-search architecture and rationale, status by pairing, lessons, how results are judged, earlier mechanisms, open problems and next work |
 | [Course loop](course-loop.md) | Running the unattended route loop on a pairing: prerequisites, watching, stopping, capture, plateaus, another fighter |
+| [Peach's techniques](peach.md) | Pulls, throws, boost throws and the rest: what is known, how, and what a search can use |
 | [Search dashboard](search-dashboard.md) | Launch, monitor and control search jobs from the viewer or CLI |
 | [Search evidence log](experiments/navigation-history.md) | Dated experiments, settings, seeds and run locations behind the verdicts |
 | [Run viewer](run-viewer.md) | Browsing and playing back discovered runs; the `btt.run.v1` run format and how runs are registered |
