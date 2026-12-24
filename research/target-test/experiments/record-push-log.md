@@ -2074,4 +2074,21 @@ cells and niches tell states apart by them. With nothing in hand every one of th
 |---|---|---|
 | Popo, Luigi's | 451, 1423 s, 9.4 G | 453, 594 s, 3.7 G |
 | G&W, Luigi's | **347**, 1579 s, 11.5 G | 409, 665 s, 3.4 G |
-| G&W, Ganondorf's (a) | **384**, 955 s, 8.6 G | running, seventh stage at 719 |
+| G&W, Ganondorf's (a) | **384**, 955 s, 8.6 G | 952, 1069 s, 4.2 G |
+| G&W, Ganondorf's (b) | **413**, 1119 s, 8.2 G | 418, 493 s, 3.6 G |
+
+**Descent neighbours (03:30)**, E35's, from its frontiers and vocabulary; "–" is given up at its deadline:
+
+| | E35, in the loop | 1500 alone | 500 alone |
+|---|---|---|---|
+| 01/002 | 311 | –, 722 s, 15.4 G | –, 315 s, 8.7 G |
+| 01/015 | 312 | –, 672 s, 14.7 G | **303**, 297 s, 8.5 G |
+| 01/003 | – | –, 758 s, 17.3 G | –, 327 s, 8.7 G |
+| 04/020 | – | –, 716 s, 14.7 G | –, 295 s, 5.9 G |
+
+- **Free memory has been setting the loop's beam.** `--room 8` lets go of every other state of a cut while the host has under
+  8 GB to give, and logs `room`. **38 of E35's 44 searches were cut so** (E36: 5 of 10; E37: 4 of 56; Peach's shakedown: 5 of 6).
+  01/002 kept 4292 states in the loop where it keeps about 9000 alone, and completed there and not here. So a loop's
+  "1500" was often nearer half that, a search's result has depended on what else was running, and a loop cannot be repeated exactly.
+- **Consequence for the kept slots (speed item 1):** pages held by freed slots count against `room`. It must count them as
+  free, or the change would narrow a loop's searches.
