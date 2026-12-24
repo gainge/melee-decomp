@@ -2165,3 +2165,10 @@ past 605 on its ninth stage. (Shakedown: 426, 481, 509; on the two orders both r
 - **Memory:** 382 cuts by `--room` over the three (26 in the shakedown). Each item's clock keeps answers in every process of a search, 27 of them. They now keep a
   tenth as many each. The runs are not a fair comparison for it.
 - **Running (`peach/one.sh`):** the shakedown's 426 order alone on 30 workers, with the throw survey and without it.
+
+**The shakedown's 426 order alone, with the throw survey and without (12:36–13:48):** **424** (2320 s, 10.2 G) against **450** (2080 s, 8.8 G), no memory cuts.
+**The gain is not her items': neither route pulls one.** So the 26 ticks are the pricing's side effect or chance.
+- **Why (`peach/where.py`, beam 400 to stage 5):** the search makes some hundred new pulls a tick and the cut keeps almost none before the fourth
+  target. A pull is 30 ticks of standing now for a throw later, and states rank by the ticks to their next target: holders stand 20 to 60 behind.
+- **Trying `--hold`** (off by default): a share of each group's beam for states with an item in hand, as `--safe` keeps one for states on the ground, and the
+  pull's own ticks as leeway against the stage after. The same search with a fifth (`one.sh hold20`).
