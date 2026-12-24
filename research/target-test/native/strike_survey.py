@@ -104,7 +104,7 @@ def main(argv=None):
     with R.RouteSession((args.build_dir / 'scene-start-probe').resolve(), args.asset_root.resolve(), origin) as session, \
             S.World(session, ticks=args.track_ticks, calibrate=False) as world, A.Arena(session, args.arena, slots=16) as arena:
         strikes, outcomes = survey(session, world, arena, args.tick, args.grain)
-    vocabulary = F.Vocabulary(len(F.BUTTONS) * len(F.STICKS))
+    vocabulary = F.Vocabulary(F.pads_of(origin))
     if args.vocabulary.exists():
         vocabulary.load(args.vocabulary)
     vocabulary.strikes[origin.id] = strikes

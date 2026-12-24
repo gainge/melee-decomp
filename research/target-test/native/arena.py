@@ -28,17 +28,17 @@ GUIDE, FLOOR = 2, 32               # a batch: what is left / (GUIDE x workers), 
 KEYS = ('tick', 'terminal', 'outcome', 'remaining_targets', 'broken_targets', 'break_order', 'match_frames',
         'timer_seconds', 'timer_subframes', 'stock', 'rng_seed', 'motion_id', 'anim_frame', 'allow_interrupt',
         'ground_or_air', 'facing', 'jumps_used', 'percent', 'jumpsquat', 'on_platform', 'input_disabled', 'wall',
-        'wall_jumps_used', 'can_wall_jump', 'items', 'own_items', 'flying', *R.STEER_KEYS)
+        'wall_jumps_used', 'can_wall_jump', 'items', 'own_items', 'flying', *R.STEER_KEYS, *R.HAND_KEYS)
 
 
 def state_of(fields):
     """The route server's state dict of one unpacked record (as route.decode_state)."""
-    state = dict(zip(KEYS, fields[1:32]))
+    state = dict(zip(KEYS, fields[1:1 + len(KEYS)]))
     state['route_server'] = 'state'
     state['terminal'] = bool(state['terminal'])
     state['break_order'] = format(state['break_order'], 'x')
-    state['position'], state['velocity'] = [fields[32], fields[33]], [fields[34], fields[35]]
-    state['hash'] = format(fields[36], '016x')
+    x, y, vx, vy, word = fields[1 + len(KEYS):]
+    state['position'], state['velocity'], state['hash'] = [x, y], [vx, vy], format(word, '016x')
     return state
 
 
@@ -67,7 +67,7 @@ class Arena:
 
     def __init__(self, session, workers=None, slots=4096, slot_pages=1024, base_pages=1 << 15):
         self.session, self.origin = session, session.origin
-        R.require(session.steering, 'this build predates steered RNG and its state record: rebuild it (gate.py)')
+        R.require(session.record, 'this build predates the state record: rebuild it (gate.py)')
         workers = workers or os.cpu_count()
         head = self.head = -(-(8 + 4 * slot_pages) // PAGE) * PAGE
         self.slot_bytes, self.slots_at = head + slot_pages * PAGE, (1 + base_pages) * PAGE
