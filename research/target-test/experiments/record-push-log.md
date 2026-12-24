@@ -2004,3 +2004,37 @@ slots keep their pages; quiet ticks skip printing-only work (every check that ca
 5.6%); and a profile-guided build, trained on 41 registered runs with Popo/Luigi's (the timed pairing) held out. Full
 observations of 24 runs, one a pairing, are the same bytes from both new builds as from host-24. The arena's own branches
 cannot train a build: undo takes back the counters with the rest of memory.
+
+### Peach's items (user's choice, 2026-12-23): fixes, and the throw design for the user's decision
+
+**Written on `research/peach-items` (worktree), to be built, gated and captured once the queued runs end:**
+- The Bob-omb is asked for from any press (X worked out from Y; 25 from full down).
+- **Thrown items survive landing** (user's request). `it_8026DDFC` and `it_8026DE98` destroy a thrown item on its *first*
+  floor contact if `HSD_Randi(4) == 0` (ItCo.dat x48 = 0x44), and always on its fourth throw. The code
+  (`0426DE60 4800001C`, `0426DEFC 4800001C`) keeps the draw and passes over its zero, so a seed can replace it later. The
+  fourth-throw rule stays. The code moves the boot seed: new calibrations, and the 426 captured again.
+
+**Measured natively (host-24, `scratch/peach/fly.py`, `sword.py`, `throws.py`, `probe.py`):**
+- **The search cannot throw a Beam Sword.** A swings it; Z throws it, and the search's buttons are none, X, A, B, L.
+- One sword throw from the start broke **three** targets: 4 at 44, 1 at 82, 9 at 91 ticks (air, forward). Peach can act
+  again after 23. Another broke three over 214 ticks. Swords were still out after 700.
+- **Strong and tilt throws are told apart by how long the stick has been held** (user's point, confirmed): on the ground a
+  tap within 3 ticks is strong and 4 or more is not; in the air the change falls between 6 and 10. Turnip, up from the
+  ground: 2.60 against 1.86 units a tick. In the air with no direction, Z drops the item and A throws it forward. On the ground a held
+  direction also starts a dash or a jump, which is a throw of its own.
+- **Bomb-boost works natively:** a Bob-omb thrown down from 4 to 16 units up hits Peach after 11 to 13 ticks (25%), and she rises
+  to 15 to 22 above the floor.
+- Peach can be placed anywhere with an item in hand and throws it from there.
+
+**Design.** Nothing names an item to the search; each is known by what its throws are measured to do.
+1. *Buttons.* Z joins the pads, tried only from a state that holds an item, so every other fighter's search is as it was.
+2. *Telling states apart.* While an item is held: which item (in the vocabulary's kind and the cell) and whether the
+   stick's tap is fresh on each axis (in the cell), since those decide what a throw does.
+3. *Throw survey.* From a base state per item in hand, the shot survey's grid with each throw as a "special": strong, tilt,
+   forward, back, up, down, drop. Followed until the item is spent or settles, not 150 ticks.
+4. *Pricing.* Every target here moves. A break before the first bounce is kept relative to the target, as shots are. One after a
+   bounce depends on the terrain, so it is kept by place and time and surveyed at sample ticks across a run. A state
+   without the item also pays for the pull.
+5. *Following.* An item in flight is already credited with what it will break, several targets too; the 120-tick look-ahead
+   grows to cover the sword.
+6. *Bomb-boost, after 1–5.* The launch survey (where a hit throws the fighter) run with a Bob-omb in hand.
