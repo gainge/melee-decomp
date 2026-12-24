@@ -2100,3 +2100,18 @@ follow the speed timing (`ab1/run3.sh`): E35's 323 to 304 and E34's 365 to 348.
 **G&W/Ganondorf's refinement pass (07:21): width mattered.** At 1000 alone it took E37's 369 to **353** (1289 s, 11.4 G); at 500 it kept 369
 (867 s, 6.9 G). In the loop the same pass at 1000 had kept 369. It was not faithful in one thing: its own vocabulary is gone, and the loop's final one was
 read in its place. **Popo's repeat search:** 388 at 1500 (2700 s, 17.2 G), 390 at 500 (1108 s, 6.7 G); 384 in the loop.
+
+**Found: stale shot places mislead every search after the first on courses whose targets move (09:16).** E35's first search, rebuilt
+with the shots its loop had learned left out, comes to **325** on today's code and build (323 in E35, 451 with them). No regression.
+- **Cause:** `Beam.shot` keeps where a shot broke a target from, except a target that moves. It knew those by `self.phases`, which is empty
+  with `--intercept`. So since intercept pricing came in, each search has left places for targets that had moved on (Popo on Luigi's
+  540, G&W on Luigi's 310, G&W on Ganondorf's 614 with those of its one standing target), and the guide takes a place as good for
+  good. The shot survey drops such places on purpose.
+- **Reach:** every search that read a loop's vocabulary in E34 to E37: repeat searches, later rounds, passes, descents, `--noise`, F2.
+  One search's worth is measured (126 ticks); what it cost the loops is not known.
+- **Fixed** on `research/peach-items`: none is recorded, and those already in a vocabulary are dropped when it is read. To be tested
+  after the speed timing on descents and passes.
+- **Stage 1:** both widths of a pair had the same places, so pairs stand, but all but `clean` ran misled. Popo's first-search pair
+  (451, 453) is to be run again without them.
+
+**Stage 1's last pairs:** G&W/Luigi's repeat search 353 at both widths (4053 s, 16.9 G; 1583 s, 6.5 G). The moved-order search was given up at both.
