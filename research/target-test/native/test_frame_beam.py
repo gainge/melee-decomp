@@ -143,6 +143,17 @@ def check_exchange():
         fake.close()
 
 
+def check_standing():
+    """What is known of shots at targets that move goes, in place; what is known of those that stand stays."""
+    shots = {(0.0, 4.0, 1): 9, (0.0, 4.0, 2): 7, (8.0, 4.0, 2): 5}
+    volleys = {(0.0, 4.0): {frozenset({1, 2}), frozenset({1, 3})}, (8.0, 4.0): {frozenset({2, 4})}}
+    same = shots
+    F.standing(shots, volleys, frozenset({2}))
+    assert same is shots and shots == {(0.0, 4.0, 1): 9} and volleys == {(0.0, 4.0): {frozenset({1, 3})}}
+    F.standing(shots, volleys, frozenset())
+    assert len(shots) == 1 and len(volleys) == 1
+
+
 def check_cells():
     state = {'position': [10.2, -3.6], 'velocity': [0.6, -1.1], 'motion_id': 29, 'anim_frame': 12.0, 'facing': 1.0,
              'jumps_used': 1, 'ground_or_air': 1, 'broken_targets': 5, 'allow_interrupt': 0, 'wall': 0, 'on_platform': 0}
@@ -620,6 +631,7 @@ def main():
     check_vocabulary()
     check_exchange()
     check_cells()
+    check_standing()
     check_free()
     check_band()
     check_safe()

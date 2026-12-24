@@ -356,6 +356,18 @@ SCORED = ('tick', 'terminal', 'broken_targets', 'position', 'velocity', 'jumps_u
           'spent', 'wall_jumps_used')    # what score() reads of an end
 
 
+def standing(shots, volleys, moved):
+    """Take out of a course's known shots (Vocabulary.shots, .volleys) those at targets that move."""
+    for key in [key for key in shots if key[2] in moved]:
+        del shots[key]
+    for place, sets in list(volleys.items()):
+        kept = {together for together in sets if not together & moved}
+        if kept != sets:
+            volleys[place] = kept
+            if not kept:
+                del volleys[place]
+
+
 def scored(children):
     """In a scorer: score() of each child sent."""
     return [SCORING.score(*child) for child in children]
@@ -699,8 +711,14 @@ class Beam:
                 field.slow = (sum(rise for rise, _ in self.attributes.climbs['free']), *self.attributes.climbs['slow'])
         # {target: (x, y, whether by a shot)}: where a sketch of the order has each target taken from (--plan).
         self.plan = {int(slot): tuple(place) for slot, place in json.loads(args.plan.read_text()).items()} if args.plan else {}
+        # The targets sought where they will be (--intercept). No place a shot broke one from is kept, whoever found
+        # it: the target is there for a few ticks of its cycle, and the guide would lead there for good.
+        first = args.from_tick or 0
+        self.sought = frozenset(slot for slot in I.moving(self.world.track, first, first + args.intercept_span) if slot in self.order) \
+            if getattr(args, 'intercept', False) else frozenset()
         self.shots = self.vocabulary.shots.setdefault(self.session.origin.id, {})
         self.volleys = self.vocabulary.volleys.setdefault(self.session.origin.id, {})
+        standing(self.shots, self.volleys, self.sought)
         strikes = self.vocabulary.strikes.get(self.session.origin.id, {})
         if args.promise and (self.shots or strikes or self.vocabulary.behind.get(self.session.origin.id)):
             # A place a projectile is known to break a target from is as near it as the shot's ticks are
@@ -771,8 +789,7 @@ class Beam:
         # tick, by its track, in place of its phases' goals and of the guide's distance to its whole track.
         self.intercept, self.clocks = None, {}
         if getattr(args, 'intercept', False):
-            first = args.from_tick or 0
-            slots = [slot for slot in I.moving(self.world.track, first, first + args.intercept_span) if slot in self.order]
+            first, slots = args.from_tick or 0, sorted(self.sought)
             if slots:
                 hits = [(across, up, HIT) for across, up in sorted(self.hits)]
                 shots, speed = list(self.vocabulary.relative.get(self.session.origin.id, {}).values()), I.speed(self.world)
@@ -1986,12 +2003,12 @@ class Beam:
         x, y = state['position']
         for slot, tick in found.items():
             # (A target that moves is shot at in a phase of its cycle, and is a survey's to place.)
-            if tick >= state['tick'] and slot not in self.phases:
+            if tick >= state['tick'] and slot not in self.phases and slot not in self.sought:
                 key = (round(x / SHOT) * SHOT, round(y / SHOT) * SHOT, slot)
                 self.shots[key] = min(tick - state['tick'], self.shots.get(key, tick - state['tick']))
         # And which of them it broke together: each target's places are kept apart, and two targets that
         # break from one place are not thereby one press's (a jolt's and a Thunder's, from one floor).
-        together = frozenset(slot for slot, tick in found.items() if tick >= state['tick'] and slot not in self.phases)
+        together = frozenset(slot for slot, tick in found.items() if tick >= state['tick'] and slot not in self.phases and slot not in self.sought)
         if len(together) > 1:
             self.volleys.setdefault((round(x / SHOT) * SHOT, round(y / SHOT) * SHOT), set()).add(together)
 
