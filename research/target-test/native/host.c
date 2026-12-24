@@ -91,6 +91,7 @@ int native_steer_landing(int drawn) { return native_steer && !drawn ? 1 : drawn;
 /* Own every backing allocation. HSD's original object pools sit above these. */
 static void* allocations[4096];
 static size_t allocation_count;
+extern bool native_quiet_output __attribute__((weak));
 static unsigned proc_events[1024][3],proc_event_count,proc_completed;
 
 bool native_validation_stream;
@@ -284,7 +285,7 @@ unsigned native_rng_draw_seed(unsigned index){rng_trace_readable(index);return s
 unsigned native_rng_draw_kind(unsigned index){rng_trace_readable(index);return startup_rng_kind[index];}
 void native_proc_trace_before(HSD_GObj* gobj,unsigned priority){if(!native_integrated_course)return;if(proc_event_count==1024)native_fail("procedure diagnostic storage exhausted");unsigned* e=proc_events[proc_event_count++];e[0]=priority;e[1]=gobj->p_link;e[2]=gobj->classifier;}
 void native_proc_trace_after(void){if(native_integrated_course)++proc_completed;}
-void native_proc_trace_emit(void){if(proc_completed!=proc_event_count)native_fail("incomplete scheduler invocation");printf("{\"proc_order\":[");for(unsigned i=0;i<proc_event_count;++i)printf("%s[%u,%u,%u]",i?",":"",proc_events[i][0],proc_events[i][1],proc_events[i][2]);printf("]}\n");proc_event_count=proc_completed=0;}
+void native_proc_trace_emit(void){if(proc_completed!=proc_event_count)native_fail("incomplete scheduler invocation");if(&native_quiet_output&&native_quiet_output){proc_event_count=proc_completed=0;return;}printf("{\"proc_order\":[");for(unsigned i=0;i<proc_event_count;++i)printf("%s[%u,%u,%u]",i?",":"",proc_events[i][0],proc_events[i][1],proc_events[i][2]);printf("]}\n");proc_event_count=proc_completed=0;}
 
 /* Read-only, selected gameplay diagnostics. No lazy matrix evaluation here. */
 #include <melee/ft/fighter.h>
@@ -296,11 +297,11 @@ void native_proc_trace_emit(void){if(proc_completed!=proc_event_count)native_fai
  * only in the scene executable, which defines these. */
 extern HSD_Particle* hsd_804D0908[16] __attribute__((weak));
 extern HSD_Generator* hsd_804D78FC __attribute__((weak));
-static void* diagnostic_callbacks[5];
+void* native_diagnostic_callbacks[5];
 void native_diagnostic_bind(void* anim,void* collpos,void* resolve)
-{diagnostic_callbacks[0]=anim;diagnostic_callbacks[1]=collpos;diagnostic_callbacks[2]=resolve;}
+{native_diagnostic_callbacks[0]=anim;native_diagnostic_callbacks[1]=collpos;native_diagnostic_callbacks[2]=resolve;}
 void native_diagnostic_bind_context(void* main,void* aux)
-{diagnostic_callbacks[3]=main;diagnostic_callbacks[4]=aux;}
+{native_diagnostic_callbacks[3]=main;native_diagnostic_callbacks[4]=aux;}
 static unsigned diagnostic_first,diagnostic_last,diagnostic_mask,diagnostic_ordinal;
 static bool diagnostic_configured,diagnostic_effect_context;
 /* Enclosing hooked calls, innermost last, as the capture runner tracks them. */
@@ -392,11 +393,11 @@ void native_diagnostic_context(const char* symbol,bool after)
 }
 void native_diagnostic_proc(HSD_GObj* gobj,void* callback,bool after)
 {
-    if(callback&&callback==diagnostic_callbacks[3]){native_diagnostic_context("efLib_particles_proc_main",after);return;}
-    if(callback&&callback==diagnostic_callbacks[4]){native_diagnostic_context("efLib_particles_proc_aux",after);return;}
-    const char* symbol=callback==diagnostic_callbacks[0]?"Fighter_procAnim":
-        callback==diagnostic_callbacks[1]?"Fighter_procCollPos":
-        callback==diagnostic_callbacks[2]?"Fighter_procCollResolve":NULL;
+    if(callback&&callback==native_diagnostic_callbacks[3]){native_diagnostic_context("efLib_particles_proc_main",after);return;}
+    if(callback&&callback==native_diagnostic_callbacks[4]){native_diagnostic_context("efLib_particles_proc_aux",after);return;}
+    const char* symbol=callback==native_diagnostic_callbacks[0]?"Fighter_procAnim":
+        callback==native_diagnostic_callbacks[1]?"Fighter_procCollPos":
+        callback==native_diagnostic_callbacks[2]?"Fighter_procCollResolve":NULL;
     if(!symbol||!gobj||gobj->classifier!=4||gobj->p_link!=8)return;
     Fighter* fp=gobj->user_data;
     const char* phase=after?"exit":"entry";
@@ -405,7 +406,7 @@ void native_diagnostic_proc(HSD_GObj* gobj,void* callback,bool after)
         diagnostic_header("callbacks",phase,symbol);
         printf(",\"entity\":\"fighter:%u\",\"action\":%d}\n",fp->player_idx,fp->motion_id);
     }
-    if(diagnostic_active(2)&&callback!=diagnostic_callbacks[0]){
+    if(diagnostic_active(2)&&callback!=native_diagnostic_callbacks[0]){
         diagnostic_header("collision",phase,symbol);
         printf(",\"entity\":\"fighter:%u\",\"action\":%d,\"position\":",fp->player_idx,fp->motion_id);
         diagnostic_floats(&fp->cur_pos.x,3);printf(",\"velocity\":");diagnostic_floats(&fp->self_vel.x,3);

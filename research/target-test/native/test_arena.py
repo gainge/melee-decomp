@@ -8,6 +8,7 @@ checkpoints are the server's, asked for once or again; and a slot holds what it
 held after everything run from it."""
 import argparse
 import json
+import os
 from pathlib import Path
 
 import arena as A
@@ -73,6 +74,31 @@ def check(session, origin):
             if previous is not root:
                 previous.close()
             previous = kept
+    # A freed slot keeps its pages and is the next one taken, whatever it held; past RETAIN of them, and all of them
+    # when trimmed, their pages go back.
+    with A.Arena(session, workers=2, slots=8) as arena:
+        held = lambda: os.fstat(arena._memory).st_blocks
+        far, near = arena.keep(recorded[:points[-1]]), arena.keep(recorded[:points[0]])
+        slot, known, full = far.slot, near.state, held()
+        far.close()
+        assert held() == full and arena._held == 1, (origin.id, 'a freed slot gave its pages back')
+        again = arena.keep(recorded[:points[0]])
+        assert again.slot == slot and again.state == known and arena._held == 0, (origin.id, 'a slot used again')
+        ((_, state),), = arena.run([(b'B', again.slot, [()])])
+        assert state == known, (origin.id, 'what a slot held before shows in it')
+        again.close()
+        near.close()
+        arena.trim()
+        low = held()
+        assert low < full and arena._held == 0 and sorted(arena._free) == list(range(8)), (origin.id, 'a trimmed arena holds pages')
+        retain, A.RETAIN = A.RETAIN, 1
+        try:
+            for park in [arena.keep(recorded[:tick]) for tick in points[:3]]:
+                park.close()
+            assert arena._held == 1 and low < held() < full, (origin.id, 'more slots hold pages than may')
+        finally:
+            A.RETAIN = retain
+        assert arena.keep(recorded[:points[0]]).state == known, (origin.id, 'a slot after its pages went back')
     # A job given a millisecond of processor time: stopped as a crash is, and the worker serves the next.
     session.environment['BTT_ARENA_JOB_MS'] = '1'
     try:

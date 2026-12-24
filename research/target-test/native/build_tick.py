@@ -108,6 +108,8 @@ def generate_tick(root, out, scene, mode, ground, stage):
     append(out/'transition_player.c','src/melee/pl/player.c',('Player_GetP1Stock',))
     with scene.open('a') as f:
         f.write('void native_integrated_tick_prepare(void){native_diagnostic_bind((void*)Fighter_procAnim,(void*)Fighter_procCollPos,(void*)Fighter_procCollResolve);if(native_integrated_course)efAsync_QueueInit();if(controller.start.x1_2||controller.start.x1_3)native_fail("unsupported startup timing rule"); ifStatus_802F6EA4(3,-1,-1,0,fn_8016B7B4,fn_8016B7F8);if(native_integrated_course){extern void native_hud_rng_prepare(void);native_hud_rng_prepare();}}\n')
+        # The tick's own emitters, quiet as course.c's are.
+        f.write(f'#include "{root}/research/target-test/native/quiet_calls.h"\n')
         f.write(r'''#include <melee/lb/lbanim.h>
 extern bool native_scene_frame_begin(void);
 extern void native_scene_frame_end(void),native_scene_mask_step(void),native_scene_tick_emit(void);
@@ -333,6 +335,7 @@ void native_integrated_tick_run(unsigned samples){
     text+=r"""
 #include <stdio.h>
 #include <melee/ft/fighter.h>
+#include "@NATIVE@/quiet_calls.h"
 void native_intro_emit(Fighter* fp){
     _Static_assert(sizeof(fp->input)==80,"GameCube fighter input scalar layout");
     printf("{\"intro_control\":true,\"input_bytes\":\"");
@@ -348,7 +351,7 @@ void native_intro_emit(Fighter* fp){
     if(native_integrated_course){extern void native_controller_emit(void);native_controller_emit();}
     printf("}\n");
 }
-"""
+""".replace('@NATIVE@', f'{root}/research/target-test/native')
     generator.write_text('#line 1 "'+source+'"\n'+text)
     append(fall,'src/melee/ft/kinds/ftCommon/ftCo_KneeBend.c',('ftCo_KneeBend_Enter','ftCo_KneeBend_Anim','ftCo_KneeBend_Check_ShortHop','ftCo_KneeBend_IASA','ftCo_KneeBend_Phys','ftCo_KneeBend_Coll'))
     append(fall,'src/melee/ft/ft_0D27.c',('ft_800D2D0C',))
