@@ -2180,3 +2180,10 @@ takes 6 within two ticks of that.
 - **Why no search sees it:** 6 is last in the order, and a target broken out of turn moves no stage and no merit a cut ranks by. What a thrower gains is at the end.
 - **Next:** `--whole`, an option from the C experiments that failed on Popo: a share ranked by the ticks through *every* target left, where a target gone is a leg gone. With `--hold` 0.1 and
   `--whole` 0.2 (`one.sh both`).
+
+**`--hold` 0.1 with `--whole` 0.2 (16:13): 375** (3377 s, 11.4 G, no memory cuts), against 424 on the same order and start: **49 ticks**. It breaks 8 out of turn, before 9: 1+3 at 109,
+7 at 143, 2+5 at 176, 0 at 265, 8 at 282, 9 at 332, 4+6 at 374. Pared, `beam-peach-luigi-ibg-250-01` (250 frames, timer 4.16): **matched_terminal** (375 of 375). Registered. Lua
+`local/lua-out/peach-luigi-ibg-4-16.lua`, outcome verified. **Still no pull.** She stands able on a floor for only four ticks past 130 on this route.
+- **Control running:** `--whole` 0.2 alone (`one.sh whole`), to tell which share did it.
+- `--whole` was tried for Popo on Luigi's course (experiment C) and gained nothing, but searches that read a loop's vocabulary then had its stale shot places (09:16). It is worth trying again on
+  the fixed code.
