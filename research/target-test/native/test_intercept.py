@@ -43,6 +43,9 @@ def main():
     early, plain = bounce.ticks(0, 190.0, 20.0, 110, 2.0), met.ticks(0, 190.0, 20.0, 110, 2.0)
     assert abs(plain - 73) <= 4 and 28 <= early <= 42, (early, plain)
     assert bounce.ticks(0, 190.0, 20.0, 170, 2.0) == met.ticks(0, 190.0, 20.0, 170, 2.0), 'its time is past'
+    # By its throws alone: from the one place at its time, and never by going to the target.
+    alone = I.Intercept(guide, track, [0], 0, 399, 1, 2.0, timed={0: [(150, 190.0, 20.0, 30)]}, strikes=False)
+    assert alone.ticks(0, 190.0, 20.0, 110, 2.0) == early and alone.ticks(0, 190.0, 20.0, 170, 2.0) is None
     # What a hand holds: its own item's throws, or with nothing in it any item's, later by coming by it.
     surveyed = {'ways': {13: (29, 'down', 3), 100: (29, 'down', 0)},
                 'items': {13: {'relative': [(-20.0, 5.0, 30)], 'timed': {0: [(150, 190.0, 20.0, 30)]}},

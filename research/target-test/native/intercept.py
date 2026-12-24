@@ -76,12 +76,14 @@ def throws_of(surveyed, hand):
 class Intercept:
     """Ticks to meet each moving target, from any place at any tick in [first, last]."""
 
-    def __init__(self, guide, track, slots, first, last, step, scale, seeds=(), relative=(), log=None, timed=None):
+    def __init__(self, guide, track, slots, first, last, step, scale, seeds=(), relative=(), log=None, timed=None, strikes=True, most=2_000_000):
         """`scale`: units of distance a tick of a seed's cost is worth (a pace). `seeds`: (dx, dy, cost) as
         geometry.Field's reach, mirrored either way (where a fighter stood to a hit). `relative`: (dx, dy,
         ticks), the fighter's place less the target's at the break, as found, not mirrored (a shot). `timed`: {target:
         [(tick of the break, x, y, ticks)]}, breaks good from a place at one time and no other: an item that came off
-        a floor. Each seeds the samples within SPAN of its break, about as far apart as they are surveyed."""
+        a floor. Each seeds the samples within SPAN of its break, about as far apart as they are surveyed.
+        Not `strikes`: by those places alone, and never by the fighter's own reach. `most`: answers remembered at once."""
+        self.most = most
         timed = {slot: tuple(rows) for slot, rows in (timed or {}).items() if rows and slot in slots}
         self.guide, self.track, self.step = guide, track, step
         self.first, self.last = first, min(last, len(track) - 1)
@@ -90,14 +92,14 @@ class Intercept:
         key = hashlib.sha256(pickle.dumps((
             [(tick, tuple(map(tuple, guide.field_at(tick).lines))) for tick in self.times],
             [[tuple(track[tick][slot]) for slot in self.slots] for tick in self.times],
-            self.slots, step, round(scale, 3), sorted(seeds), sorted(relative), G.CELL, G.REACH, G.UPWARD, *([sorted(timed.items())] if timed else [])))).hexdigest()[:24]
+            self.slots, step, round(scale, 3), sorted(seeds), sorted(relative), G.CELL, G.REACH, G.UPWARD, *([sorted(timed.items())] if timed else []), *(() if strikes else ('thrown',))))).hexdigest()[:24]
         path = G.TABLES / f'intercept-{key}.pkl' if G.TABLES is not None else None
         built = path is None or not path.exists()
         if not built:
             self.floods = pickle.loads(path.read_bytes())
         else:
             near = lambda slot, tick: [(x, y, ticks) for at, x, y, ticks in timed.get(slot, ()) if abs(at - tick) <= SPAN]
-            self.floods = {slot: [self._flood(guide.field_at(tick), track[tick][slot], scale, seeds, relative, near(slot, tick)) for tick in self.times]
+            self.floods = {slot: [self._flood(guide.field_at(tick), track[tick][slot], scale, seeds, relative, near(slot, tick), strikes) for tick in self.times]
                            for slot in self.slots}
             if path is not None:
                 tidy.publish(path, pickle.dumps(self.floods))
@@ -107,10 +109,10 @@ class Intercept:
         self.memo, self.nears = {}, {}
 
     @staticmethod
-    def _flood(field, place, scale, seeds, relative, there=()):
+    def _flood(field, place, scale, seeds, relative, there=(), strikes=True):
         tx, ty = place
         distance, queue = [math.inf] * (field.width * field.height), []
-        for cell in field.struck([(tx, ty)]):
+        for cell in field.struck([(tx, ty)]) if strikes else ():
             distance[cell] = 0.0
             queue.append((0.0, cell))
         for dx, dy, cost in seeds:
@@ -147,7 +149,7 @@ class Intercept:
                 found = float(ahead)
                 break
             index += 1
-        if len(self.memo) > 2_000_000:
+        if len(self.memo) > self.most:
             self.memo.clear()
         self.memo[key] = found
         return found
@@ -180,7 +182,7 @@ class Intercept:
             if cell is not None and max(floods[index][cell], others[index][cell]) / pace <= ahead:
                 found = float(ahead)
                 break
-        if len(self.memo) > 2_000_000:
+        if len(self.memo) > self.most:
             self.memo.clear()
         self.memo[key] = found
         return found

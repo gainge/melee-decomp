@@ -175,6 +175,7 @@ ASIDE = 3                         # cells clear of any line about the place a fi
 ASIDE_LATE = 8                    # ticks past the usual a projectile may appear (a fighter that lands first)
 PLANNED = 20.0                    # units about a plan's place within which a moving target's surveyed places are the plan's
 PROMISE = 120                     # ticks a state with a new article of its own is followed for, to see what the article breaks
+CLOCKED = 200_000                 # answers each clock of a fighter's throws remembers: one for each item, in every process of a search
 THROWN = 240                      # and of a fighter that throws items: a sword's third target has come 214 ticks on
 FALLING, FALLS = 0.5, 8          # units a tick of falling speed to a niche, and the niches of it at most
 NEAR = 4.0                        # units to the side of its target within which a followed state is not steered
@@ -623,6 +624,8 @@ def like(state):
 
 
 class Beam:
+    clocks = {}     # {item in hand: intercept.Intercept by its throws}, of a fighter whose throws were surveyed
+
     def __init__(self, session, world, pads, args, vocabulary, log, order=None, ways=(), arena=None):
         """`pads`: the route followed. With `order`, that order is searched instead, from the origin or from
         the tick of `pads` that run() is given, and nothing of the route past it is used. `ways` are the
@@ -796,14 +799,13 @@ class Beam:
                 shots, speed = list(self.vocabulary.relative.get(self.session.origin.id, {}).values()), I.speed(self.world)
                 surveyed = self.vocabulary.throws.get(self.session.origin.id)
 
-                def intercept(hand):
-                    thrown, timed = I.throws_of(surveyed, hand) if surveyed else ((), {})
-                    return I.Intercept(self.guide, self.world.track, slots, first, first + args.intercept_span, args.intercept_step,
-                                       speed, hits, I.merged(*shots, thrown), self.log, timed)
-
-                self.intercept = intercept(0)
-                # What is in hand decides what can be reached and how soon: a clock for each item (clock).
-                self.clocks = {hand: intercept(hand) for hand in surveyed['items']} if surveyed else {}
+                self.intercept = I.Intercept(self.guide, self.world.track, slots, first, first + args.intercept_span, args.intercept_step,
+                                             speed, hits, I.merged(*shots), self.log)
+                # And by the fighter's throws alone, a clock for each item in hand and one for an empty hand (met).
+                for hand in (0, *surveyed['items']) if surveyed and surveyed['items'] else ():
+                    thrown, timed = I.throws_of(surveyed, hand)
+                    self.clocks[hand] = I.Intercept(self.guide, self.world.track, slots, first, first + args.intercept_span, args.intercept_step,
+                                                    speed, (), I.merged(thrown), self.log, timed, strikes=False, most=CLOCKED)
                 # Its own pace, apart from the guide's: the guide's prices a target's whole track, and a pace made
                 # over that is slower than the fighter goes. By what the known routes' legs say, else its speed.
                 self.met_pace = self.intercept.calibrate(self.timed) or speed
@@ -1141,24 +1143,29 @@ class Beam:
         by_guide = wait + distance / self.pace[aim]
         return by_guide, wait + self.trail(end, aim) if aim in self.ways else by_guide
 
-    def clock(self, state):
-        """The intercept of what the state holds: by its throws, or with nothing in hand by those it has to come by."""
-        return self.clocks.get(state.get('hand', 0), self.intercept) if state.get('hand') else self.intercept
+    def thrown(self, slot, x, y, tick, hand):
+        """The ticks from `tick` until a throw from about (x, y) can break `slot`, by what is in hand or, with nothing
+        in it, by the soonest way to an item; None where none is known to."""
+        clock = self.clocks.get(hand)
+        return clock.ticks(slot, x, y, tick, self.met_pace) if clock is not None else None
 
     def met(self, aim, end):
         """The ticks from `end` until it can first break `aim` where it will be (--intercept), held to no less
         than the climbing guide's way to anywhere on its track: the intercept knows the target's time and
-        not the fighter's climb, and the guide its climb and not the time. None where not sought so."""
+        not the fighter's climb, and the guide its climb and not the time. None where not sought so.
+
+        Or by a throw, where that is sooner: held to no way of the fighter's, who need not go there. Held to it, a
+        sword that would be at the target in forty ticks was worth no more than walking, and no search of Peach's pulled one."""
         if self.intercept is None or not self.intercept.covers(aim, end['tick']):
             return None
         (x, y), (vx, vy) = end['position'], end['velocity']
-        clock = self.clock(end)
-        met = clock.ticks(aim, x + AHEAD * vx, y + AHEAD * vy, end['tick'], self.met_pace)
+        met = self.intercept.ticks(aim, x + AHEAD * vx, y + AHEAD * vy, end['tick'], self.met_pace)
         if met is None:
-            met = clock.ticks(aim, x, y, end['tick'], self.met_pace)
-        if met is None:
-            return None
-        return max(met, self.toward(aim, end) / max(self.pace[aim], self.met_pace))
+            met = self.intercept.ticks(aim, x, y, end['tick'], self.met_pace)
+        if met is not None:
+            met = max(met, self.toward(aim, end) / max(self.pace[aim], self.met_pace))
+        thrown = self.thrown(aim, x, y, end['tick'], end.get('hand', 0)) if self.clocks else None
+        return thrown if met is None else met if thrown is None else min(met, thrown)
 
     def together(self, aim, other, end):
         """The ticks from `end` until it can first break `aim` and `other` by one move where the two pass each
@@ -1172,10 +1179,9 @@ class Beam:
         if self.intercept is None or not self.intercept.covers(aim, end['tick']) or not self.intercept.covers(other, end['tick']):
             return None
         (x, y), (vx, vy) = end['position'], end['velocity']
-        clock = self.clock(end)
-        both = clock.joint(aim, other, x + AHEAD * vx, y + AHEAD * vy, end['tick'], self.met_pace)
+        both = self.intercept.joint(aim, other, x + AHEAD * vx, y + AHEAD * vy, end['tick'], self.met_pace)
         if both is None:
-            both = clock.joint(aim, other, x, y, end['tick'], self.met_pace)
+            both = self.intercept.joint(aim, other, x, y, end['tick'], self.met_pace)
         if both is None:
             return None
         return max(both, max(self.toward(aim, end) / max(self.pace[aim], self.met_pace),
@@ -1192,7 +1198,8 @@ class Beam:
             return 0.0
         if start is not None:
             x, y = start
-        return self.intercept.ticks(slot, x, y, tick, self.met_pace)
+        met, thrown = self.intercept.ticks(slot, x, y, tick, self.met_pace), self.thrown(slot, x, y, tick, 0)
+        return thrown if met is None else met if thrown is None else min(met, thrown)
 
     def stand(self, end, aim, tick):
         """Where a fighter will be when it breaks `aim` at `tick`: the target's place then, moved toward where
