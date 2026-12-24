@@ -2668,6 +2668,9 @@ class Beam:
                           file=sys.stderr, flush=True)
                 if os.environ.get('BTT_TRACE_PLACES'):
                     self.placed(fresh, set(chosen), start + depth)
+                if self.arena is not None and tidy.room() < args.room:
+                    # (Pages held only to be used again are room to give, and are given before any state is.)
+                    self.arena.trim()
                 if tidy.room() < args.room:
                     # A host out of memory ends every search on it. Half of each group in merit's order is a
                     # narrower search for as long as it lasts, and is said in the log.

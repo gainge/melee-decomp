@@ -130,6 +130,12 @@ class Arena:
             self._drop(self._free[-self._held])
             self._held -= 1
 
+    def trim(self):
+        """Every free slot's pages back to the system: what they hold is no use to a host short of memory."""
+        for slot in self._free[len(self._free) - self._held:]:
+            self._drop(slot)
+        self._held = 0
+
     def _take(self):
         self._held = max(0, self._held - 1)
         return self._free.pop()
