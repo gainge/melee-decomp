@@ -61,6 +61,10 @@
     "bowser/bowser-targets": {
       "centiseconds": 745,
       "source": "TAS record, resources/MM_Times_TAS.csv (user snapshot sheet)"
+    },
+    "peach/luigi-targets": {
+      "centiseconds": 245,
+      "source": "TAS record supplied by the user on 2026-12-23; the RTA record given is 2.90"
     }
   }
 }
