@@ -374,6 +374,23 @@ def check_safe():
     assert len(chosen) == 50 and not {1000, 1001, 1002} & set(chosen)
 
 
+def check_hold():
+    """The --hold share keeps the states with an item in hand, late as they are: the soonest of them; none without it."""
+    def state(number, hand):
+        return {'tick': 5, 'broken_targets': 0, 'motion_id': 100 + number, 'anim_frame': 3.0, 'ground_or_air': 1, 'jumps_used': 2,
+                'facing': 1.0, 'velocity': [0.0, -2.0], 'position': [float(number), 0.0], 'merit': float(number), 'hand': hand, 'taps': 0}
+    states = {number: state(number, 13 if number >= 180 else 0) for number in range(200)}
+    fresh = {number: (None, 0, found, 0, 0) for number, found in states.items()}
+    ends = {number: [found] for number, found in states.items()}
+    beam = Cutting(0.0)
+    beam.args.hold = 0.2
+    chosen, _ = beam.cut(dict(fresh), ends, 5)
+    assert len(chosen) == 50 and {number for number in chosen if number >= 180} == set(range(180, 190)), 'ten of fifty hold an item'
+    beam.args.hold = 0.0
+    chosen, _ = beam.cut(dict(fresh), ends, 5)
+    assert len(chosen) == 50 and max(chosen) < 180
+
+
 def check_whole_share():
     """The --whole share keeps the states soonest through every target left, which the other shares rank last;
     with no share, or with no clock to reckon it on, none of them."""
@@ -637,6 +654,7 @@ def main():
     check_safe()
     check_whole()
     check_whole_share()
+    check_hold()
     check_whole_sided()
     check_joint()
     origin = R.completing_origin('fox')

@@ -625,6 +625,7 @@ def like(state):
 
 class Beam:
     clocks = {}     # {item in hand: intercept.Intercept by its throws}, of a fighter whose throws were surveyed
+    dear = {}       # {item: the ticks coming by it takes}, of the same
 
     def __init__(self, session, world, pads, args, vocabulary, log, order=None, ways=(), arena=None):
         """`pads`: the route followed. With `order`, that order is searched instead, from the origin or from
@@ -802,6 +803,7 @@ class Beam:
                 self.intercept = I.Intercept(self.guide, self.world.track, slots, first, first + args.intercept_span, args.intercept_step,
                                              speed, hits, I.merged(*shots), self.log)
                 # And by the fighter's throws alone, a clock for each item in hand and one for an empty hand (met).
+                self.dear = {hand: way[0] for hand, way in surveyed['ways'].items()} if surveyed else {}
                 for hand in (0, *surveyed['items']) if surveyed and surveyed['items'] else ():
                     thrown, timed = I.throws_of(surveyed, hand)
                     self.clocks[hand] = I.Intercept(self.guide, self.world.track, slots, first, first + args.intercept_span, args.intercept_step,
@@ -2237,8 +2239,10 @@ class Beam:
             stage = group[0]
             if stage + 1 in levels and stage + 1 in self.sound and stage + 1 < total:
                 bound = levels[stage + 1] + self.args.delta
+                # (With --hold, one with an item in hand may be as much later as coming by it takes.)
+                late = lambda member: self.dear.get(fresh[member[2]][2].get('hand'), 0) if getattr(self.args, 'hold', 0.0) else 0
                 for key, members in list(staged[group].items()):
-                    members[:] = [member for member in members if member[6] <= bound or member[4]]
+                    members[:] = [member for member in members if member[6] <= bound + late(member) or member[4]]
                     if not members:
                         del staged[group][key]
                 if not staged[group]:
@@ -2284,6 +2288,12 @@ class Beam:
             safe = sorted(member for member in picked if not fresh[member[2]][2]['ground_or_air'])[:int(beam * self.args.safe)]
             picked.difference_update(safe)
             taken += safe
+            if getattr(self.args, 'hold', 0.0):
+                # And states with an item in hand (--hold): what it took to come by it is behind them and what it
+                # is good for is ahead, so every other merit has them late until the throw.
+                armed = sorted(member for member in picked if fresh[member[2]][2].get('hand'))[:int(beam * self.args.hold)]
+                picked.difference_update(armed)
+                taken += armed
             for by, share in shares:
                 best = sorted(picked, key=by)[:share]
                 picked.difference_update(best)
@@ -2893,6 +2903,8 @@ def argument_parser():
                              "climb_survey measures of the engine")
     parser.add_argument('--safe', type=float, default=0.04,
                         help='share of the beam kept for states on the ground, whatever else is nearer its target')
+    parser.add_argument('--hold', type=float, default=0.0,
+                        help='share of the beam kept for states with an item in hand, which may then also be later than the stage after them by what it took to come by it')
     parser.add_argument('--band', type=int, default=1,
                         help="how many of the order's next targets a state may make for: 1 holds it to the order, 2 lets "
                              "any two targets next to each other fall the other way round, 3 any three in any order")
