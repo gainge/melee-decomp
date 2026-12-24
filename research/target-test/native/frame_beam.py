@@ -290,6 +290,7 @@ class Vocabulary:
         self.aims = {}       # {course: {(x, y, target): {special: (ticks, facing, drift, rising, wait, mask)}}}: each special's shot from a place, and how its fighter was placed (shot_survey)
         self.launches = {}   # {course: [(x0, y0, x1, y1, ticks)]}: where touching the course throws the fighter, to where it can act again and when (launch_survey)
         self.relative = {}   # {course: {special: [(dx, dy, ticks)]}}: where a shot broke a target from, less the target's place at the break, ticks from the press (shot_survey; intercept.py)
+        self.throws = {}     # {course: {'ways': {item: (ticks, special, outcome)}, 'items': {item: {'relative', 'timed'}}}}: how the fighter comes by each item and where its throws break targets from (throw_survey)
         self.commit = {}     # {course: {'held': the ticks firing a projectile holds the fighter, 'lead': those before it appears}} (shot_survey)
         self.frozen = False     # no kind already learned is tried whole again: the search is then its inputs' alone
 
@@ -327,7 +328,7 @@ class Vocabulary:
                                        'shots': self.shots, 'commit': self.commit, 'strikes': self.strikes,
                                        'windows': self.windows, 'behind': self.behind, 'volleys': self.volleys, 'aims': self.aims,
                                        'outcomes': self.outcomes, 'shot_outcomes': self.shot_outcomes, 'launches': self.launches,
-                                       'relative': self.relative}))
+                                       'relative': self.relative, 'throws': self.throws}))
 
     def load(self, path):
         """What an earlier search of the same fighter learned: kinds are the fighter's, not the course's.
@@ -340,7 +341,7 @@ class Vocabulary:
             self.volleys, self.aims, self.outcomes = kept.get('volleys', {}), kept.get('aims', {}), kept.get('outcomes', {})
             self.shot_outcomes = kept.get('shot_outcomes', {})
             self.launches = kept.get('launches', {})
-            self.relative = kept.get('relative', {})
+            self.relative, self.throws = kept.get('relative', {}), kept.get('throws', {})
             if kept.get('later') != self.LATER:
                 self.known = {key: [0, entry[1], entry[2], list(entry[1]), [0] * self.pads] for key, entry in self.known.items()}
 
