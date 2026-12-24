@@ -1943,3 +1943,45 @@ What moves throughput instead, ranked by measured size:
 3. **Worker-side cost** (the native per-tick step, its state hash and undo): every search scales with it. It
    has not been profiled since 11-28 (`profiling-without-perf`: the LD_PRELOAD sampler).
 Not proposed: oversubscribing (measured no gain) and speculative settling (adds work to busy cores).
+
+### Width A/B, worker profile and Peach on Luigi's course (user's choice, 2026-12-23)
+
+**Correction:** the width sweep above was called "a pass over a known route". It was not the loop's refinement pass
+(`--route --band 2`, beam 1000) but a whole-order search with the best route among its ways, which is what descent
+bases, round searches of the best order and `--noise` seeds are. Refinement passes at 500 are untested.
+
+**Plan (agreed).** Stage 1: 14 loop searches of E35, E36 and E37, rebuilt from their logs (`perf/ab1/rebuild.py`,
+checked by parsing back to the recorded arguments), each at its loop width and at 500, with 30 workers and the
+loop's final vocabulary frozen. It records ticks or given up, wall time and memory peak (unit `btt-ab1`). Stage 2:
+two loops of 3 h from scratch, today's widths against the narrow ones that held, on G&W/Ganondorf's and then
+Peach/Luigi's. **Rule fixed beforehand:** narrow becomes the default only if it reaches the wide loop's best in half
+the time or less, or beats it, on both pairings.
+
+**Peach on Luigi's course** (IBG and steered pull, user's choice; TAS 2.45, RTA 2.90, from the user):
+`peach-on-luigi-ibg-rng-cal-01` is `matched_interval` over 240 ticks. A shakedown (the loop's first round only, fresh
+vocabulary, `tour/course-66-peach-luigi-ibg-shake.sh`, unit `btt-shake`) started 21:22, before stage 1.
+
+**Worker profile (perf, the 301's arm, 21:11–21:22; `perf/prof`).** 3647 CPU-s in 223.6 s, 376 of them the
+kernel's. 2.27 instructions a cycle: compute, not memory stalls. Share of worker samples (flat profile, 1.8 M samples
+over all processes; grouped by function name, so approximate):
+
+| | share |
+|---|---|
+| animation, joints, matrices | 27% |
+| collision with the course | 24% |
+| math (sin, cos, sqrt) | 9% |
+| hit collision, items, fighter, course, other game code | 18% |
+| **kernel: page faults, allocation, their lock** | **8%** |
+| **diagnostics and emitters** | **5.6%** |
+| kernel: written-page scan | 3% |
+| arena copies (undo, load, save) | 3% |
+| **archive parsed at each motion change** (`ftData_80085CD8`) | **2.5%** |
+| state record and hash | 0.6% |
+
+- **The simulation is flat** (largest function 5.7%, `mpRemap2d`), so only the compiler can speed it broadly.
+- **The faults are mostly keeps.** Call stacks put nearly all fault time in `save`'s copy, and 125 M faults over
+  249 k keeps is about 500 each, a whole image. `Arena.release` gives a slot's pages back (`MADV_REMOVE`), so the
+  next keep has the kernel allocate them all again, under one lock (4.2% of samples alone). The director also spends
+  7.8 s of its wall time making those calls.
+- Call-graph shares are not quoted: unwinding breaks at the arena's own stack. Only callers were read from it.
+- The scan and undo that led in November are now about 6% together.
