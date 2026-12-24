@@ -4285,147 +4285,6 @@
       "rng_codes": true
     },
     {
-      "id": "peach-rng-pull-bomb-01",
-      "case_file": "research/target-test/local/phase5/rng-pull-bomb-01-case/case.json",
-      "setup": {
-        "selection": 12,
-        "fighter": 9,
-        "stage": 55,
-        "costume": 0,
-        "port": 0
-      },
-      "case_sha256": "5741ea58f31de7818db43060fc044e9b70861f6a57af23b7226cc618fda220ee",
-      "reference_sha256": "c41805f5b587e3da56518263aa121c481711a0cae0e4dfaba9d0d7ad9cac87b3",
-      "endpoint": {
-        "kind": "bounded",
-        "tick": 271,
-        "outcome": null
-      },
-      "floor": 271,
-      "stop": {
-        "category": "matched_interval",
-        "tick": null,
-        "symbol": null,
-        "message": null,
-        "action": null
-      },
-      "measured_build": [
-        {
-          "sanitized": false,
-          "tree": {
-            "revision": "fa342c1e00b38f05eea3675788d39291dc1c8508",
-            "dirty": true,
-            "diff_sha256": "ac32c009f7a6556af58cf9ab37b85c66e5174b4b841ca3536db36feaded99fe9",
-            "untracked_sources": []
-          }
-        },
-        {
-          "sanitized": true,
-          "tree": {
-            "revision": "fa342c1e00b38f05eea3675788d39291dc1c8508",
-            "dirty": true,
-            "diff_sha256": "ac32c009f7a6556af58cf9ab37b85c66e5174b4b841ca3536db36feaded99fe9",
-            "untracked_sources": []
-          }
-        }
-      ],
-      "rng_codes": true
-    },
-    {
-      "id": "peach-rng-pull-saturn-01",
-      "case_file": "research/target-test/local/phase5/rng-pull-saturn-01-case/case.json",
-      "setup": {
-        "selection": 12,
-        "fighter": 9,
-        "stage": 55,
-        "costume": 0,
-        "port": 0
-      },
-      "case_sha256": "66919db3b97f83ff687599c1791bcdf851483267791e645ad4a64fe2f3a3e7cc",
-      "reference_sha256": "d4e5c847ce7c61e9bf5621ac3735a9261af337503c0f4e58b5beb07550bab8c9",
-      "endpoint": {
-        "kind": "bounded",
-        "tick": 271,
-        "outcome": null
-      },
-      "floor": 271,
-      "stop": {
-        "category": "matched_interval",
-        "tick": null,
-        "symbol": null,
-        "message": null,
-        "action": null
-      },
-      "measured_build": [
-        {
-          "sanitized": false,
-          "tree": {
-            "revision": "fa342c1e00b38f05eea3675788d39291dc1c8508",
-            "dirty": true,
-            "diff_sha256": "ac32c009f7a6556af58cf9ab37b85c66e5174b4b841ca3536db36feaded99fe9",
-            "untracked_sources": []
-          }
-        },
-        {
-          "sanitized": true,
-          "tree": {
-            "revision": "fa342c1e00b38f05eea3675788d39291dc1c8508",
-            "dirty": true,
-            "diff_sha256": "ac32c009f7a6556af58cf9ab37b85c66e5174b4b841ca3536db36feaded99fe9",
-            "untracked_sources": []
-          }
-        }
-      ],
-      "rng_codes": true
-    },
-    {
-      "id": "peach-rng-pull-sword-01",
-      "case_file": "research/target-test/local/phase5/rng-pull-sword-01-case/case.json",
-      "setup": {
-        "selection": 12,
-        "fighter": 9,
-        "stage": 55,
-        "costume": 0,
-        "port": 0
-      },
-      "case_sha256": "54342288f8cca0eefba7f18d8cc8f6f6b4a8d5b4190a661cfbf479be77539f4a",
-      "reference_sha256": "71d899a90d7089fb3f3457bd0def85d65dd769961ee6889f85a25a5e5784c22c",
-      "endpoint": {
-        "kind": "bounded",
-        "tick": 271,
-        "outcome": null
-      },
-      "floor": 271,
-      "stop": {
-        "category": "matched_interval",
-        "tick": null,
-        "symbol": null,
-        "message": null,
-        "action": null
-      },
-      "measured_build": [
-        {
-          "sanitized": false,
-          "tree": {
-            "revision": "fa342c1e00b38f05eea3675788d39291dc1c8508",
-            "dirty": true,
-            "diff_sha256": "ac32c009f7a6556af58cf9ab37b85c66e5174b4b841ca3536db36feaded99fe9",
-            "untracked_sources": []
-          }
-        },
-        {
-          "sanitized": true,
-          "tree": {
-            "revision": "fa342c1e00b38f05eea3675788d39291dc1c8508",
-            "dirty": true,
-            "diff_sha256": "ac32c009f7a6556af58cf9ab37b85c66e5174b4b841ca3536db36feaded99fe9",
-            "untracked_sources": []
-          }
-        }
-      ],
-      "rng_codes": true
-    },
-    {
       "id": "ice-climbers-rng-blizzard-01",
       "case_file": "research/target-test/local/phase5/rng-blizzard-01-case/case.json",
       "setup": {
@@ -4560,6 +4419,195 @@
             "revision": "a94552f739ce7955ba2c5b2d67dcaf7e6bf64895",
             "dirty": true,
             "diff_sha256": "c9b95cfe05cd52b9c7c64e86965d859012492fedd38f9ed8128f0972bb800d29",
+            "untracked_sources": []
+          }
+        }
+      ],
+      "ibg": true,
+      "rng_codes": true
+    },
+    {
+      "id": "peach-rng-pull-bomb-02",
+      "case_file": "research/target-test/local/phase5/rng-pull-bomb-02-case/case.json",
+      "setup": {
+        "selection": 12,
+        "fighter": 9,
+        "stage": 55,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "85f2a6868d20d08d6b5c7579b3cf9f994e7ea5e36d2dcb8c4434a8782f19daa6",
+      "reference_sha256": "8b58c43d155cdc270205672ed89313f4e70f598a13c0da59cfe8754b64a84982",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 271,
+        "outcome": null
+      },
+      "floor": 271,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "114d769d6b112033a70d1450dffac3ead5fda726",
+            "dirty": false,
+            "diff_sha256": null,
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "114d769d6b112033a70d1450dffac3ead5fda726",
+            "dirty": false,
+            "diff_sha256": null,
+            "untracked_sources": []
+          }
+        }
+      ],
+      "rng_codes": true
+    },
+    {
+      "id": "peach-rng-pull-saturn-02",
+      "case_file": "research/target-test/local/phase5/rng-pull-saturn-02-case/case.json",
+      "setup": {
+        "selection": 12,
+        "fighter": 9,
+        "stage": 55,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "89f1e425944080fe429e872c08fd7c1515bf0510085eac602d1ec577dd19a327",
+      "reference_sha256": "9d608d5d63b7df29a5f32619407d2dd56bfb7f796746cc7260f590529fcefe9e",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 271,
+        "outcome": null
+      },
+      "floor": 271,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "114d769d6b112033a70d1450dffac3ead5fda726",
+            "dirty": false,
+            "diff_sha256": null,
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "114d769d6b112033a70d1450dffac3ead5fda726",
+            "dirty": false,
+            "diff_sha256": null,
+            "untracked_sources": []
+          }
+        }
+      ],
+      "rng_codes": true
+    },
+    {
+      "id": "peach-rng-pull-sword-02",
+      "case_file": "research/target-test/local/phase5/rng-pull-sword-02-case/case.json",
+      "setup": {
+        "selection": 12,
+        "fighter": 9,
+        "stage": 55,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "c630487e9569b6143617abc46ab1b214c105b54b46d558a2fbdbaa3949ba53c7",
+      "reference_sha256": "a4202b96de437e4ca76b4147bb6b224fe6f9dcff0916c71225471dcee2dcf2d3",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 271,
+        "outcome": null
+      },
+      "floor": 271,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "114d769d6b112033a70d1450dffac3ead5fda726",
+            "dirty": false,
+            "diff_sha256": null,
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "114d769d6b112033a70d1450dffac3ead5fda726",
+            "dirty": false,
+            "diff_sha256": null,
+            "untracked_sources": []
+          }
+        }
+      ],
+      "rng_codes": true
+    },
+    {
+      "id": "peach-rng-sword-lands-01",
+      "case_file": "research/target-test/local/phase5/rng-sword-lands-01-case/case.json",
+      "setup": {
+        "selection": 12,
+        "fighter": 9,
+        "stage": 51,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "d8b9d9210ff7e5cebc3931056c39fd492b2a2b289a0b5fe417e13c69bb4f4ed0",
+      "reference_sha256": "2e44d4fc596ed6618efe488213e09d581c64ca7bbeaf5f397e7f28828d54a99d",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 523,
+        "outcome": null
+      },
+      "floor": 523,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "114d769d6b112033a70d1450dffac3ead5fda726",
+            "dirty": false,
+            "diff_sha256": null,
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "114d769d6b112033a70d1450dffac3ead5fda726",
+            "dirty": false,
+            "diff_sha256": null,
             "untracked_sources": []
           }
         }
