@@ -37,6 +37,20 @@ def main():
     near, walk = shot.ticks(0, 100.0, 20.0, 100, 2.0), met.ticks(0, 100.0, 20.0, 100, 2.0)
     assert walk is not None and abs(walk - 46) <= 3, walk
     assert near is not None and abs(near - 37) <= 3, near
+    # A break off a floor, good from one place at one time: from 190 at tick 110, 30 ticks to a break at 150. The walk
+    # meets the target about 73 ticks on; past that time the place is worth no more than any other.
+    bounce = I.Intercept(guide, track, [0], 0, 399, 1, 2.0, timed={0: [(150, 190.0, 20.0, 30)]})
+    early, plain = bounce.ticks(0, 190.0, 20.0, 110, 2.0), met.ticks(0, 190.0, 20.0, 110, 2.0)
+    assert abs(plain - 73) <= 4 and 28 <= early <= 42, (early, plain)
+    assert bounce.ticks(0, 190.0, 20.0, 170, 2.0) == met.ticks(0, 190.0, 20.0, 170, 2.0), 'its time is past'
+    # What a hand holds: its own item's throws, or with nothing in it any item's, later by coming by it.
+    surveyed = {'ways': {13: (29, 'down', 3), 100: (29, 'down', 0)},
+                'items': {13: {'relative': [(-20.0, 5.0, 30)], 'timed': {0: [(150, 190.0, 20.0, 30)]}},
+                          100: {'relative': [(-20.0, 5.0, 24)], 'timed': {}}}}
+    assert I.throws_of(surveyed, 13) == ([(-20.0, 5.0, 30)], {0: [(150, 190.0, 20.0, 30)]})
+    empty, late = I.throws_of(surveyed, 0)
+    assert I.merged(empty) == [(-20.0, 5.0, 53)] and late == {0: [(150, 190.0, 20.0, 59)]}
+    assert I.throws_of(surveyed, 7) == ((), {}), 'an item no survey knows is thrown nowhere'
     assert I.moving(track, 0, 50) == [0] and I.moving([{0: (1.0, 1.0)}] * 10, 0, 9) == []
     # Two targets running at each other a unit a tick, meeting at x 0 at tick 150: within 24 of each other from
     # tick 138. A fighter 100 to the right at tick 100, at 2 a tick, is between them as they pass, about 47

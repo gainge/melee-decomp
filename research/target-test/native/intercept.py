@@ -22,11 +22,14 @@ the climbing guide. Built once per course, executable and inputs, and kept besid
 from array import array
 import bisect
 import hashlib
+import itertools
 import math
 import pickle
 
 import geometry as G
 import tidy
+
+SPAN = 12           # ticks either side of a timed break that it is taken to hold for
 
 
 def speed(world):
@@ -43,13 +46,43 @@ def moving(track, first, last):
     return sorted(slot for slot in track[first] if any(track[tick][slot] != track[first][slot] for tick in range(first, last + 1)))
 
 
+def merged(*surveys):
+    """The places of several (dx, dy, ticks) lists, the soonest of each cell of the grid, as Intercept takes them."""
+    soonest = {}
+    for places in surveys:
+        for dx, dy, ticks in places:
+            key = (math.floor(dx / G.CELL), math.floor(dy / G.CELL))
+            if ticks < soonest.get(key, (0, 0, math.inf))[2]:
+                soonest[key] = (round(dx, 1), round(dy, 1), ticks)
+    return sorted(soonest.values())
+
+
+def throws_of(surveyed, hand):
+    """(relative, timed) of the throws open to a fighter with the item `hand`: that item's, or with nothing in hand
+    any item's it has a way to, each later by the ticks of coming by it. `surveyed`: a course's of
+    Vocabulary.throws (throw_survey.py)."""
+    if hand:
+        kept = surveyed['items'].get(hand)
+        return (kept['relative'], kept['timed']) if kept else ((), {})
+    relative, timed = [], {}
+    for item, kept in surveyed['items'].items():
+        cost = surveyed['ways'][item][0]
+        relative += [(dx, dy, ticks + cost) for dx, dy, ticks in kept['relative']]
+        for slot, rows in kept['timed'].items():
+            timed.setdefault(slot, []).extend((at, x, y, ticks + cost) for at, x, y, ticks in rows)
+    return relative, {slot: sorted(rows) for slot, rows in timed.items()}
+
+
 class Intercept:
     """Ticks to meet each moving target, from any place at any tick in [first, last]."""
 
-    def __init__(self, guide, track, slots, first, last, step, scale, seeds=(), relative=(), log=None):
+    def __init__(self, guide, track, slots, first, last, step, scale, seeds=(), relative=(), log=None, timed=None):
         """`scale`: units of distance a tick of a seed's cost is worth (a pace). `seeds`: (dx, dy, cost) as
         geometry.Field's reach, mirrored either way (where a fighter stood to a hit). `relative`: (dx, dy,
-        ticks), the fighter's place less the target's at the break, as found, not mirrored (a shot)."""
+        ticks), the fighter's place less the target's at the break, as found, not mirrored (a shot). `timed`: {target:
+        [(tick of the break, x, y, ticks)]}, breaks good from a place at one time and no other: an item that came off
+        a floor. Each seeds the samples within SPAN of its break, about as far apart as they are surveyed."""
+        timed = {slot: tuple(rows) for slot, rows in (timed or {}).items() if rows and slot in slots}
         self.guide, self.track, self.step = guide, track, step
         self.first, self.last = first, min(last, len(track) - 1)
         self.slots = tuple(slots)
@@ -57,13 +90,14 @@ class Intercept:
         key = hashlib.sha256(pickle.dumps((
             [(tick, tuple(map(tuple, guide.field_at(tick).lines))) for tick in self.times],
             [[tuple(track[tick][slot]) for slot in self.slots] for tick in self.times],
-            self.slots, step, round(scale, 3), sorted(seeds), sorted(relative), G.CELL, G.REACH, G.UPWARD))).hexdigest()[:24]
+            self.slots, step, round(scale, 3), sorted(seeds), sorted(relative), G.CELL, G.REACH, G.UPWARD, *([sorted(timed.items())] if timed else [])))).hexdigest()[:24]
         path = G.TABLES / f'intercept-{key}.pkl' if G.TABLES is not None else None
         built = path is None or not path.exists()
         if not built:
             self.floods = pickle.loads(path.read_bytes())
         else:
-            self.floods = {slot: [self._flood(guide.field_at(tick), track[tick][slot], scale, seeds, relative) for tick in self.times]
+            near = lambda slot, tick: [(x, y, ticks) for at, x, y, ticks in timed.get(slot, ()) if abs(at - tick) <= SPAN]
+            self.floods = {slot: [self._flood(guide.field_at(tick), track[tick][slot], scale, seeds, relative, near(slot, tick)) for tick in self.times]
                            for slot in self.slots}
             if path is not None:
                 tidy.publish(path, pickle.dumps(self.floods))
@@ -73,7 +107,7 @@ class Intercept:
         self.memo, self.nears = {}, {}
 
     @staticmethod
-    def _flood(field, place, scale, seeds, relative):
+    def _flood(field, place, scale, seeds, relative, there=()):
         tx, ty = place
         distance, queue = [math.inf] * (field.width * field.height), []
         for cell in field.struck([(tx, ty)]):
@@ -85,8 +119,8 @@ class Intercept:
                 if cell is not None and cost < distance[cell]:
                     distance[cell] = cost
                     queue.append((cost, cell))
-        for dx, dy, ticks in relative:
-            cell = field.open_cell(tx + dx, ty + dy)
+        for x, y, ticks in itertools.chain(((tx + dx, ty + dy, ticks) for dx, dy, ticks in relative), there):
+            cell = field.open_cell(x, y)
             if cell is not None and ticks * scale < distance[cell]:
                 distance[cell] = ticks * scale
                 queue.append((ticks * scale, cell))

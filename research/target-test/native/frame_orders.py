@@ -1216,12 +1216,9 @@ def main(argv=None):
     def interception(learned):
         """intercept.Intercept for the course's moving targets, with the vocabulary's shots as places relative to
         each target (shot_survey), at the starting route's pace."""
-        relative = {}
-        for places in (learned or {}).get('relative', {}).get(origin.id, {}).values():
-            for dx, dy, ticks in places:
-                key = (math.floor(dx / G.CELL), math.floor(dy / G.CELL))
-                if ticks < relative.get(key, (0, 0, math.inf))[2]:
-                    relative[key] = (round(dx, 1), round(dy, 1), ticks)
+        surveyed = (learned or {}).get('throws', {}).get(origin.id)
+        thrown, timed = I.throws_of(surveyed, 0) if surveyed else ((), {})
+        relative = I.merged(*(learned or {}).get('relative', {}).get(origin.id, {}).values(), thrown)
         with R.RouteSession((args.build_dir / 'scene-start-probe').resolve(), args.asset_root.resolve(), origin) as session, \
                 S.World(session, ticks=args.track_ticks, calibrate=False) as world:
             slots = I.moving(world.track, 0, args.intercept_span)
@@ -1229,7 +1226,7 @@ def main(argv=None):
                 return None
             costs.speed = I.speed(world)
             return I.Intercept(world.guide, world.track, slots, 0, args.intercept_span, args.intercept_step, costs.speed,
-                               (), sorted(relative.values()))
+                               (), relative, timed=timed)
 
     within = {}     # where each target is known to break from, by place: (ticks, the targets that must be gone first) (passing)
     kept = args.route

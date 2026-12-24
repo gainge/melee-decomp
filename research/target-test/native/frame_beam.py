@@ -175,6 +175,7 @@ ASIDE = 3                         # cells clear of any line about the place a fi
 ASIDE_LATE = 8                    # ticks past the usual a projectile may appear (a fighter that lands first)
 PLANNED = 20.0                    # units about a plan's place within which a moving target's surveyed places are the plan's
 PROMISE = 120                     # ticks a state with a new article of its own is followed for, to see what the article breaks
+THROWN = 240                      # and of a fighter that throws items: a sword's third target has come 214 ticks on
 FALLING, FALLS = 0.5, 8          # units a tick of falling speed to a niche, and the niches of it at most
 NEAR = 4.0                        # units to the side of its target within which a followed state is not steered
 PACE = 0.5                        # least units a tick the guide's distance is priced at
@@ -623,6 +624,7 @@ class Beam:
         # outcome of the fighter's roll, pad + plain * outcome. Only a tick that draws tries them (expand).
         self.plain, self.site, self.steered = len(self.pads), RS.site_of(origin), 0
         self.stream = self.site.stream if self.site is not None else ()
+        self.flight = THROWN if len(buttons_of(origin)) > len(BUTTONS) else PROMISE
         if self.site is not None:
             self.pads += [RS.steered(origin, pad, self.site.id, outcome) for outcome in range(1, self.site.options + 1)
                           for pad in self.pads[:self.plain]]
@@ -767,21 +769,23 @@ class Beam:
         self.fired_ways = self.vocabulary.shot_outcomes.get(self.session.origin.id, {}) if self.firing else {}
         # Each target that moves, sought where it will be (--intercept): the ticks to meet it from anywhere at any
         # tick, by its track, in place of its phases' goals and of the guide's distance to its whole track.
-        self.intercept = None
+        self.intercept, self.clocks = None, {}
         if getattr(args, 'intercept', False):
             first = args.from_tick or 0
             slots = [slot for slot in I.moving(self.world.track, first, first + args.intercept_span) if slot in self.order]
             if slots:
                 hits = [(across, up, HIT) for across, up in sorted(self.hits)]
-                relative = {}
-                for places in self.vocabulary.relative.get(self.session.origin.id, {}).values():
-                    for dx, dy, ticks in places:
-                        key = (math.floor(dx / G.CELL), math.floor(dy / G.CELL))
-                        if ticks < relative.get(key, (0, 0, math.inf))[2]:
-                            relative[key] = (round(dx, 1), round(dy, 1), ticks)
-                speed = I.speed(self.world)
-                self.intercept = I.Intercept(self.guide, self.world.track, slots, first, first + args.intercept_span,
-                                             args.intercept_step, speed, hits, sorted(relative.values()), self.log)
+                shots, speed = list(self.vocabulary.relative.get(self.session.origin.id, {}).values()), I.speed(self.world)
+                surveyed = self.vocabulary.throws.get(self.session.origin.id)
+
+                def intercept(hand):
+                    thrown, timed = I.throws_of(surveyed, hand) if surveyed else ((), {})
+                    return I.Intercept(self.guide, self.world.track, slots, first, first + args.intercept_span, args.intercept_step,
+                                       speed, hits, I.merged(*shots, thrown), self.log, timed)
+
+                self.intercept = intercept(0)
+                # What is in hand decides what can be reached and how soon: a clock for each item (clock).
+                self.clocks = {hand: intercept(hand) for hand in surveyed['items']} if surveyed else {}
                 # Its own pace, apart from the guide's: the guide's prices a target's whole track, and a pace made
                 # over that is slower than the fighter goes. By what the known routes' legs say, else its speed.
                 self.met_pace = self.intercept.calibrate(self.timed) or speed
@@ -1119,6 +1123,10 @@ class Beam:
         by_guide = wait + distance / self.pace[aim]
         return by_guide, wait + self.trail(end, aim) if aim in self.ways else by_guide
 
+    def clock(self, state):
+        """The intercept of what the state holds: by its throws, or with nothing in hand by those it has to come by."""
+        return self.clocks.get(state.get('hand', 0), self.intercept)
+
     def met(self, aim, end):
         """The ticks from `end` until it can first break `aim` where it will be (--intercept), held to no less
         than the climbing guide's way to anywhere on its track: the intercept knows the target's time and
@@ -1126,9 +1134,10 @@ class Beam:
         if self.intercept is None or not self.intercept.covers(aim, end['tick']):
             return None
         (x, y), (vx, vy) = end['position'], end['velocity']
-        met = self.intercept.ticks(aim, x + AHEAD * vx, y + AHEAD * vy, end['tick'], self.met_pace)
+        clock = self.clock(end)
+        met = clock.ticks(aim, x + AHEAD * vx, y + AHEAD * vy, end['tick'], self.met_pace)
         if met is None:
-            met = self.intercept.ticks(aim, x, y, end['tick'], self.met_pace)
+            met = clock.ticks(aim, x, y, end['tick'], self.met_pace)
         if met is None:
             return None
         return max(met, self.toward(aim, end) / max(self.pace[aim], self.met_pace))
@@ -1145,9 +1154,10 @@ class Beam:
         if self.intercept is None or not self.intercept.covers(aim, end['tick']) or not self.intercept.covers(other, end['tick']):
             return None
         (x, y), (vx, vy) = end['position'], end['velocity']
-        both = self.intercept.joint(aim, other, x + AHEAD * vx, y + AHEAD * vy, end['tick'], self.met_pace)
+        clock = self.clock(end)
+        both = clock.joint(aim, other, x + AHEAD * vx, y + AHEAD * vy, end['tick'], self.met_pace)
         if both is None:
-            both = self.intercept.joint(aim, other, x, y, end['tick'], self.met_pace)
+            both = clock.joint(aim, other, x, y, end['tick'], self.met_pace)
         if both is None:
             return None
         return max(both, max(self.toward(aim, end) / max(self.pace[aim], self.met_pace),
@@ -2027,12 +2037,12 @@ class Beam:
                 which = (pad, 'promise', coming and not risen)
                 programs = self.followers.get(which)
                 if programs is None and self.aside is None:
-                    programs = [R.Program((R.Step(self.pads[pad], 1, 1), R.Step(self.pads[stick], PROMISE, PROMISE)), PROMISE + 1, False, True)
+                    programs = [R.Program((R.Step(self.pads[pad], 1, 1), R.Step(self.pads[stick], self.flight, self.flight)), self.flight + 1, False, True)
                                 for stick in self.sticks.values()]
                 elif programs is None:
                     aside, drifts = self.aside
-                    programs = [R.Program((R.Step(self.pads[pad], 1, 1), R.Step(self.pads[stick], drifts, drifts), R.Step(aside, PROMISE, PROMISE)),
-                                          drifts + PROMISE + 1, False, True)
+                    programs = [R.Program((R.Step(self.pads[pad], 1, 1), R.Step(self.pads[stick], drifts, drifts), R.Step(aside, self.flight, self.flight)),
+                                          drifts + self.flight + 1, False, True)
                                 for stick in (self.sticks.values() if which[2] else [0])]
                 self.followers[which] = programs
                 asked.setdefault(id(node), (node, [], []))
@@ -2043,10 +2053,10 @@ class Beam:
                     # What is on its way has its roll to come: asked with each outcome held for as well.
                     looks = self.followers.get((pad, 'promise', 'look'))
                     if looks is None:
-                        rest = [(R.Step(self.pads[self.plain * look], PROMISE, PROMISE),) if self.aside is None else
-                                (R.Step(self.pads[self.plain * look], self.aside[1], self.aside[1]), R.Step(self.aside[0], PROMISE, PROMISE))
+                        rest = [(R.Step(self.pads[self.plain * look], self.flight, self.flight),) if self.aside is None else
+                                (R.Step(self.pads[self.plain * look], self.aside[1], self.aside[1]), R.Step(self.aside[0], self.flight, self.flight))
                                 for look in self.site.ahead()]
-                        looks = [R.Program((R.Step(self.pads[pad], 1, 1), *steps), (self.aside[1] if self.aside else 0) + PROMISE + 1, False, True)
+                        looks = [R.Program((R.Step(self.pads[pad], 1, 1), *steps), (self.aside[1] if self.aside else 0) + self.flight + 1, False, True)
                                  for steps in rest]
                         self.followers[pad, 'promise', 'look'] = looks
                     asked[id(node)][1][-1] = (state, len(programs), len(looks) if ahead > 1 else -len(looks))
