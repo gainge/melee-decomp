@@ -2058,7 +2058,20 @@ with 43.0 M expansions, and rebuilt so to **455** with 19.9 M. (The build differ
   stands: it is captured and matched.
 - **To follow up:** one search, but 132 ticks is a lot. A trained vocabulary halves a search's work and may be pruning
   inputs it needs. Descents, passes and `--noise` all run frozen.
+- **Wrong (12-24, 01:30): the vocabulary's kinds were not the cause.** Rebuilt to learn from nothing, the same search came to
+  **451**, about the frozen 455, at 2.7 times the work. All three rebuilt first searches part from their originals by tick 100,
+  G&W's too (347 for 343, 384 for 379), which ran on this same build. What they share is my reset vocabulary: it dropped the
+  kinds and kept the shots searches had learned (540 places for Popo, whose survey found none). Queued after stage 1
+  (`ab1/why.sh`): the search with those dropped, and on E35's own code and build, to tell that from a regression.
 
 **Peach, design steps 1 and 2 written (`research/peach-items`, d494dea16), not yet built.** Z joins the buttons of a fighter that
 comes by items (Peach alone so far). The state record gains the item in hand and whether a throw now would be strong; kinds,
 cells and niches tell states apart by them. With nothing in hand every one of those is what it was.
+
+**Stage 1, first searches so far (01:34).** Learning from the surveys, wide (1500) against 500:
+
+| | 1500 | 500 |
+|---|---|---|
+| Popo, Luigi's | 451, 1423 s, 9.4 G | 453, 594 s, 3.7 G |
+| G&W, Luigi's | **347**, 1579 s, 11.5 G | 409, 665 s, 3.4 G |
+| G&W, Ganondorf's (a) | **384**, 955 s, 8.6 G | running, seventh stage at 719 |
