@@ -2155,3 +2155,13 @@ Throws that broke something, by how many targets:
 
 **Running:** the shakedown's first round again with all of this (`course-67`, unit `btt-peach`), against 426, 481 and 509. Its orders may differ. Then what the
 stale shots cost (`ab1/fix/run.sh`, unit `btt-fix`): stage 1's searches again on the fixed code.
+
+**Peach's round with throws (`course-67`, 10:20–12:18, stopped): no gain, and no item ever pulled.** First searches **429** and **506**, the third
+past 605 on its ninth stage. (Shakedown: 426, 481, 509; on the two orders both ran, 506 against 481, and past 605 against 509.) Neither route holds an item.
+- **Cause, a fault in my pricing:** a target's ticks were held to no less than the climbing guide's way to it, throws included. A throw was
+  so never worth more than walking there.
+- **Fixed** (`research/peach-items`): throws have clocks of their own, not held to that way, and the sooner of going and throwing is taken. From the
+  start of the course, target 8 is 427 ticks by going and 139 by throwing, the pull included.
+- **Memory:** 382 cuts by `--room` over the three (26 in the shakedown). Each item's clock keeps answers in every process of a search, 27 of them. They now keep a
+  tenth as many each. The runs are not a fair comparison for it.
+- **Running (`peach/one.sh`):** the shakedown's 426 order alone on 30 workers, with the throw survey and without it.
