@@ -2096,3 +2096,7 @@ cells and niches tell states apart by them. With nothing in hand every one of th
 **Refinement passes (05:25), 1000 against 500:** Popo's 303 stays 303 (1805 s, 16.9 G; 969 s, 8.7 G) and G&W/Luigi's 341 stays 341
 (2520 s, 14.0 G; 1419 s, 7.3 G). **These say little:** both passes gained nothing in their loops either, a poor choice of mine. Two that did gain are to
 follow the speed timing (`ab1/run3.sh`): E35's 323 to 304 and E34's 365 to 348.
+
+**G&W/Ganondorf's refinement pass (07:21): width mattered.** At 1000 alone it took E37's 369 to **353** (1289 s, 11.4 G); at 500 it kept 369
+(867 s, 6.9 G). In the loop the same pass at 1000 had kept 369. It was not faithful in one thing: its own vocabulary is gone, and the loop's final one was
+read in its place. **Popo's repeat search:** 388 at 1500 (2700 s, 17.2 G), 390 at 500 (1108 s, 6.7 G); 384 in the loop.
