@@ -2172,3 +2172,11 @@ past 605 on its ninth stage. (Shakedown: 426, 481, 509; on the two orders both r
   target. A pull is 30 ticks of standing now for a throw later, and states rank by the ticks to their next target: holders stand 20 to 60 behind.
 - **Trying `--hold`** (off by default): a share of each group's beam for states with an item in hand, as `--safe` keeps one for states on the ground, and the
   pull's own ticks as leeway against the stage after. The same search with a fifth (`one.sh hold20`).
+
+**`--hold` 0.2 (15:11): 429**, 4244 s, 13.0 G, and still no pull in the route. Kept, holders do not win by the merits there are.
+**Would a throw pay? Yes, a great deal (`peach/worth.py`).** On the 424 itself, from the ticks she stands able on a floor (12 of them past tick 130): pulling at 192 and throwing a
+sword back breaks 6 at **238**, where the route has it at 423; thrown up it breaks 0 at 249 (285) and 6 at 304. A Bob-omb, a Mr. Saturn or a turnip thrown back
+takes 6 within two ticks of that.
+- **Why no search sees it:** 6 is last in the order, and a target broken out of turn moves no stage and no merit a cut ranks by. What a thrower gains is at the end.
+- **Next:** `--whole`, an option from the C experiments that failed on Popo: a share ranked by the ticks through *every* target left, where a target gone is a leg gone. With `--hold` 0.1 and
+  `--whole` 0.2 (`one.sh both`).
