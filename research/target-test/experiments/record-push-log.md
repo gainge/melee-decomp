@@ -1985,3 +1985,22 @@ over all processes; grouped by function name, so approximate):
   7.8 s of its wall time making those calls.
 - Call-graph shares are not quoted: unwinding breaks at the arena's own stack. Only callers were read from it.
 - The scan and undo that led in November are now about 6% together.
+
+**Peach shakedown (21:22–23:27, stopped once it had answered; `course-66`).** Three first searches from a fresh
+vocabulary, the loop's own orders, 10 workers each: **426** (3585 s), **481** (4616 s), **509** (4411 s). TAS 272, RTA 299.
+Peak 25.0 GiB for the three, under a 26 GiB cap: no room to spare. The 426 (301 frames, 5.01) is
+**matched_terminal** (426 of 426) and registered as `beam-peach-luigi-ibg-301-01`; Lua
+`local/lua-out/peach-luigi-ibg-5-01.lua`, outcome verified. It makes no pull. The re-searches were cut
+short, so nothing is known of what ways do here. Test builds ran on two low-priority threads during it, so its times are approximate.
+- **Bug: the search cannot ask for a Bob-omb from a full-down press.** `rng_steer.steered` asks at stick (24, -80),
+  meaning to land at 23 of 80. It truncates to 22, inside the deadzone, and an ordinary turnip comes. Scanned natively
+  (`scratch/peach/scan.py`): from full down, 25–26 is the Bob-omb, 27–36 Mr. Saturn, 40 and up the Beam Sword.
+  Mr. Saturn and the sword are asked rightly. The same on `peach-on-peach-rng-cal-01`. Not yet checked in Dolphin.
+- **Gap: throws have no price.** The shot survey found 0 places for Peach. It presses a special and follows what flies,
+  and a pull leaves the item in her hand. The search can throw but is led to no throw.
+
+**Speed changes written, not timed (branch `research/worker-speed`, 048526cee; unit `btt-speed`, after stage 1).** Arena
+slots keep their pages; quiet ticks skip printing-only work (every check that can stop a run stays, so less than the
+5.6%); and a profile-guided build, trained on 41 registered runs with Popo/Luigi's (the timed pairing) held out. Full
+observations of 24 runs, one a pairing, are the same bytes from both new builds as from host-24. The arena's own branches
+cannot train a build: undo takes back the counters with the rest of memory.
