@@ -112,12 +112,39 @@ def original_data_symbols():
     return {name for name, kind in kinds.items() if not kind & {'T', 't'}}
 
 
+def profiled(plain, cached, cc, out, counts):
+    """`run` for a profile-guided build: each C object is compiled to count its branches, or by the counts a run
+    of such a build left in `counts`. An instrumented object names the folder it writes to, so none is cached.
+    Counts are copied under their digest, which the flag then names: the compiler cache keys a command by its
+    text. Code no training run reached is optimized as it would be without counts."""
+    def go(command):
+        command = list(map(str, command))
+        if command[0] != cc or '-o' not in command or '-E' in command:
+            return cached(command)
+        if counts is None:
+            return plain([*command, '-fprofile-generate', '-fprofile-update=single'])
+        if '-c' not in command or command[command.index('-c') + 1].endswith('.S'):
+            return cached(command)
+        source = Path(counts) / (Path(command[command.index('-o') + 1]).stem + '.gcda')
+        if not source.is_file():
+            return cached(command)
+        data = source.read_bytes()
+        kept = out / 'profile' / hashlib.sha256(data).hexdigest()[:16] / source.name
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        kept.write_bytes(data)
+        return cached([*command, f'-fprofile-use={kept}', '-fprofile-partial-training', '-Wno-missing-profile'])
+    return go
+
+
 def main():
     global run
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out', type=Path, default=ROOT / 'build/native-skeleton')
     parser.add_argument('--cc', default='gcc')
     parser.add_argument('--sanitize', action='store_true')
+    parser.add_argument('--profile-generate', action='store_true',
+                        help='an instrumented build: a run that exits writes counts beside its objects (OUT/*.gcda)')
+    parser.add_argument('--profile-use', type=Path, help='a directory of those counts to optimize by')
     args = parser.parse_args()
     import iteration_cache
     iteration_cache.prune()
@@ -128,7 +155,9 @@ def main():
     initial_sources = source_ledger()
     initial_sources[cc]=digest(cc)
     out = args.out.resolve()
-    run = compiler_cache(run, cc, out=out, cache_root=CACHE_ROOT)
+    plain, run = run, compiler_cache(run, cc, out=out, cache_root=CACHE_ROOT)
+    if args.profile_generate or args.profile_use:
+        run = profiled(plain, run, cc, out, args.profile_use)
     out.mkdir(parents=True, exist_ok=True)
     generated = out / 'sdk_math.c'
     sdk_sources = generate(ROOT, generated)
@@ -1641,7 +1670,7 @@ def main():
     gobj_source='src/sysdolphin/baselib/gobj.c'
     gobj_text=(ROOT/gobj_source).read_text()
     gobj_text=re.sub(r'#include "([^"]+)"',r'#include <sysdolphin/baselib/\1>',gobj_text)
-    gobj_text=gobj_text.replace('proc->on_invoke(proc->gobj);','HSD_GObj* diagnostic_object=proc->gobj;\n                void* diagnostic_function=(void*)proc->on_invoke;\n                native_proc_trace_before(proc->gobj, i);\n                native_diagnostic_proc(diagnostic_object,diagnostic_function,false);\n                proc->on_invoke(proc->gobj);\n                native_diagnostic_proc(diagnostic_object,diagnostic_function,true);\n                native_proc_trace_after();')
+    gobj_text=gobj_text.replace('proc->on_invoke(proc->gobj);','HSD_GObj* diagnostic_object=proc->gobj;\n                void* diagnostic_function=(void*)proc->on_invoke;\n                native_proc_trace_before(proc->gobj, i);\n                bool diagnostic_bound=native_diagnostic_bound(diagnostic_function);\n                if(diagnostic_bound)native_diagnostic_proc(diagnostic_object,diagnostic_function,false);\n                proc->on_invoke(proc->gobj);\n                if(diagnostic_bound)native_diagnostic_proc(diagnostic_object,diagnostic_function,true);\n                native_proc_trace_after();')
     gobj_host=out/'gobj.c'
     gobj_host.write_text(f'#line 1 "{gobj_source}"\n'+gobj_text)
     fighter_source='src/melee/ft/fighter.c'

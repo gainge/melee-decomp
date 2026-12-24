@@ -56,6 +56,17 @@ extern bool native_validation_stream;
 void native_stream_begin(unsigned tick);
 void native_stream_end(unsigned tick, bool terminal, bool endpoint);
 void native_diagnostic_proc(HSD_GObj*, void*, bool);
+#ifndef NATIVE_DIAGNOSTIC_BOUND   /* (some units include this header twice) */
+#define NATIVE_DIAGNOSTIC_BOUND
+/* Whether a procedure is one with diagnostics (native_diagnostic_bind): few of a tick's are. */
+extern void* native_diagnostic_callbacks[5];
+static inline bool native_diagnostic_bound(const void* callback)
+{
+    for (unsigned i = 0; i < 5; ++i)
+        if (callback == native_diagnostic_callbacks[i]) return true;
+    return false;
+}
+#endif
 void native_diagnostic_rng(unsigned, unsigned, unsigned, void*);
 void native_diagnostic_context(const char*, bool);
 void native_diagnostic_bind_context(void*, void*);
