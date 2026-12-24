@@ -2092,3 +2092,7 @@ cells and niches tell states apart by them. With nothing in hand every one of th
   "1500" was often nearer half that, a search's result has depended on what else was running, and a loop cannot be repeated exactly.
 - **Consequence for the kept slots (speed item 1):** pages held by freed slots count against `room`. It must count them as
   free, or the change would narrow a loop's searches.
+
+**Refinement passes (05:25), 1000 against 500:** Popo's 303 stays 303 (1805 s, 16.9 G; 969 s, 8.7 G) and G&W/Luigi's 341 stays 341
+(2520 s, 14.0 G; 1419 s, 7.3 G). **These say little:** both passes gained nothing in their loops either, a poor choice of mine. Two that did gain are to
+follow the speed timing (`ab1/run3.sh`): E35's 323 to 304 and E34's 365 to 348.
