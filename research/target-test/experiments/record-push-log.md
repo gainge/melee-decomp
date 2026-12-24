@@ -2022,6 +2022,11 @@ cannot train a build: undo takes back the counters with the rest of memory.
   tap within 3 ticks is strong and 4 or more is not; in the air the change falls between 6 and 10. Turnip, up from the
   ground: 2.60 against 1.86 units a tick. In the air with no direction, Z drops the item and A throws it forward. On the ground a held
   direction also starts a dash or a jump, which is a throw of its own.
+- **A partial stick is the other way to a tilt throw** (user's correction; `scratch/peach/tilt.py`, A pressed on the stick's first
+  tick). On the ground, of 80: sideways 24 to 62 is a tilt and 64 up is strong; up and down, 24 to 52 and 54 up. The search's
+  half sticks (40) give all four ground tilts at once. In the air it does not carry over: any fresh stick of 24 or more threw strong,
+  and only the forward tilt comes without holding (A with no direction). Back, up and down tilts in the air were seen only with the
+  direction held first, 10 ticks but not 6.
 - **Bomb-boost works natively:** a Bob-omb thrown down from 4 to 16 units up hits Peach after 11 to 13 ticks (25%), and she rises
   to 15 to 22 above the floor.
 - Peach can be placed anywhere with an item in hand and throws it from there.
@@ -2029,8 +2034,9 @@ cannot train a build: undo takes back the counters with the rest of memory.
 **Design.** Nothing names an item to the search; each is known by what its throws are measured to do.
 1. *Buttons.* Z joins the pads, tried only from a state that holds an item, so every other fighter's search is as it was.
 2. *Telling states apart.* While an item is held: which item (in the vocabulary's kind and the cell) and whether the
-   stick's tap is fresh on each axis (in the cell), since those decide what a throw does.
-3. *Throw survey.* From a base state per item in hand, the shot survey's grid with each throw as a "special": strong, tilt,
+   stick's tap is fresh on each axis (in the cell), since those decide what a throw does. On the ground the half sticks reach both
+   kinds from any state; the tap matters for the air's tilts and for a full stick already held.
+3. *Throw survey.* From a base state per item in hand, the shot survey's grid with each throw as a "special": strong, tilt (half stick on the ground, held in the air),
    forward, back, up, down, drop. Followed until the item is spent or settles, not 150 ticks.
 4. *Pricing.* Every target here moves. A break before the first bounce is kept relative to the target, as shots are. One after a
    bounce depends on the terrain, so it is kept by place and time and surveyed at sample ticks across a run. A state
