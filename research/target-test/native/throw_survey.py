@@ -35,7 +35,8 @@ import sim as S
 
 LOCAL = Path(__file__).resolve().parents[1] / 'local'
 LAND = 80           # ticks a fighter placed over a floor is given to come to stand on it
-STAND = 8           # ticks from placing just over a floor to a press made standing
+LAG = 10            # ticks after touching down before a press is taken: F.free() counts a landing's first ones
+STAND = 16          # ticks from placing just over a floor to a press made standing
 HELD = 10           # ticks a direction is held before a press for the throws a fresh one does not give
 RELEASE = 30        # ticks from a press within which the hand is empty, or it was no throw
 FLIGHT = 240        # ticks a throw is followed for: a sword from the start of Luigi's course broke its third target at 214
@@ -45,6 +46,7 @@ BUTTONS = ('A', 'Z')
 
 
 def standing(state):
+    """On a floor and free to act: which F.free() has of a landing from the touch, LAG ticks too soon for a press."""
     return state is not None and not state['terminal'] and not state['ground_or_air'] and F.free(state)
 
 
@@ -55,7 +57,7 @@ def floor(arena, base, origin, field, tries=64):
     cells = [cell for cell in range(field.width * field.height) if not field.blocked[cell]]
     places = [field.centre(cell) for cell in cells[::max(1, len(cells) // tries)]]
     replies = arena.run([(b'N', base.slot, [R.Program((R.Step(R.Place(origin, x, y, 1, neutral), 1, 1), R.Step(neutral, 1, LAND, 'grounded'),
-                                                       R.Step(neutral, 1, 30, 'free')), LAND + 32, False, False) for x, y in places])])[0]
+                                                       R.Step(neutral, LAG, LAG)), LAND + LAG + 2, False, False) for x, y in places])])[0]
     stood = [(state['tick'] - base.state['tick'], place) for (_, state, _, _), place in zip(replies, places) if standing(state)]
     R.require(stood, 'no floor to stand a fighter on')
     ticks, place = min(stood)
@@ -144,11 +146,13 @@ def thrown(arena, base, origin, field, known, spot, grain, track):
                               len(pads) + one[8] + FLIGHT + 2, False, True) for (pads, _), one in zip(built, part)]
         spans = range(0, len(part), SS.BATCH)
         pressed = [state for replies in arena.run([(b'B', base.slot, [pads[:-1] for pads, _ in built[at:at + SS.BATCH]]) for at in spans]) for _, state in replies]
+        # (Down LAG ticks before the press as well, for a throw made standing: a landing's first ticks take none.)
+        down_by = [state for replies in arena.run([(b'B', base.slot, [pads[:max(1, STAND - LAG)] for pads, _ in built[at:at + SS.BATCH]]) for at in spans]) for _, state in replies]
         flown = [marks for replies in arena.run([(b'N', base.slot, programs[at:at + SS.BATCH]) for at in spans]) for _, _, _, marks in replies]
-        for one, (_, wait), state, marks in zip(part, built, pressed, flown):
+        for one, (_, wait), state, early, marks in zip(part, built, pressed, down_by, flown):
             x, y, grounded, facing, drift, name = one[:6]
             # (Not from where a press would not have been this throw: a floor too far below to be standing yet, or one landed on.)
-            if state is None or not marks or not state['hand'] or not F.free(state) or bool(state['ground_or_air']) == grounded:
+            if not marks or not (standing(state) and standing(early) if grounded else state is not None and state['ground_or_air'] and F.free(state)) or not state['hand']:
                 continue
             breaks = {}
             for at, mask in marks:
@@ -209,15 +213,19 @@ def main(argv=None):
             ways = ways_to_hold(arena, base, origin, spot, land)
         print(json.dumps({'stands': spot, 'land': land, 'items': ways}), flush=True)
         for hand, way in ways.items():
-            with holding(arena, origin, spot, land, way, args.first) as base:
-                R.require(base.state['hand'] == hand, 'the item in hand is not the one asked for')
-                known = throws(arena, base, origin, spot, field.open(SS.ROOM))
-            print(json.dumps({'item': hand, 'throws': {f"{'ground' if grounded else 'air'} {facing:+d}": [option[0] for option in options]
-                                                       for (grounded, facing), options in known.items()}}), flush=True)
+            known = None
             for tick in range(args.first, args.last + 1, args.every):
                 with holding(arena, origin, spot, land, way, tick) as base:
+                    if base.state['hand'] != hand or not standing(base.state):
+                        # (The course has its own say at some ticks: a flipper strikes the fighter off its pull.)
+                        print(json.dumps({'item': hand, 'tick': tick, 'held': base.state['hand']}), flush=True)
+                        continue
+                    if known is None:
+                        known = throws(arena, base, origin, spot, field.open(SS.ROOM))
+                        print(json.dumps({'item': hand, 'throws': {f"{'ground' if grounded else 'air'} {facing:+d}": [option[0] for option in options]
+                                                                   for (grounded, facing), options in known.items()}}), flush=True)
                     found = thrown(arena, base, origin, world.guide.field_at(tick), known, spot, args.grain, track)
-                # The press is `lead` ticks on from the state: kept as the tick it was made at.
+                # The press is some ticks on from the state: kept as the tick it was made at.
                 entries[hand] += [(tick + (STAND if row[2] else 1) + (HELD if row[5].startswith('held') else 0), *row) for row in found]
                 print(json.dumps({'item': hand, 'tick': tick, 'places': len(found), 'most': max((len(row[-1]) for row in found), default=0),
                                   'seconds': round(time.time() - started, 1)}), flush=True)
