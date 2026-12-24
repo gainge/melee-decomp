@@ -2130,3 +2130,28 @@ The first two are kept: **6.0%**, against the ceiling of about 14% set for items
 replays in every build. My "often 10 to 30%" did not hold here. With guided batches the arm has gone from 228.5 s to 207.5: 9%.
 
 **E35's own code and build** give its first search again exactly: 323, 42979327 expansions. A search is repeatable where memory does not cut it.
+
+### Peach's items built (2026-12-24)
+
+**Merged into the working branch and gated on `build/host-25`** (78 of 78): kept arena slots and quiet ticks, stale shots dropped, Z and the item
+in hand, the throw survey and its pricing, the Bob-omb's stick, the landing code. The gate caught three faults of mine before any search ran: the arena's
+C side held the old record size, an option was read where it may be absent, and a helper shared its name with a local.
+
+**Dolphin checks, all matched on every tick** (new calibrations `peach-on-peach-rng-cal-02`, `peach-on-luigi-ibg-rng-cal-02`):
+the three pulls as the search asks from full down; a sword that survives its landing (`rng-sword-lands-01`, 523 ticks: without the code, natively, it goes
+after 102); an air tilt by holding (`peach-air-tilt-01`); a boost throw with the main stick (`peach-boost-throw-01`); a bomb-boost (`peach-bomb-boost-01`);
+and the 426 again. The pulls and the landing are floors, in place of three captured without the landing code, which no longer load.
+
+**Throw survey, first run** (`scratch/peach/survey.sh`, tick 264, grain 8, 146 s for four items). Found by trying, as designed: down special
+gives all four, each 30 ticks from the press; nine throws on the ground and nine in the air each way (ten with a sword, all but one on Z).
+Throws that broke something, by how many targets:
+
+| | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| turnip | 7405 | 252 | | | |
+| Bob-omb | 9448 | 2404 | 5 | | |
+| Mr. Saturn | 12541 | 428 | | | |
+| Beam Sword | 6017 | 4554 | 2515 | 1456 | 3 |
+
+**Running:** the shakedown's first round again with all of this (`course-67`, unit `btt-peach`), against 426, 481 and 509. Its orders may differ. Then what the
+stale shots cost (`ab1/fix/run.sh`, unit `btt-fix`): stage 1's searches again on the fixed code.

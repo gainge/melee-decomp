@@ -11,14 +11,14 @@ prediction until captured), *code* (read in the original source), *player* (told
 
 | Technique | Known | A search today |
 |---|---|---|
-| Pull a turnip or a chosen item | native | can; the Bob-omb is asked for wrongly from a full-down press (fix written) |
-| Strong and tilt throws of turnips, Bob-ombs, Mr. Saturn | native | can press them, is led to none |
-| Throw a Beam Sword | native | cannot: it takes Z |
-| Drop an item (Z alone, in the air) | native | cannot: it takes Z |
-| Boost throw | native | can, with items A throws; with the sword it takes Z |
+| Pull a turnip or a chosen item | Dolphin | can, and is led to one where a throw is worth it |
+| Strong and tilt throws of turnips, Bob-ombs, Mr. Saturn | native; an air tilt in Dolphin | can, by the throw survey |
+| Throw a Beam Sword | Dolphin | can, by the throw survey |
+| Drop an item (Z alone, in the air) | native | can, by the throw survey |
+| Boost throw | Dolphin | can; no survey looks for it |
 | Catch a thrown item | native, on the ground | can press it, is led to none |
 | Pick an item up off the floor | player | not measured |
-| Bomb-boost | native | can stumble on it; a survey follows stage 2 |
+| Bomb-boost | Dolphin | can stumble on it; a survey follows stage 2 |
 
 ## Items
 
@@ -31,9 +31,10 @@ RNG says otherwise. A steered origin chooses: Bob-omb, Mr. Saturn or Beam Sword
 - **Mr. Saturn:** bounces, and is often still on the course 700 ticks later.
 - **Beam Sword:** bounces off floors and off what it hits, so one throw can break several targets over a long flight.
   One from a jump at the start of Luigi's course broke three in 91 ticks; another broke three over 214.
+  Surveyed across that course, some throws break four or five.
 
 **Landing.** The game destroys a thrown item as it first lands one time in four, and always on its fourth
-throw. A steered Peach origin takes the first of these out (written, not yet captured). The draw is still made, so
+throw. A steered Peach origin takes the first of these out. The draw is still made, so
 a seed whose draws come out otherwise can take the code's place.
 
 ## Throws
@@ -75,6 +76,6 @@ anything is built for it.
 
 ## Open
 
-- Every native measurement above, checked in Dolphin: an air tilt first, then a sword's bounces.
+- A sword's bounces over a long flight, checked in Dolphin.
 - Do throw angles follow the stick within a direction?
 - Catching in the air; picking up off the floor; a bomb-boost off a wall.
