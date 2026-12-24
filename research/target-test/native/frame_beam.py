@@ -356,7 +356,7 @@ SCORED = ('tick', 'terminal', 'broken_targets', 'position', 'velocity', 'jumps_u
           'spent', 'wall_jumps_used')    # what score() reads of an end
 
 
-def standing(shots, volleys, moved):
+def let_go(shots, volleys, moved):
     """Take out of a course's known shots (Vocabulary.shots, .volleys) those at targets that move."""
     for key in [key for key in shots if key[2] in moved]:
         del shots[key]
@@ -713,12 +713,13 @@ class Beam:
         self.plan = {int(slot): tuple(place) for slot, place in json.loads(args.plan.read_text()).items()} if args.plan else {}
         # The targets sought where they will be (--intercept). No place a shot broke one from is kept, whoever found
         # it: the target is there for a few ticks of its cycle, and the guide would lead there for good.
-        first = args.from_tick or 0
-        self.sought = frozenset(slot for slot in I.moving(self.world.track, first, first + args.intercept_span) if slot in self.order) \
-            if getattr(args, 'intercept', False) else frozenset()
+        self.sought = frozenset()
+        if getattr(args, 'intercept', False):
+            first = args.from_tick or 0
+            self.sought = frozenset(slot for slot in I.moving(self.world.track, first, first + args.intercept_span) if slot in self.order)
         self.shots = self.vocabulary.shots.setdefault(self.session.origin.id, {})
         self.volleys = self.vocabulary.volleys.setdefault(self.session.origin.id, {})
-        standing(self.shots, self.volleys, self.sought)
+        let_go(self.shots, self.volleys, self.sought)
         strikes = self.vocabulary.strikes.get(self.session.origin.id, {})
         if args.promise and (self.shots or strikes or self.vocabulary.behind.get(self.session.origin.id)):
             # A place a projectile is known to break a target from is as near it as the shot's ticks are
@@ -1142,7 +1143,7 @@ class Beam:
 
     def clock(self, state):
         """The intercept of what the state holds: by its throws, or with nothing in hand by those it has to come by."""
-        return self.clocks.get(state.get('hand', 0), self.intercept)
+        return self.clocks.get(state.get('hand', 0), self.intercept) if state.get('hand') else self.intercept
 
     def met(self, aim, end):
         """The ticks from `end` until it can first break `aim` where it will be (--intercept), held to no less

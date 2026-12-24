@@ -1236,8 +1236,8 @@ def main(argv=None):
         learned = pickle.loads(args.vocabulary.read_bytes())
         shots = dict(learned.get('shots', {}).get(origin.id, {}))
         if args.intercept:
-            # A target sought where it will be has no place a shot breaks it from (frame_beam.standing).
-            F.standing(shots, {}, set(I.moving(track, 0, args.intercept_span)))
+            # A target sought where it will be has no place a shot breaks it from (frame_beam.let_go).
+            F.let_go(shots, {}, set(I.moving(track, 0, args.intercept_span)))
         # A target that moves is shot at in some phase of its cycle (shot_survey): to a pair, which has no
         # tick, a place good in any. A move's own places are within its reach of the target and are the
         # guide's already.

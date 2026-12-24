@@ -148,9 +148,9 @@ def check_standing():
     shots = {(0.0, 4.0, 1): 9, (0.0, 4.0, 2): 7, (8.0, 4.0, 2): 5}
     volleys = {(0.0, 4.0): {frozenset({1, 2}), frozenset({1, 3})}, (8.0, 4.0): {frozenset({2, 4})}}
     same = shots
-    F.standing(shots, volleys, frozenset({2}))
+    F.let_go(shots, volleys, frozenset({2}))
     assert same is shots and shots == {(0.0, 4.0, 1): 9} and volleys == {(0.0, 4.0): {frozenset({1, 3})}}
-    F.standing(shots, volleys, frozenset())
+    F.let_go(shots, volleys, frozenset())
     assert len(shots) == 1 and len(volleys) == 1
 
 
