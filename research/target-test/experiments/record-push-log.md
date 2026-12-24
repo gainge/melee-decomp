@@ -2115,3 +2115,18 @@ with the shots its loop had learned left out, comes to **325** on today's code a
   (451, 453) is to be run again without them.
 
 **Stage 1's last pairs:** G&W/Luigi's repeat search 353 at both widths (4053 s, 16.9 G; 1583 s, 6.5 G). The moved-order search was given up at both.
+
+**Speed items 1 to 3, timed (09:16–09:49).** The 301's arm, two rounds alternating, each change on top of the last; one route and
+5418430 expansions in all eight, peak 10.1 to 10.2 G throughout:
+
+| | wall | against the last |
+|---|---|---|
+| today's code and build | 221.0, 220.6 s | |
+| slots keep their pages | 209.1, 209.8 s | -5.1% |
+| printing-only work skipped | 207.5, 207.5 s | -0.9% |
+| profile-guided build | 205.1, 204.2 s | -1.4% |
+
+The first two are kept: **6.0%**, against the ceiling of about 14% set for items 1, 3 and archive caching together. The profile-guided build is dropped: 1.4% is little for training
+replays in every build. My "often 10 to 30%" did not hold here. With guided batches the arm has gone from 228.5 s to 207.5: 9%.
+
+**E35's own code and build** give its first search again exactly: 323, 42979327 expansions. A search is repeatable where memory does not cut it.
