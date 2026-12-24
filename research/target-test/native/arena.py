@@ -24,6 +24,7 @@ MARK = struct.Struct('<II')
 STOPS = ('complete', 'terminal', 'budget', 'timeout')
 MESSAGE = 24 << 20                 # route_arena.c reads messages up to 32 MiB
 PROGRAMS = 8192                    # programs kept packed at most
+GUIDE, FLOOR = 2, 32               # a batch: what is left / (GUIDE x workers), at least the whole / (FLOOR x workers)
 KEYS = ('tick', 'terminal', 'outcome', 'remaining_targets', 'broken_targets', 'break_order', 'match_frames',
         'timer_seconds', 'timer_subframes', 'stock', 'rng_seed', 'motion_id', 'anim_frame', 'allow_interrupt',
         'ground_or_air', 'facing', 'jumps_used', 'percent', 'jumpsquat', 'on_platform', 'input_disabled', 'wall',
@@ -186,27 +187,19 @@ class Arena:
         if not requests:
             return out
         built = [self._request(op, slot, items) for op, slot, items in requests]
-        weight = [len(payload) for payload, _ in built]
-        share = max(1, sum(weight) // (4 * len(self._sockets)))
-        batches, batch, held = [], [], 0
-        for index, size in enumerate(weight):
-            if batch and held + size > min(max(share, size), MESSAGE):
-                batches.append(batch)
-                batch, held = [], 0
-            batch.append(index)
-            held += size
-        batches.append(batch)
-        selector, idle, busy, following, replied = selectors.DefaultSelector(), list(self._sockets), {}, 0, []
+        batches = self._batches([len(payload) for payload, _ in built], len(self._sockets))
+        batch = next(batches, None)
+        selector, idle, busy, replied = selectors.DefaultSelector(), list(self._sockets), {}, []
         try:
-            while following < len(batches) or busy:
-                while idle and following < len(batches):
-                    connection, batch = idle.pop(), batches[following]
-                    following += 1
+            while batch is not None or busy:
+                while idle and batch is not None:
+                    connection = idle.pop()
                     body = b''.join(built[index][0] for index in batch)
                     connection.sendall(struct.pack('<I', len(body)) + body)
                     busy[connection] = batch
                     selector.register(connection, selectors.EVENT_READ)
                     self.sent += 1
+                    batch = next(batches, None)
                 # A reply is read and its worker given the next share before anything is made of it:
                 # the workers are many and the one process that reads them is what they would wait on.
                 for key, _ in selector.select(0 if replied else None):
@@ -214,13 +207,29 @@ class Arena:
                     replied.append((busy.pop(connection), self._read(connection, struct.unpack('<I', self._read(connection, 4))[0])))
                     selector.unregister(connection)
                     idle.append(connection)
-                if replied and not (idle and following < len(batches)):
+                if replied and not (idle and batch is not None):
                     self._replies(requests, built, out, *replied.pop())
             for batch, data in replied:
                 self._replies(requests, built, out, batch, data)
         finally:
             selector.close()
         return out
+
+    @staticmethod
+    def _batches(weight, workers):
+        """The requests' indices in batches, each a share of the payload still to go. A settle's programs run
+        from one tick to ninety, so a long batch dealt last keeps the call waiting while most workers stand
+        idle: the last batches are made small, down to a floor (each batch is a message and a reply)."""
+        index, left = 0, sum(weight)
+        floor = max(1, left // (FLOOR * workers))
+        while index < len(weight):
+            share, batch, held = max(floor, left // (GUIDE * workers)), [], 0
+            while index < len(weight) and not (batch and held + weight[index] > min(max(share, weight[index]), MESSAGE)):
+                batch.append(index)
+                held += weight[index]
+                index += 1
+            left -= held
+            yield batch
 
     def _replies(self, requests, built, out, batch, data):
         at = 0
