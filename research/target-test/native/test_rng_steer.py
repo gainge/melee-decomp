@@ -3,6 +3,7 @@
 fighter cannot feel, and is what a steered capture request carries. That the codes and the native agree is
 the floors' to say (the rng_codes cases of coverage/ratchet-floors.json)."""
 from pathlib import Path
+import math
 import struct
 import sys
 import tempfile
@@ -70,6 +71,26 @@ class Registry(unittest.TestCase):
         self.assertEqual((RS.DRAWS[0], RS.DRAWS[-1]), (0, 65535))
         self.assertEqual([struct.unpack('>f', struct.pack('>I', word))[0] * 65536 for word in RS._DRAW_WORDS],
                          list(RS.DRAWS))
+
+    def test_a_rules_code_takes_the_branch_the_roll_decides(self):
+        """Each 04 line turns a `bne` just after the draw's compare into a branch to the same place."""
+        for rules in RS.RULES.values():
+            for rule in rules:
+                text = RS.apply(rule.source, (HERE.parents[2] / rule.source).read_text())
+                self.assertEqual(text.count('native_steer_landing('), len(rule.lines))
+                for line in rule.lines if DOL.is_file() else ():
+                    head, word = (int(part, 16) for part in line.split())
+                    address, dol = 0x80000000 | head & 0x1FFFFFF, DOL.read_bytes()
+                    self.assertEqual((head >> 24, dol_word(dol, address - 4)), (0x04, 0x2C030000))     # cmpwi r3, 0
+                    self.assertEqual((dol_word(dol, address) >> 16, word >> 26), (0x4082, 18))         # bne; b
+                    self.assertEqual(dol_word(dol, address) & 0xFFFC, word & 0x3FFFFFC)
+
+    def test_a_pull_lands_in_its_items_range(self):
+        for down in range(-80, -40):
+            for outcome, (low, high) in enumerate(((0.28, 0.3), (0.3, 0.4), (0.4, 1)), 1):
+                x = RS.pull_stick(outcome, down)
+                value = int(x * min(1, 80 / math.hypot(x, down))) / 80
+                self.assertTrue(low < value <= high, (down, outcome, x, value))
 
     def test_patches_apply_once(self):
         root = HERE.parents[2]

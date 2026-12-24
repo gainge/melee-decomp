@@ -200,7 +200,7 @@ def gecko_for(character, course=None, *, ibg=False, rng_codes=False, rng_seed=No
     """The codes a generated-boot capture of `character` (on `course`) runs:
     Boot to Break the Targets, unlock-all, Force Character and, for a mismatch
     pairing, Force Stage. IBG adds the registered match-rule write, steered RNG
-    the character's own code, and a chosen seed the code that sets it (rng_steer.py)."""
+    the character's own code and rules, and a chosen seed the code that sets it (rng_steer.py)."""
     import dolphin_linux as dl
     css = {'ice-climbers': 0x0E, 'sheik': 0x12}.get(character, FIGHTERS[character].selection)
     codes = [dl.BOOT_TO_BTT, dl.UNLOCK_ALL, dl.force_character(css)]
@@ -212,7 +212,7 @@ def gecko_for(character, course=None, *, ibg=False, rng_codes=False, rng_seed=No
         codes.append(dl.IBG)
     require(type(rng_codes) is bool, 'invalid steered-RNG mode')
     if rng_codes:
-        codes.append(rng_steer.code_for(character))
+        codes += [rng_steer.code_for(character), *rng_steer.rules_for(character)]
     return [{'name': name, 'lines': lines} for name, lines in codes] + ([rng_steer.seed_code(rng_seed)] if rng_seed is not None else [])
 
 
