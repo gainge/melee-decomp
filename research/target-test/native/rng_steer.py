@@ -25,6 +25,7 @@ use, which reads the control stick's X.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 
 MAX_OPTIONS = 22
 
@@ -113,6 +114,26 @@ PULL = Site(5, 'pull', 3, 'src/melee/ft/kinds/ftPeach/ftpeachspeciallw.c',
 PUFF = Site(6, 'blizzard puff', ANGLES, 'src/melee/it/kinds/itclimbersblizzard.c',
             (('rand = HSD_Randf();', 'rand = native_steer_angle(6, HSD_Randf());'),),
             'X=1..11: lowest to highest', looks=(1, 3, 6, 9, 11))
+
+
+@dataclass(frozen=True)
+class Rule:
+    """A roll with one outcome taken out, asked for by nothing: `patches` as a Site's, `lines` the code's."""
+    name: str
+    source: str
+    patches: tuple
+    lines: tuple
+
+
+# A thrown item is destroyed as it first lands one time in four (ItCo.dat's x48, 0x44: the low digit; the high one
+# is the throw that always ends it, the fourth, which stays). The draw is made and its zero passed over, `bne` to the
+# item's going on made `b`, so every later draw is the one it would have been: a route stands without the code
+# from any seed whose draws there are not zero. The two functions are one roll for two kinds of floor contact.
+LANDING = Rule('Thrown Items Survive Landing', 'src/melee/it/itgroundcoll.c',
+               (('(HSD_Randi(*tmp & 0xF) == 0)', '(native_steer_landing(HSD_Randi(*tmp & 0xF)) == 0)', 2),),
+               ('0426DE60 4800001C', '0426DEFC 4800001C'))
+# fighter -> the rules that join its code: the fighters that throw items the game rolls for.
+RULES = {'peach': (LANDING,)}
 SITES = {site.id: site for site in (NEEDLE, MISFIRE, FLAME, SAUSAGE, PULL, PUFF)}
 
 _FLAME_CODE = [
@@ -157,6 +178,11 @@ def code_for(fighter):
         raise ValueError(f'{fighter} has no steered RNG code')
     _, name, lines = FIGHTERS[fighter]
     return name, list(lines)
+
+
+def rules_for(fighter):
+    """[(name, lines)] of the codes a steered origin of the fighter carries beside its own."""
+    return [(rule.name, list(rule.lines)) for rule in RULES.get(fighter, ())]
 
 
 # The game seeds its RNG from OSGetTick() during boot (gmmain, 0x8015FF9C), so
@@ -209,7 +235,7 @@ def default(fighter):
 
 def apply(source, text):
     """`source` with its draws passed through the native's steering, each patch asserted."""
-    for site in SITES.values():
+    for site in (*SITES.values(), *(rule for rules in RULES.values() for rule in rules)):
         for original, replacement, *count in site.patches if site.source == source else ():
             if text.count(original) != (count[0] if count else 1):
                 raise ValueError(f'{source}: steered draw changed: {original[:60]!r}')
@@ -217,13 +243,20 @@ def apply(source, text):
     return text
 
 
+def pull_stick(outcome, down):
+    """The stick's X that asks a pull for its outcome from a press with the stick `down`. The game scales a stick
+    longer than 80 back to 80 and drops the fraction, so the X that lands on a value depends on the Y. The values:
+    23 and 24 of 80 are the Bob-omb's whole range (22 is in the deadzone, 0.3 is 24), 25 to 32 Mr. Saturn's."""
+    wanted = (23, 28, 36)[outcome - 1]
+    return next(x for x in range(wanted, 81) if int(x * min(1, 80 / math.hypot(x, down))) == wanted)
+
+
 def steered(origin, pad, site, outcome):
     """`pad` asking a site for its outcome (from 1), on the tick of the draw: a route.Pad."""
     import route as R
     if site == PULL.id:
-        # The press is what pulls, so the stick stays down. The game scales a stick longer than 80 back to 80:
-        # from a full 80 down these land at 23, 26 and 35, each inside its item's range.
-        down = pad.record[5] - origin.neutral().record[5]
-        asked = origin.pad(stick=((24, 28, 40)[outcome - 1], max(-80, min(80, down)))).record[4:6]
+        # The press is what pulls, so the stick stays down.
+        down = max(-80, min(80, pad.record[5] - origin.neutral().record[5]))
+        asked = origin.pad(stick=(pull_stick(outcome, down), down)).record[4:6]
         return R.Pad(pad.record[:4] + asked + pad.record[6:])
     return R.Pad(pad.record[:6] + origin.pad(cstick=(outcome, 0)).record[6:8])

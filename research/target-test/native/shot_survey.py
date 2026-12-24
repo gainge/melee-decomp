@@ -347,7 +347,7 @@ def main(argv=None):
     if not found:
         print(json.dumps({'origin': origin.id, 'places': 0}))
         return
-    vocabulary = F.Vocabulary(len(F.BUTTONS) * len(F.STICKS))
+    vocabulary = F.Vocabulary(F.pads_of(origin))
     if args.vocabulary.exists():
         vocabulary.load(args.vocabulary)
     # A survey is the whole of what is known of a course's shots from placing: what a search's own

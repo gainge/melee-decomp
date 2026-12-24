@@ -25,6 +25,7 @@ import socket
 import tempfile
 import threading
 
+import definitions as D
 import frame_beam as F
 from definitions import setup_for
 import route as R
@@ -142,6 +143,17 @@ def check_exchange():
         fake.close()
 
 
+def check_standing():
+    """What is known of shots at targets that move goes, in place; what is known of those that stand stays."""
+    shots = {(0.0, 4.0, 1): 9, (0.0, 4.0, 2): 7, (8.0, 4.0, 2): 5}
+    volleys = {(0.0, 4.0): {frozenset({1, 2}), frozenset({1, 3})}, (8.0, 4.0): {frozenset({2, 4})}}
+    same = shots
+    F.let_go(shots, volleys, frozenset({2}))
+    assert same is shots and shots == {(0.0, 4.0, 1): 9} and volleys == {(0.0, 4.0): {frozenset({1, 3})}}
+    F.let_go(shots, volleys, frozenset())
+    assert len(shots) == 1 and len(volleys) == 1
+
+
 def check_cells():
     state = {'position': [10.2, -3.6], 'velocity': [0.6, -1.1], 'motion_id': 29, 'anim_frame': 12.0, 'facing': 1.0,
              'jumps_used': 1, 'ground_or_air': 1, 'broken_targets': 5, 'allow_interrupt': 0, 'wall': 0, 'on_platform': 0}
@@ -154,6 +166,17 @@ def check_cells():
     assert hash(F.FINE.pack(*slow, 0, 0, 0)) != hash(F.FINE.pack(*slower, 0, 0, 0)) and hash(slow) == hash(slower), \
         'cells a grain apart at -1 and -2 are two keys, which their tuples\' hashes are not'
     assert F.kind(state, 0) != F.kind(state, 1), 'a held button is not pressed again'
+    # An item in hand: what a press does is another thing with each, and by whether a throw would be strong. With none
+    # a state is known by what it always was, so what other fighters' searches learned still holds.
+    empty, sword, turnip = dict(state, hand=0, taps=0), dict(state, hand=13, taps=0), dict(state, hand=100, taps=0)
+    fresh = dict(sword, taps=1)
+    cell = lambda one, roll=0: F.cell_key(*F.physical(one), 0, 0, 0, roll=roll, grip=F.grip(one))
+    assert (F.kind(empty, 0), F.niche(empty), cell(empty)) == (F.kind(state, 0), F.niche(state), F.cell_key(*F.physical(state), 0, 0, 0))
+    assert len({F.kind(one, 0) for one in (empty, sword, turnip, fresh)}) == 4
+    assert len({cell(one, roll) for one in (empty, sword, turnip, fresh) for roll in (0, 1)}) == 8
+    assert F.niche(sword) == F.niche(fresh) != F.niche(turnip), 'items compete apart, a throw\'s strength does not'
+    assert F.BUTTONS + (('Z',),) == F.buttons_of(argparse.Namespace(setup=D.setup_for('peach', 'luigi-targets')))
+    assert F.BUTTONS == F.buttons_of(argparse.Namespace(setup=D.setup_for('fox', 'luigi-targets')))
     # A cell keeps the child moving least to the right and the one moving most, whatever order they come in.
     child = lambda speed, name: (name, 0, {'velocity': [speed, 0.0]}, 0, 0)
     for order in ([0.70, 0.76, 0.72, 0.78, 0.78, 0.66], [0.78, 0.66, 0.70], [0.66, 0.70, 0.78, 0.72], [0.72, 0.78, 0.66]):
@@ -608,6 +631,7 @@ def main():
     check_vocabulary()
     check_exchange()
     check_cells()
+    check_standing()
     check_free()
     check_band()
     check_safe()

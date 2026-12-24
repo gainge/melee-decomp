@@ -137,6 +137,7 @@ import time
 from pathlib import Path
 
 import arena as A
+import definitions as D
 import geometry as G
 import intercept as I
 import rng_steer as RS
@@ -147,6 +148,9 @@ import tidy
 from dtm_intake import ROOT, require
 
 BUTTONS = ((), ('X',), ('A',), ('B',), ('L',))
+# Of a fighter that comes by items it can throw, Z as well: with a Beam Sword in hand A swings it, and in the air Z alone
+# lets an item fall. Last, so that every other pad has the number it has without.
+THROWERS = frozenset(('peach',))
 # Half tilts give what a full tilt cannot on a state's first tick: a walk, a tilt attack, a finer drift.
 HALF = ((-40, 0), (40, 0), (0, 40), (0, -40))
 STICKS = ((0, 0),) + tuple(xy for name, xy in sorted(T.STICKS.items()) if name != 'neutral') + HALF
@@ -171,6 +175,7 @@ ASIDE = 3                         # cells clear of any line about the place a fi
 ASIDE_LATE = 8                    # ticks past the usual a projectile may appear (a fighter that lands first)
 PLANNED = 20.0                    # units about a plan's place within which a moving target's surveyed places are the plan's
 PROMISE = 120                     # ticks a state with a new article of its own is followed for, to see what the article breaks
+THROWN = 240                      # and of a fighter that throws items: a sword's third target has come 214 ticks on
 FALLING, FALLS = 0.5, 8          # units a tick of falling speed to a niche, and the niches of it at most
 NEAR = 4.0                        # units to the side of its target within which a followed state is not steered
 PACE = 0.5                        # least units a tick the guide's distance is priced at
@@ -193,6 +198,7 @@ RIDERS = 16                       # states riding one route at once, each a diff
 LEADS = 60                        # ticks ahead of a state at most that a route's inputs are tried from
 LAGS = 20                         # and ticks behind it: a route boarded late is still a known way to the end
 ROLL = struct.Struct('<i')         # what a cell's states have rolled, where that sets them apart (Beam.rolled)
+GRIP = struct.Struct('<hb')        # and the item in hand (grip): another length, so neither is taken for the other
 NEARBY = 6.0                      # units to a side of where a route stood within which a state is tried on its inputs
 TRIES = 3                         # states tried on a route's inputs at each count of ticks ahead
 TRIED = 256                       # states tried so on one tick at most
@@ -201,6 +207,16 @@ WALLED = 3                        # a way of following a state: into the wall to
 STEERS = (0, -1, 1, -2, 2)        # the sticks a committed state in the air is followed with (--steer): let go, hard and half either way
 KEEPS = 128                       # parents asked for their children at once; the pool's socket queues only so many
 SLOTS = 1 << 15                   # states an arena holds at once: address space until used, and a band's frontier is many beams
+
+
+def buttons_of(origin):
+    """The buttons a search presses with the origin's fighter."""
+    return BUTTONS + ((('Z',),) if D.resolve_setup(origin.setup)[0].name in THROWERS else ())
+
+
+def pads_of(origin):
+    """How many pads that is: what a Vocabulary of the fighter's is made for."""
+    return len(buttons_of(origin)) * len(STICKS)
 
 
 def physical(state):
@@ -213,12 +229,18 @@ def physical(state):
             state['ground_or_air'], state['broken_targets'], state['allow_interrupt'], state['wall'])
 
 
+def grip(state):
+    """What an item in hand adds to what the fighter can do from here: (the item, how a throw would come out), or
+    nothing. The same press throws, swings or attacks by the one, and throws harder or softer by the other."""
+    return (state['hand'], state['taps']) if state.get('hand') else ()
+
+
 def kind(state, held):
     """What decides which pads can differ from a state."""
     motion = state['motion_id']
     return (motion, -1 if motion in FREE else int(state['anim_frame']), state['ground_or_air'],
             state['velocity'][1] < 0, state['jumps_used'], held, state['allow_interrupt'], state['on_platform'],
-            state['wall'])
+            state['wall']) + grip(state)
 
 
 def niche(state):
@@ -232,13 +254,13 @@ def niche(state):
     vx, vy = state['velocity']
     return (state['broken_targets'], motion, -1 if motion in FREE else int(state['anim_frame']) // 3,
             state['ground_or_air'], min(state['jumps_used'], 2), state['facing'] > 0,
-            (vx > 0.3) - (vx < -0.3), 1 if vy > 0.5 else max(-FALLS, math.floor(vy / FALLING)) if vy < -0.5 else 0)
+            (vx > 0.3) - (vx < -0.3), 1 if vy > 0.5 else max(-FALLS, math.floor(vy / FALLING)) if vy < -0.5 else 0) + grip(state)[:1]
 
 
-def cell_key(*values, roll=0):
+def cell_key(*values, roll=0, grip=()):
     """A fine cell as one number, the same in every process: ties between states are broken by it, and
     Python's own hash of bytes differs from run to run, which made two runs of one search two searches."""
-    packed = FINE.pack(*values) + (ROLL.pack(roll) if roll else b'')
+    packed = FINE.pack(*values) + (ROLL.pack(roll) if roll else b'') + (GRIP.pack(*grip) if grip else b'')
     return int.from_bytes(hashlib.blake2b(packed, digest_size=8).digest(), 'little', signed=True)
 
 
@@ -269,6 +291,7 @@ class Vocabulary:
         self.aims = {}       # {course: {(x, y, target): {special: (ticks, facing, drift, rising, wait, mask)}}}: each special's shot from a place, and how its fighter was placed (shot_survey)
         self.launches = {}   # {course: [(x0, y0, x1, y1, ticks)]}: where touching the course throws the fighter, to where it can act again and when (launch_survey)
         self.relative = {}   # {course: {special: [(dx, dy, ticks)]}}: where a shot broke a target from, less the target's place at the break, ticks from the press (shot_survey; intercept.py)
+        self.throws = {}     # {course: {'ways': {item: (ticks, special, outcome)}, 'items': {item: {'relative', 'timed'}}}}: how the fighter comes by each item and where its throws break targets from (throw_survey)
         self.commit = {}     # {course: {'held': the ticks firing a projectile holds the fighter, 'lead': those before it appears}} (shot_survey)
         self.frozen = False     # no kind already learned is tried whole again: the search is then its inputs' alone
 
@@ -306,7 +329,7 @@ class Vocabulary:
                                        'shots': self.shots, 'commit': self.commit, 'strikes': self.strikes,
                                        'windows': self.windows, 'behind': self.behind, 'volleys': self.volleys, 'aims': self.aims,
                                        'outcomes': self.outcomes, 'shot_outcomes': self.shot_outcomes, 'launches': self.launches,
-                                       'relative': self.relative}))
+                                       'relative': self.relative, 'throws': self.throws}))
 
     def load(self, path):
         """What an earlier search of the same fighter learned: kinds are the fighter's, not the course's.
@@ -319,7 +342,7 @@ class Vocabulary:
             self.volleys, self.aims, self.outcomes = kept.get('volleys', {}), kept.get('aims', {}), kept.get('outcomes', {})
             self.shot_outcomes = kept.get('shot_outcomes', {})
             self.launches = kept.get('launches', {})
-            self.relative = kept.get('relative', {})
+            self.relative, self.throws = kept.get('relative', {}), kept.get('throws', {})
             if kept.get('later') != self.LATER:
                 self.known = {key: [0, entry[1], entry[2], list(entry[1]), [0] * self.pads] for key, entry in self.known.items()}
 
@@ -331,6 +354,18 @@ SCORING = None      # the beam a search's scorers score for: theirs from the for
 POOLED = 1500       # children of a tick below which scoring them here is quicker than sending them
 SCORED = ('tick', 'terminal', 'broken_targets', 'position', 'velocity', 'jumps_used', 'marks', 'ground_or_air', 'motion_id',
           'spent', 'wall_jumps_used')    # what score() reads of an end
+
+
+def let_go(shots, volleys, moved):
+    """Take out of a course's known shots (Vocabulary.shots, .volleys) those at targets that move."""
+    for key in [key for key in shots if key[2] in moved]:
+        del shots[key]
+    for place, sets in list(volleys.items()):
+        kept = {together for together in sets if not together & moved}
+        if kept != sets:
+            volleys[place] = kept
+            if not kept:
+                del volleys[place]
 
 
 def scored(children):
@@ -596,11 +631,12 @@ class Beam:
         self.arena = arena      # where the frontier's states are kept and branched, if not in processes of their own
         origin = session.origin
         base = S.Actions(origin, 'full')
-        self.pads = [base.pad(buttons, stick) for buttons in BUTTONS for stick in STICKS]
+        self.pads = [base.pad(buttons, stick) for buttons in buttons_of(origin) for stick in STICKS]
         # A steered origin (rng_steer.py): after the pads the vocabulary chooses among, the same pads asking for each
         # outcome of the fighter's roll, pad + plain * outcome. Only a tick that draws tries them (expand).
         self.plain, self.site, self.steered = len(self.pads), RS.site_of(origin), 0
         self.stream = self.site.stream if self.site is not None else ()
+        self.flight = THROWN if len(buttons_of(origin)) > len(BUTTONS) else PROMISE
         if self.site is not None:
             self.pads += [RS.steered(origin, pad, self.site.id, outcome) for outcome in range(1, self.site.options + 1)
                           for pad in self.pads[:self.plain]]
@@ -675,8 +711,15 @@ class Beam:
                 field.slow = (sum(rise for rise, _ in self.attributes.climbs['free']), *self.attributes.climbs['slow'])
         # {target: (x, y, whether by a shot)}: where a sketch of the order has each target taken from (--plan).
         self.plan = {int(slot): tuple(place) for slot, place in json.loads(args.plan.read_text()).items()} if args.plan else {}
+        # The targets sought where they will be (--intercept). No place a shot broke one from is kept, whoever found
+        # it: the target is there for a few ticks of its cycle, and the guide would lead there for good.
+        self.sought = frozenset()
+        if getattr(args, 'intercept', False):
+            first = args.from_tick or 0
+            self.sought = frozenset(slot for slot in I.moving(self.world.track, first, first + args.intercept_span) if slot in self.order)
         self.shots = self.vocabulary.shots.setdefault(self.session.origin.id, {})
         self.volleys = self.vocabulary.volleys.setdefault(self.session.origin.id, {})
+        let_go(self.shots, self.volleys, self.sought)
         strikes = self.vocabulary.strikes.get(self.session.origin.id, {})
         if args.promise and (self.shots or strikes or self.vocabulary.behind.get(self.session.origin.id)):
             # A place a projectile is known to break a target from is as near it as the shot's ticks are
@@ -745,21 +788,22 @@ class Beam:
         self.fired_ways = self.vocabulary.shot_outcomes.get(self.session.origin.id, {}) if self.firing else {}
         # Each target that moves, sought where it will be (--intercept): the ticks to meet it from anywhere at any
         # tick, by its track, in place of its phases' goals and of the guide's distance to its whole track.
-        self.intercept = None
+        self.intercept, self.clocks = None, {}
         if getattr(args, 'intercept', False):
-            first = args.from_tick or 0
-            slots = [slot for slot in I.moving(self.world.track, first, first + args.intercept_span) if slot in self.order]
+            first, slots = args.from_tick or 0, sorted(self.sought)
             if slots:
                 hits = [(across, up, HIT) for across, up in sorted(self.hits)]
-                relative = {}
-                for places in self.vocabulary.relative.get(self.session.origin.id, {}).values():
-                    for dx, dy, ticks in places:
-                        key = (math.floor(dx / G.CELL), math.floor(dy / G.CELL))
-                        if ticks < relative.get(key, (0, 0, math.inf))[2]:
-                            relative[key] = (round(dx, 1), round(dy, 1), ticks)
-                speed = I.speed(self.world)
-                self.intercept = I.Intercept(self.guide, self.world.track, slots, first, first + args.intercept_span,
-                                             args.intercept_step, speed, hits, sorted(relative.values()), self.log)
+                shots, speed = list(self.vocabulary.relative.get(self.session.origin.id, {}).values()), I.speed(self.world)
+                surveyed = self.vocabulary.throws.get(self.session.origin.id)
+
+                def intercept(hand):
+                    thrown, timed = I.throws_of(surveyed, hand) if surveyed else ((), {})
+                    return I.Intercept(self.guide, self.world.track, slots, first, first + args.intercept_span, args.intercept_step,
+                                       speed, hits, I.merged(*shots, thrown), self.log, timed)
+
+                self.intercept = intercept(0)
+                # What is in hand decides what can be reached and how soon: a clock for each item (clock).
+                self.clocks = {hand: intercept(hand) for hand in surveyed['items']} if surveyed else {}
                 # Its own pace, apart from the guide's: the guide's prices a target's whole track, and a pace made
                 # over that is slower than the fighter goes. By what the known routes' legs say, else its speed.
                 self.met_pace = self.intercept.calibrate(self.timed) or speed
@@ -1097,6 +1141,10 @@ class Beam:
         by_guide = wait + distance / self.pace[aim]
         return by_guide, wait + self.trail(end, aim) if aim in self.ways else by_guide
 
+    def clock(self, state):
+        """The intercept of what the state holds: by its throws, or with nothing in hand by those it has to come by."""
+        return self.clocks.get(state.get('hand', 0), self.intercept) if state.get('hand') else self.intercept
+
     def met(self, aim, end):
         """The ticks from `end` until it can first break `aim` where it will be (--intercept), held to no less
         than the climbing guide's way to anywhere on its track: the intercept knows the target's time and
@@ -1104,9 +1152,10 @@ class Beam:
         if self.intercept is None or not self.intercept.covers(aim, end['tick']):
             return None
         (x, y), (vx, vy) = end['position'], end['velocity']
-        met = self.intercept.ticks(aim, x + AHEAD * vx, y + AHEAD * vy, end['tick'], self.met_pace)
+        clock = self.clock(end)
+        met = clock.ticks(aim, x + AHEAD * vx, y + AHEAD * vy, end['tick'], self.met_pace)
         if met is None:
-            met = self.intercept.ticks(aim, x, y, end['tick'], self.met_pace)
+            met = clock.ticks(aim, x, y, end['tick'], self.met_pace)
         if met is None:
             return None
         return max(met, self.toward(aim, end) / max(self.pace[aim], self.met_pace))
@@ -1123,9 +1172,10 @@ class Beam:
         if self.intercept is None or not self.intercept.covers(aim, end['tick']) or not self.intercept.covers(other, end['tick']):
             return None
         (x, y), (vx, vy) = end['position'], end['velocity']
-        both = self.intercept.joint(aim, other, x + AHEAD * vx, y + AHEAD * vy, end['tick'], self.met_pace)
+        clock = self.clock(end)
+        both = clock.joint(aim, other, x + AHEAD * vx, y + AHEAD * vy, end['tick'], self.met_pace)
         if both is None:
-            both = self.intercept.joint(aim, other, x, y, end['tick'], self.met_pace)
+            both = clock.joint(aim, other, x, y, end['tick'], self.met_pace)
         if both is None:
             return None
         return max(both, max(self.toward(aim, end) / max(self.pace[aim], self.met_pace),
@@ -1582,7 +1632,7 @@ class Beam:
                 held = pad % self.plain // count
                 stall = node.stall + 1 if cell == before else 0
                 roll = self.rolled(node.state, state, pad // self.plain) if self.site is not None else 0
-                fine = cell_key(*cell, held, stall, self.vocabulary.rank(key, pad % self.plain), roll=roll)
+                fine = cell_key(*cell, held, stall, self.vocabulary.rank(key, pad % self.plain), roll=roll, grip=grip(state))
                 if fine not in self.seen and ~fine not in self.seen:
                     lodge(fresh, fine, (node, pad, state, held, stall))
         return fresh, done
@@ -1715,7 +1765,7 @@ class Beam:
             drawn = state['steer_drawn'] + 1
             outcome = asked or (drawn if drawn <= state['steer_options'] else self.site.options + 1)
             roll = (roll * 31 + outcome) % 0x7FFFFFFF
-        elif not (state['flying'] or not free(state) or self.site.lasts == 'held' and state['own_items']):
+        elif not (state['flying'] or not free(state) or self.site.lasts == 'held' and state.get('hand')):
             roll = 0
         state['roll'] = roll
         return roll
@@ -1954,12 +2004,12 @@ class Beam:
         x, y = state['position']
         for slot, tick in found.items():
             # (A target that moves is shot at in a phase of its cycle, and is a survey's to place.)
-            if tick >= state['tick'] and slot not in self.phases:
+            if tick >= state['tick'] and slot not in self.phases and slot not in self.sought:
                 key = (round(x / SHOT) * SHOT, round(y / SHOT) * SHOT, slot)
                 self.shots[key] = min(tick - state['tick'], self.shots.get(key, tick - state['tick']))
         # And which of them it broke together: each target's places are kept apart, and two targets that
         # break from one place are not thereby one press's (a jolt's and a Thunder's, from one floor).
-        together = frozenset(slot for slot, tick in found.items() if tick >= state['tick'] and slot not in self.phases)
+        together = frozenset(slot for slot, tick in found.items() if tick >= state['tick'] and slot not in self.phases and slot not in self.sought)
         if len(together) > 1:
             self.volleys.setdefault((round(x / SHOT) * SHOT, round(y / SHOT) * SHOT), set()).add(together)
 
@@ -2005,12 +2055,12 @@ class Beam:
                 which = (pad, 'promise', coming and not risen)
                 programs = self.followers.get(which)
                 if programs is None and self.aside is None:
-                    programs = [R.Program((R.Step(self.pads[pad], 1, 1), R.Step(self.pads[stick], PROMISE, PROMISE)), PROMISE + 1, False, True)
+                    programs = [R.Program((R.Step(self.pads[pad], 1, 1), R.Step(self.pads[stick], self.flight, self.flight)), self.flight + 1, False, True)
                                 for stick in self.sticks.values()]
                 elif programs is None:
                     aside, drifts = self.aside
-                    programs = [R.Program((R.Step(self.pads[pad], 1, 1), R.Step(self.pads[stick], drifts, drifts), R.Step(aside, PROMISE, PROMISE)),
-                                          drifts + PROMISE + 1, False, True)
+                    programs = [R.Program((R.Step(self.pads[pad], 1, 1), R.Step(self.pads[stick], drifts, drifts), R.Step(aside, self.flight, self.flight)),
+                                          drifts + self.flight + 1, False, True)
                                 for stick in (self.sticks.values() if which[2] else [0])]
                 self.followers[which] = programs
                 asked.setdefault(id(node), (node, [], []))
@@ -2021,10 +2071,10 @@ class Beam:
                     # What is on its way has its roll to come: asked with each outcome held for as well.
                     looks = self.followers.get((pad, 'promise', 'look'))
                     if looks is None:
-                        rest = [(R.Step(self.pads[self.plain * look], PROMISE, PROMISE),) if self.aside is None else
-                                (R.Step(self.pads[self.plain * look], self.aside[1], self.aside[1]), R.Step(self.aside[0], PROMISE, PROMISE))
+                        rest = [(R.Step(self.pads[self.plain * look], self.flight, self.flight),) if self.aside is None else
+                                (R.Step(self.pads[self.plain * look], self.aside[1], self.aside[1]), R.Step(self.aside[0], self.flight, self.flight))
                                 for look in self.site.ahead()]
-                        looks = [R.Program((R.Step(self.pads[pad], 1, 1), *steps), (self.aside[1] if self.aside else 0) + PROMISE + 1, False, True)
+                        looks = [R.Program((R.Step(self.pads[pad], 1, 1), *steps), (self.aside[1] if self.aside else 0) + self.flight + 1, False, True)
                                  for steps in rest]
                         self.followers[pad, 'promise', 'look'] = looks
                     asked[id(node)][1][-1] = (state, len(programs), len(looks) if ahead > 1 else -len(looks))
@@ -2432,7 +2482,7 @@ class Beam:
                     if state is None:
                         # The next state of a rider: no cell of the search's, so its own is marked seen.
                         state = snapshot.state
-                        self.seen.add(cell_key(*physical(state), 0, 0, 0))
+                        self.seen.add(cell_key(*physical(state), 0, 0, 0, grip=grip(state)))
                         rail, tick, _ = rides
                         # It rides for as long as it has broken what the route had by then. Asked to go on
                         # standing just as the route did, a rider a third of a unit off was let go within
@@ -2668,6 +2718,9 @@ class Beam:
                           file=sys.stderr, flush=True)
                 if os.environ.get('BTT_TRACE_PLACES'):
                     self.placed(fresh, set(chosen), start + depth)
+                if self.arena is not None and tidy.room() < args.room:
+                    # (Pages held only to be used again are room to give, and are given before any state is.)
+                    self.arena.trim()
                 if tidy.room() < args.room:
                     # A host out of memory ends every search on it. Half of each group in merit's order is a
                     # narrower search for as long as it lasts, and is said in the log.
@@ -2924,7 +2977,7 @@ def main(argv=None):
                 require(args.from_tick <= len(pads), '--from-tick is past the end of the route')
         if args.tables is not None:
             G.keep(args.tables)
-        vocabulary, learned = Vocabulary(len(BUTTONS) * len(STICKS), args.seed), None
+        vocabulary, learned = Vocabulary(pads_of(origin), args.seed), None
         if args.vocabulary is not None and args.vocabulary.exists():
             vocabulary.load(args.vocabulary)
             learned = hashlib.sha256(args.vocabulary.read_bytes()).hexdigest()

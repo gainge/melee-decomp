@@ -408,6 +408,11 @@ native patches and the inputs that ask for each outcome come from it.
 | Mr. Game & Watch | Chef, 3 to 5 | C-stick X *k*: the *k*-th arc not among the last two thrown |
 | Peach | pull, 3 items | control stick X to the right of neutral: Bob-omb to 0.3, Mr. Saturn to 0.4, Beam Sword beyond |
 
+**Peach's thrown items survive landing.** The game destroys a thrown item as it first lands one
+time in four. A steered Peach origin carries a second code that makes the draw and passes over
+that outcome, so a route holds without the code from any seed whose draws there come out
+otherwise. The fourth throw of one item still ends it, which is no roll.
+
 **The draw is still made.** A code hooks the instruction after the draw's call and
 replaces the result, so every later draw is the one it would have been.
 

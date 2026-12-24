@@ -24,21 +24,22 @@ MARK = struct.Struct('<II')
 STOPS = ('complete', 'terminal', 'budget', 'timeout')
 MESSAGE = 24 << 20                 # route_arena.c reads messages up to 32 MiB
 PROGRAMS = 8192                    # programs kept packed at most
+RETAIN = 4096                      # free slots left holding their pages at most (Arena.release)
 GUIDE, FLOOR = 2, 32               # a batch: what is left / (GUIDE x workers), at least the whole / (FLOOR x workers)
 KEYS = ('tick', 'terminal', 'outcome', 'remaining_targets', 'broken_targets', 'break_order', 'match_frames',
         'timer_seconds', 'timer_subframes', 'stock', 'rng_seed', 'motion_id', 'anim_frame', 'allow_interrupt',
         'ground_or_air', 'facing', 'jumps_used', 'percent', 'jumpsquat', 'on_platform', 'input_disabled', 'wall',
-        'wall_jumps_used', 'can_wall_jump', 'items', 'own_items', 'flying', *R.STEER_KEYS)
+        'wall_jumps_used', 'can_wall_jump', 'items', 'own_items', 'flying', *R.STEER_KEYS, *R.HAND_KEYS)
 
 
 def state_of(fields):
     """The route server's state dict of one unpacked record (as route.decode_state)."""
-    state = dict(zip(KEYS, fields[1:32]))
+    state = dict(zip(KEYS, fields[1:1 + len(KEYS)]))
     state['route_server'] = 'state'
     state['terminal'] = bool(state['terminal'])
     state['break_order'] = format(state['break_order'], 'x')
-    state['position'], state['velocity'] = [fields[32], fields[33]], [fields[34], fields[35]]
-    state['hash'] = format(fields[36], '016x')
+    x, y, vx, vy, word = fields[1 + len(KEYS):]
+    state['position'], state['velocity'], state['hash'] = [x, y], [vx, vy], format(word, '016x')
     return state
 
 
@@ -67,14 +68,14 @@ class Arena:
 
     def __init__(self, session, workers=None, slots=4096, slot_pages=1024, base_pages=1 << 15):
         self.session, self.origin = session, session.origin
-        R.require(session.steering, 'this build predates steered RNG and its state record: rebuild it (gate.py)')
+        R.require(session.record, 'this build predates the state record: rebuild it (gate.py)')
         workers = workers or os.cpu_count()
         head = self.head = -(-(8 + 4 * slot_pages) // PAGE) * PAGE
         self.slot_bytes, self.slots_at = head + slot_pages * PAGE, (1 + base_pages) * PAGE
         self._memory = os.memfd_create('btt-arena')
         os.ftruncate(self._memory, self.slots_at + slots * self.slot_bytes)
         self._map = mmap.mmap(self._memory, self.slots_at + slots * self.slot_bytes)
-        self._free = list(range(slots - 1, -1, -1))
+        self._free, self._held = list(range(slots - 1, -1, -1)), 0     # the last `_held` of them hold pages
         self._programs = {}     # {id: (a program, its bytes in a request)}
         pairs = [socket.socketpair() for _ in range(workers)]
         self._sockets = [ours for ours, _ in pairs]
@@ -119,12 +120,31 @@ class Arena:
         return data
 
     def release(self, slot):
-        # The image's pages back to the system: a slot kept for reuse holds what it last held. Only the
-        # pages it holds (its head says how many): the call's cost is in the range it is given.
+        # A freed slot keeps its pages, and the slot freed last is the next one used: a search keeps some two
+        # thousand states a tick and lets as many go, and pages given back are allocated and cleared again,
+        # some five hundred a state, under one lock of the kernel's. Past RETAIN free slots, the one freed
+        # longest ago gives its pages back.
+        self._free.append(slot)
+        self._held += 1
+        if self._held > RETAIN:
+            self._drop(self._free[-self._held])
+            self._held -= 1
+
+    def trim(self):
+        """Every free slot's pages back to the system: what they hold is no use to a host short of memory."""
+        for slot in self._free[len(self._free) - self._held:]:
+            self._drop(slot)
+        self._held = 0
+
+    def _take(self):
+        self._held = max(0, self._held - 1)
+        return self._free.pop()
+
+    def _drop(self, slot):
+        # Only the pages it holds (its head says how many): the call's cost is in the range it is given.
         at = self.slots_at + slot * self.slot_bytes
         held = self.head + struct.unpack_from('<I', self._map, at)[0] * PAGE
         self._map.madvise(mmap.MADV_REMOVE, at, min(self.slot_bytes, -(-held // PAGE) * PAGE))
-        self._free.append(slot)
 
     def _request(self, op, slot, items):
         """One request's bytes and, per item, the slot it keeps into (or None)."""
@@ -147,7 +167,7 @@ class Arena:
                 continue
             if op == b'K':
                 R.require(self._free, 'the route arena has no free slot')
-                kept.append(self._free.pop())
+                kept.append(self._take())
                 payload += struct.pack('<I', kept[-1])
             payload += struct.pack('<I', len(item)) + rows(item)
         return payload, kept
@@ -166,7 +186,7 @@ class Arena:
                 at += 8 * marks
             elif op == b'K':
                 if state is None:
-                    self._free.append(kept[index])
+                    self.release(kept[index])
                     out.append((fields[0], None))
                 else:
                     out.append((fields[0], Park(self, kept[index], state)))

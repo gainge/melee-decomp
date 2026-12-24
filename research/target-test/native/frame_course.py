@@ -526,6 +526,19 @@ class Course:
                     other.setdefault(key, {})[origin] = surveyed[key][origin]
             tidy.publish(path, pickle.dumps(other))
 
+    def throws(self):
+        """How the fighter comes by the items it can throw, and where each throw of one breaks each target from
+        (throw_survey.py), into every copy of the vocabulary, once. Nothing for a fighter that comes by none."""
+        first, origin = self.vocabularies[0], self.state['origin']
+        if first.exists() and origin in (pickle.loads(first.read_bytes()).get('throws') or {}):
+            return
+        self.run('throw_survey.py', [*self.shared, '--vocabulary', first, '--arena', self.args.arena], self.out / 'throws.log').wait()
+        surveyed = pickle.loads(first.read_bytes())
+        for path in self.vocabularies[1:]:
+            other = pickle.loads(path.read_bytes()) if path.exists() else {}
+            other.setdefault('throws', {})[origin] = surveyed['throws'][origin]
+            tidy.publish(path, pickle.dumps(other))
+
     def strikes(self):
         """Where each of the fighter's attacks breaks each target that stands still, and where it leaves the
         fighter (strike_survey.py), into every copy of the vocabulary, once. Without them a target under a
@@ -571,6 +584,8 @@ class Course:
             self.cycles()
         if args.shots:
             self.shots()
+        if args.throws:
+            self.throws()
         if args.strikes or args.outcomes:
             self.strikes()
         if args.launch_survey:
@@ -1114,6 +1129,8 @@ def argument_parser():
     parser.add_argument('--phased', action='store_true', help='as frame_orders --phased, for every round')
     parser.add_argument('--launch-survey', action='store_true', help='survey where the course throws the fighter first (launch_survey.py)')
     parser.add_argument('--launch-ticks', default='130,250,370', help='as launch_survey --ticks')
+    parser.add_argument('--throws', action='store_true',
+                        help='survey first how the fighter comes by items and what each throw of one breaks (throw_survey.py), for a fighter that does: Peach')
     parser.add_argument('--shots', action=argparse.BooleanOptionalAction, default=True,
                         help="survey the fighter's projectiles first (shot_survey.py), where the vocabulary has no record of "
                              "what firing costs: seconds for a fighter with none")

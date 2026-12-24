@@ -314,6 +314,8 @@ class RouteSession:
         # Whether the build steers RNG and reports it (STATE_RECORD), read as supports_fighter is.
         self.steering = b'"steer_draws":' in self._image
         require(not origin.rng_codes or self.steering, 'this build predates steered RNG: rebuild it (gate.py)')
+        # Whether its binary state is STATE_RECORD: the last field that joined it is in the build.
+        self.record = b'"taps":' in self._image
         build = json.loads((self.executable.parent / 'build-report.json').read_text())
         self.environment = os.environ.copy()
         if build['sanitized']:
@@ -968,17 +970,20 @@ class SnapshotPool:
 # the JSON state in its order, little-endian. Floats are the JSON values (the
 # server prints each with %.9g and reads it back), so a decoded record equals
 # the JSON state dict field for field.
-STATE_RECORD = struct.Struct('<BIBIiIQIIIiIidiidIddiiiIiIIIIIIIddddQ')
+STATE_RECORD = struct.Struct('<BIBIiIQIIIiIidiidIddiiiIiIIIIIIIIIddddQ')
 # Steered RNG (rng_steer.py): how many steerable draws the run has made, and of the last its site, how many outcomes
 # it has and the one the game rolled (from 0; `steer_options` or past it where none is what the game rolled).
 STEER_KEYS = ('steer_draws', 'steer_site', 'steer_options', 'steer_drawn')
+# The item in the fighter's hand (its kind from 1, or 0), and with one whether a throw would be strong for how lately
+# the stick came to its direction (bit 0 across, bit 1 up or down).
+HAND_KEYS = ('hand', 'taps')
 
 
 def decode_state(data):
     """(status, state dict) of one binary state reply."""
     (status, tick, terminal, outcome, remaining, broken, order, frames, seconds, subframes, stock, seed, motion,
      anim, allow, air, facing, jumps, percent, squat, platform, disabled, wall, wall_jumps, can_wall, items, own, flying,
-     *steered, x, y, vx, vy, h) = STATE_RECORD.unpack(data)
+     *rest, x, y, vx, vy, h) = STATE_RECORD.unpack(data)
     return status, {'route_server': 'state', 'tick': tick, 'terminal': bool(terminal), 'outcome': outcome,
                     'remaining_targets': remaining, 'broken_targets': broken, 'break_order': format(order, 'x'),
                     'match_frames': frames, 'timer_seconds': seconds, 'timer_subframes': subframes, 'stock': stock,
@@ -986,7 +991,7 @@ def decode_state(data):
                     'ground_or_air': air, 'facing': facing, 'jumps_used': jumps, 'percent': percent,
                     'jumpsquat': squat, 'on_platform': platform, 'input_disabled': disabled, 'wall': wall,
                     'wall_jumps_used': wall_jumps, 'can_wall_jump': can_wall, 'items': items, 'own_items': own, 'flying': flying,
-                    **dict(zip(STEER_KEYS, steered)),
+                    **dict(zip((*STEER_KEYS, *HAND_KEYS), rest)),
                     'position': [x, y], 'velocity': [vx, vy], 'hash': format(h, '016x')}
 
 
@@ -1028,7 +1033,7 @@ class Snapshot:
         self._lock.acquire()
         try:
             # An older build's binary record is another length; its JSON reads as ever.
-            self._binary = binary = binary and self.session.steering
+            self._binary = binary = binary and self.session.record
             self._send((b'T' if binary else b'S') + struct.pack('<I', len(pads)) + self.session.origin.rows(pads))
         except BaseException:
             self._lock.release()

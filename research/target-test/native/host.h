@@ -33,6 +33,7 @@ int native_steer_index(int site, int options, int drawn);
 float native_steer_flame(int angle, float drawn);
 float native_steer_angle(int site, float drawn);
 int native_steer_pull(int item, float stick, int drawn);
+int native_steer_landing(int drawn);
 /* The fighter's costume texture-animation count (ftData x8 x8), set by the
  * scene's fighter decoder; 0 outside the course scene. */
 extern unsigned native_fighter_texture_count;
@@ -56,6 +57,17 @@ extern bool native_validation_stream;
 void native_stream_begin(unsigned tick);
 void native_stream_end(unsigned tick, bool terminal, bool endpoint);
 void native_diagnostic_proc(HSD_GObj*, void*, bool);
+#ifndef NATIVE_DIAGNOSTIC_BOUND   /* (some units include this header twice) */
+#define NATIVE_DIAGNOSTIC_BOUND
+/* Whether a procedure is one with diagnostics (native_diagnostic_bind): few of a tick's are. */
+extern void* native_diagnostic_callbacks[5];
+static inline bool native_diagnostic_bound(const void* callback)
+{
+    for (unsigned i = 0; i < 5; ++i)
+        if (callback == native_diagnostic_callbacks[i]) return true;
+    return false;
+}
+#endif
 void native_diagnostic_rng(unsigned, unsigned, unsigned, void*);
 void native_diagnostic_context(const char*, bool);
 void native_diagnostic_bind_context(void*, void*);

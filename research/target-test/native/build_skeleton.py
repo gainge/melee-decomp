@@ -1641,7 +1641,7 @@ def main():
     gobj_source='src/sysdolphin/baselib/gobj.c'
     gobj_text=(ROOT/gobj_source).read_text()
     gobj_text=re.sub(r'#include "([^"]+)"',r'#include <sysdolphin/baselib/\1>',gobj_text)
-    gobj_text=gobj_text.replace('proc->on_invoke(proc->gobj);','HSD_GObj* diagnostic_object=proc->gobj;\n                void* diagnostic_function=(void*)proc->on_invoke;\n                native_proc_trace_before(proc->gobj, i);\n                native_diagnostic_proc(diagnostic_object,diagnostic_function,false);\n                proc->on_invoke(proc->gobj);\n                native_diagnostic_proc(diagnostic_object,diagnostic_function,true);\n                native_proc_trace_after();')
+    gobj_text=gobj_text.replace('proc->on_invoke(proc->gobj);','HSD_GObj* diagnostic_object=proc->gobj;\n                void* diagnostic_function=(void*)proc->on_invoke;\n                native_proc_trace_before(proc->gobj, i);\n                bool diagnostic_bound=native_diagnostic_bound(diagnostic_function);\n                if(diagnostic_bound)native_diagnostic_proc(diagnostic_object,diagnostic_function,false);\n                proc->on_invoke(proc->gobj);\n                if(diagnostic_bound)native_diagnostic_proc(diagnostic_object,diagnostic_function,true);\n                native_proc_trace_after();')
     gobj_host=out/'gobj.c'
     gobj_host.write_text(f'#line 1 "{gobj_source}"\n'+gobj_text)
     fighter_source='src/melee/ft/fighter.c'
