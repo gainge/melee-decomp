@@ -1880,3 +1880,36 @@ three steers found 302 where 1500 found 304. Width does not order results here. 
 so this says nothing about discovery. A control without ways (G&W 1500/1000/500, Popo 1500/500) is running
 (`width/run2.sh`, unit `btt-width2`), then a scheduling trace of the 301's arm, fixed shares against guided
 (shrinking) ones (`perf/sched.py`, unit `btt-sched`).
+
+**Width without ways (`width/run2.sh`, 19:14–20:13).** The same orders searched as a first search is, no ways:
+
+| | 1500 | 1000 | 500 |
+|---|---|---|---|
+| G&W, Ganondorf's | **351**, 695 s | 385, 618 s | 355, 282 s |
+| Popo, Luigi's, IBG | 350, 886 s | – | 370, 349 s |
+
+- **In discovery, width is not monotone and is not free.** On G&W, 500 came within 4 ticks of 1500 at 40% of
+  the time, while 1000 was 34 behind. On Popo, 500 was 20 behind. Single searches: the spread between settings
+  is as large as noise's spread between seeds.
+- **Ways roughly double a search's time:** G&W 1338 s with ways against 695 s without; Popo 1890 against 886.
+  They paid off on Popo (304 against 350). On G&W they cost both time and ticks: the no-ways search found
+  **351**, where the same order with ways re-found 369. This used E37's final tables. E37's round 1 searched
+  this order with ways and earlier tables, so the two differences are confounded.
+- **The 351** (226 frames, timer 3.77, TAS 3.72) breaks in the 352's order, 0,1,5,7,4,8,2+6,9,3: 0 at 88,
+  1 at 149, 5 at 153, 7 at 162, 4 at 213, 8 at 225, 2+6 at 308, 9 at 330, 3 at 350. Pared, captured as
+  `beam-game-and-watch-ganondorf-ibg-226-01`: **matched_terminal** (351 of 351). Registered. Lua
+  `local/lua-out/game-and-watch-ganondorf-ibg-3-77.lua`, outcome verified.
+
+**Scheduling (`perf/sched.py`, a traced copy of `Arena.run`, 20:13–20:17).** The 301's arm, twice each,
+alternating; same route all four times:
+
+| | wall | settle programs busy | after the last batch went out (N) | batches (N) |
+|---|---|---|---|---|
+| fixed shares (as committed) | 228.8, 228.5 s | 82% | 33 s | 14707 |
+| guided (a share of what is left / 2 workers, floor 1/32) | 223.1, 222.7 s | 90% | 11 s | 24992 |
+
+Expanding's calls (B) are 55% busy either way: their 5.4 M replies of 182 bytes (1 GB) are read and decoded by
+the director while workers wait for their next share. Keeping's calls (K) are 84%. Guided batches are
+committed (987e9fb3b); gate entries arena and frame_beam pass, and the committed code gives the same route
+in 223.2 s. **That is 2.7%**: within a call the workers were already mostly busy. Most of the idle capacity is
+the director's 72 s between calls, when no request is out.
