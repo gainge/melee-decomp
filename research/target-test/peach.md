@@ -1,0 +1,80 @@
+# Peach's techniques
+
+What Peach can do that a route search has to know about, how each is known, and whether a
+search can use it. It describes the game and the tools; nothing here is given to a search. A search
+is led only by what its surveys measure ([course loop](course-loop.md)).
+
+**How a thing is known:** *Dolphin* (a capture matched it), *native* (measured on the native engine, a
+prediction until captured), *code* (read in the original source), *player* (told by the user, not yet measured).
+
+## At a glance
+
+| Technique | Known | A search today |
+|---|---|---|
+| Pull a turnip or a chosen item | native | can; the Bob-omb is asked for wrongly from a full-down press (fix written) |
+| Strong and tilt throws of turnips, Bob-ombs, Mr. Saturn | native | can press them, is led to none |
+| Throw a Beam Sword | native | cannot: it takes Z |
+| Drop an item (Z alone, in the air) | native | cannot: it takes Z |
+| Boost throw | native | can, with items A throws; with the sword it takes Z |
+| Catch a thrown item | native, on the ground | can press it, is led to none |
+| Pick an item up off the floor | player | not measured |
+| Bomb-boost | native | can stumble on it; a survey follows stage 2 |
+
+## Items
+
+Peach pulls on the ground only, 29 ticks from the press to acting again. A pull is a turnip unless the
+RNG says otherwise. A steered origin chooses: Bob-omb, Mr. Saturn or Beam Sword
+([steered RNG](native-plan.md#steered-rng)). Each flies its own way:
+
+- **Turnip:** gone within about 150 ticks of every throw measured, none of which broke more than one target.
+- **Bob-omb:** its own arc, and an explosion that also hits Peach.
+- **Mr. Saturn:** bounces, and is often still on the course 700 ticks later.
+- **Beam Sword:** bounces off floors and off what it hits, so one throw can break several targets over a long flight.
+  One from a jump at the start of Luigi's course broke three in 91 ticks; another broke three over 214.
+
+**Landing.** The game destroys a thrown item as it first lands one time in four, and always on its fourth
+throw. A steered Peach origin takes the first of these out (written, not yet captured). The draw is still made, so
+a seed whose draws come out otherwise can take the code's place.
+
+## Throws
+
+Four directions, strong or tilt, on the ground or in the air, each with its own speed and angle. With a sword
+A swings, so every throw of one is Z.
+
+- **On the ground** the stick decides at once: sideways 24 to 62 of 80 is a tilt and 64 up is strong; up and
+  down, 24 to 52 and 54 up. A full stick held for some ticks is no longer strong (four sideways and
+  down, more upward).
+- **In the air** a fresh stick of 24 or more is strong however far it is pushed. A tilt needs the direction held
+  first (10 ticks was enough, 6 was not), except forward, which A gives with no direction.
+- **Z with no direction** in the air lets the item fall without a throw.
+
+Peach can act 23 ticks after a throw, long before most items have finished flying.
+
+## Boost throw
+
+An air dodge cut into a throw. The dodge moves Peach 2.8 units a tick, and a throw 1, 2 or 3 ticks after it
+ends the dodge. She keeps the ground covered, up to about 7.5 units, and gets back the velocity she had before the dodge
+instead of the dodge's helpless fall. On the fourth tick it is too late, and the dodge runs to its end.
+
+**The C-stick is not needed** (code, and native with the main stick). The original (`ftCo_80095328`) reads a C-stick flick and a button with the main
+stick in the same function and does the same with either. In RTA the C-stick spares the thumb a
+change of direction between two frames; an input table has no such trouble. What the C-stick alone cannot do is a tilt:
+it always throws strong.
+
+## Bomb-boost
+
+A Bob-omb thrown down from 4 to 16 units above a floor hits Peach after 11 to 13 ticks for 25% and
+lifts her 15 to 22 units above it, with no stick held. Walls and influence on the launch are not measured.
+
+## Catching and picking up
+
+A press of A takes a thrown turnip out of the air as it comes back within reach, seen on the ground. The
+engine does this by itself wherever a search presses A in reach, so throwing one item twice may come
+out of the search once it tells states apart by the item in hand. Whether it does is to be measured before
+anything is built for it.
+
+## Open
+
+- Every native measurement above, checked in Dolphin: an air tilt first, then a sword's bounces.
+- Do throw angles follow the stick within a direction?
+- Catching in the air; picking up off the floor; a bomb-boost off a wall.
