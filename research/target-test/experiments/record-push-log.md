@@ -1913,3 +1913,33 @@ the director while workers wait for their next share. Keeping's calls (K) are 84
 committed (987e9fb3b); gate entries arena and frame_beam pass, and the committed code gives the same route
 in 223.2 s. **That is 2.7%**: within a call the workers were already mostly busy. Most of the idle capacity is
 the director's 72 s between calls, when no request is out.
+
+**Mistake: the 2.2× bound above counted 32 hardware threads as 32 cores.** The host is a 16-core Ryzen 9 9950X3D
+with SMT, and a worker's CPU-seconds on a shared core do less work. **Concurrent searches
+(`perf/pair.sh`, 20:31–20:41):** two copies of the 301's arm at once, 15 workers each (as the loop's later rounds
+split the arena), took **311 s for both**, against 446 s one after the other: **1.43× throughput**, each search
+1.39× slower. With 30 workers each (60 on 32 threads), 313 s: oversubscribing gains nothing, and each search used
+3470 CPU-s against 2950 at 15 workers. The same route all four times; peak 16.8 G for the pair (an arm from a
+frontier; whole searches peak at 12–13 G each).
+
+### Speed item 3: director/worker overlap (design, for the user's decision)
+
+Within one search, a tick's work is a chain: expand (B), settle and promise (N), scores and cut, keep (K) and
+release. Each needs the whole of the one before. Expanding's children are lodged two to a cell across every
+parent, and only the survivors are settled. Settling every child as its reply arrives would mean
+speculation: rollouts for children lodging would drop. N is already 90% busy and the cores are shared, so
+speculation would slow it. The director's own 72 s (release 8, scores' pool 6.5, decoding B replies about 10,
+building and parsing requests about 15, cell keys and the rest) can be cut, not overlapped. The cuts in view:
+release folded into the workers' next request (about 3%) and slimmer B replies (part of 27 s at 55% busy).
+**About 10% on a lone search, at some cost in complexity.** The cores, not the director, are the ceiling for
+anything bigger.
+
+What moves throughput instead, ranked by measured size:
+1. **Narrower beams where a route is known** (refinement passes): 500 re-found both routes at a third of the
+   time (369 and 304; one search each). Needs a loop A/B before it is a default.
+2. **Two searches at once on half arenas** where the loop now runs one on the whole arena (round 1's picks,
+   `--noise` seeds, F2 arms): 1.43× throughput. Memory caps it: two whole searches peak at 24–26 G against the
+   26 G cap, so it needs a measured peak first.
+3. **Worker-side cost** (the native per-tick step, its state hash and undo): every search scales with it. It
+   has not been profiled since 11-28 (`profiling-without-perf`: the LD_PRELOAD sampler).
+Not proposed: oversubscribing (measured no gain) and speculative settling (adds work to busy cores).
