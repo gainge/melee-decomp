@@ -2044,3 +2044,21 @@ cannot train a build: undo takes back the counters with the rest of memory.
 5. *Following.* An item in flight is already credited with what it will break, several targets too; the 120-tick look-ahead
    grows to cover the sword.
 6. *Bomb-boost, after 1–5.* The launch survey (where a hit throws the fighter) run with a Bob-omb in hand.
+
+**Mistake: first searches were rebuilt with a trained, frozen vocabulary (stage 1 of the width A/B, found 23:50).** A loop's
+first-round searches start with no kinds learned and learn as they go. The rebuild forced `--frozen` and the loop's final
+vocabulary on every search. The first pair's wide run showed it: E35's first search of 8,0,9,1,7,3,5,6,2,4 came to **323**
+with 43.0 M expansions, and rebuilt so to **455** with 19.9 M. (The build differs too, host-23 against host-24.)
+- **Stage 1:** 7 of the 14 were affected, all round searches. Descents and refinement passes run frozen in the loop, and
+  Popo's and E36's pass still have the very vocabulary they ran with (E37's pass has the loop's final one). The queue was rewritten (`ab1/run2.sh`, `list2.txt`): first
+  searches begin from the surveys alone and learn, repeat searches go on from what the first at the same width learned, and the
+  moved-order search learns from the loop's final vocabulary. The first pair is kept as what a frozen vocabulary does.
+- **"Width without ways" above has the same fault.** Those searches (G&W 351, 385, 355; Popo 350, 370) also ran frozen on
+  final vocabularies. They compare widths under conditions no loop uses, and say nothing yet of discovery. The G&W 351 itself
+  stands: it is captured and matched.
+- **To follow up:** one search, but 132 ticks is a lot. A trained vocabulary halves a search's work and may be pruning
+  inputs it needs. Descents, passes and `--noise` all run frozen.
+
+**Peach, design steps 1 and 2 written (`research/peach-items`, d494dea16), not yet built.** Z joins the buttons of a fighter that
+comes by items (Peach alone so far). The state record gains the item in hand and whether a throw now would be strong; kinds,
+cells and niches tell states apart by them. With nothing in hand every one of those is what it was.
