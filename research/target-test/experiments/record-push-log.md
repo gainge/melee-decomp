@@ -2174,7 +2174,7 @@ past 605 on its ninth stage. (Shakedown: 426, 481, 509; on the two orders both r
   pull's own ticks as leeway against the stage after. The same search with a fifth (`one.sh hold20`).
 
 **`--hold` 0.2 (15:11): 429**, 4244 s, 13.0 G, and still no pull in the route. Kept, holders do not win by the merits there are.
-**Would a throw pay? Yes, a great deal (`peach/worth.py`).** On the 424 itself, from the ticks she stands able on a floor (12 of them past tick 130): pulling at 192 and throwing a
+**Would a throw pay? It breaks targets far sooner (`peach/worth.py`); that this pays was not shown, see 17:20.** On the 424 itself, from the ticks she stands able on a floor (12 of them past tick 130): pulling at 192 and throwing a
 sword back breaks 6 at **238**, where the route has it at 423; thrown up it breaks 0 at 249 (285) and 6 at 304. A Bob-omb, a Mr. Saturn or a turnip thrown back
 takes 6 within two ticks of that.
 - **Why no search sees it:** 6 is last in the order, and a target broken out of turn moves no stage and no merit a cut ranks by. What a thrower gains is at the end.
@@ -2187,3 +2187,23 @@ takes 6 within two ticks of that.
 - **Control running:** `--whole` 0.2 alone (`one.sh whole`), to tell which share did it.
 - `--whole` was tried for Popo on Luigi's course (experiment C) and gained nothing, but searches that read a loop's vocabulary then had its stale shot places (09:16). It is worth trying again on
   the fixed code.
+
+**Control (17:20): `--whole` 0.2 alone, 428** (2661 s, 9.7 G). One order, one start, one search each:
+
+| no throw survey | survey | survey, hold 0.2 | survey, whole 0.2 | survey, hold 0.1 and whole 0.2 |
+|---|---|---|---|---|
+| 450 | 424 | 429 | 428 | **375** |
+
+**Neither share gains alone, and the 375 holds no item, so the hold share cannot have done it directly.** Either the two together keep something each alone does not, or the 375 is one lucky
+draw: changing any share changes every cut after it, as ranking noise did on E37 (369 to 352–366). One search each cannot tell. The route stands; the credit given the whole share above does not.
+**The same doubt falls on other single comparisons here.** With stale shots dropped, G&W/Ganondorf's refinement pass kept 369 (1437 s), where with them it had found 353.
+
+**Mistake: "throws would pay a great deal" (15:15) was not shown.** `worth.py` compares when a throw breaks a target with when the route does. Target 6, taken at 238 for 423, falls in the route to the *same move* as 4, on
+its last tick. With 6 gone early 4 is still to be taken there, so the route is no shorter for it, and the pull and throw cost some fifty ticks. What a throw is worth is the ticks to the end of what is left after it.
+
+**Design, for the user's decision: throws tried on a found route.** The order model prices pairs of targets and cannot see a throw, and a cut sees it late. So let the engine say, as F2's lookahead did:
+1. *Where.* Along a route, from the ticks the fighter can act on a floor or come down to one in a few, each way to an item and each surveyed throw is run, as `worth.py` does (a minute or two).
+2. *Which.* Of those, a few that leave different sets of targets standing, by the model's ticks for the order of what is left, not by how soon each breaks.
+3. *What it is worth.* The rest searched from each, at a narrow beam and given up when it falls behind the route's own time to the end.
+4. *Kept* only if the whole is sooner. It is then a route like any other, refined and learned from.
+Nothing is chosen by hand, and nothing names an item. F2's record is the caution: one gain in eleven.
