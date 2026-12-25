@@ -2269,3 +2269,12 @@ more. The 401 holds a pull (below); the other five do not.
 while she takes 4 and 6 at the other end of the course (386). 9 falls at 400. `beam-peach-luigi-ibg-276-01`: **matched_terminal** (401 of 401), registered as that and not as a best.
 - **`--hold` counted her parasol.** It is an item in her hand (kind 103) all through her up special, so part of the share went to up specials, in every run with it above. It now counts only items the
   survey knows a way to. What the shares did in the seeds is so not known to be the items' doing, but for this one route.
+
+**The throw step, run (00:42–01:58): no gain, 0 of 12.** On the 424, six tries at beam 500 in 58 minutes; on the 375, six in 37. All were given up at the route's own ticks.
+- **Nearest:** a sword pulled at 198 of the 424 takes 0 and 6, and nine targets are down at **351**. The tenth is 8, the far one, and it is not reached by 424. (The 401 found since has the sword take 8.)
+- **Faults of the choosing:** four of the 12 were the same throw a tick or a step apart (two are allowed to a set of targets left, and these are what fill it). All were pulled between 188 and 208, the one
+  stretch of floor either route has that the pricing likes. One throw is tried at a time, and the order after it is the clock's guess.
+- **On the 375** each try was some 40 ticks behind by its next target and never made it up.
+- **Not joined to the loop.** The one item in a found route came from the beam's shares instead, unprompted. Next is those, with `--hold` corrected, over seeds; the step stays as a tool.
+
+**Stage 2 began at 01:58** with G&W on Ganondorf's, wide.
