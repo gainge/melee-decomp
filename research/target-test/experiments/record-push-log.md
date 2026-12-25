@@ -2284,7 +2284,8 @@ memory, peak 21.6 G. The pairing's best by one tick: `loop-game-and-watch-ganond
 `local/lua-out/game-and-watch-ganondorf-ibg-3-75.lua`, outcome verified. (The check took under a minute beside the narrow loop.) E37, before the shot fix, made 369 in six hours and no descent.
 **The narrow loop's mark:** 350 by 1.41 h, or anything sooner.
 
-**Stage 2, G&W/Ganondorf's, narrow (`course-69`, 05:47–09:45): 370.** 412 at 0.50 h, 372 at 0.53, 370 at 2.36 (a refinement pass), nothing after. **Wide 350, narrow 370: the rule asked 350 in half the time or
+**Stage 2, G&W/Ganondorf's, narrow (`course-69`, 05:47–10:05): 358.** 412 at 0.50 h, 372 at 0.53, 370 at 2.36 (a refinement pass), 367 and then **358** at 4.28 (its last pass and the trim after it).
+(*Corrected 11:45: first written, and told the user, as 370, read twenty minutes before the loop ended.*) **Wide 350, narrow 358: the rule asked 350 in half the time or
 better, on both pairings, so narrow does not become the default,** whatever Peach's loops say.
 
 | | wide | narrow |
@@ -2292,10 +2293,11 @@ better, on both pairings, so narrow does not become the default,** whatever Peac
 | first round (alike by design), three searches | 385, 412, 492 | 372, 412, 874 |
 | first round took | 1.32 h | 1.97 h |
 | cuts by memory in it, by search | 34 to 278 | 0 to 500 |
-| refinement of its best | 385 to 351 | 372 to 370 |
+| first refinement of its best | 385 to 351 | 372 to 370 |
+| last refinement | none sooner | 370 to 358 |
 | descent neighbours, finished | 11, 6 (350, 351, 351, 369, 370, 383) | 10, none |
 
 - **Memory, not width, set the loops apart first.** The two rounds were given the same settings and vocabulary, and differ by what memory cut and when. The narrow loop's third search was cut 500 times, came to 874,
   and its repeat held the round to 1.97 h: 39 minutes that the wide loop spent on its descent.
-- **After that the narrow parts did worse too:** a pass at 500 took 2 ticks where one at 1000 took 34, and no neighbour finished in the descent. From different routes, so neither is a measure of width alone.
+- **After that the narrow parts did worse too:** a pass at 500 took 2 ticks where one at 1000 took 34, and no neighbour finished in the descent; but its second pass, from the same 370 after the descent, took 12 with its trim. From different routes, so none is a measure of width alone.
 - **Three searches at 1500 do not fit in 26 G.** Each wants 9 to 14 G by itself; `--room 8` starts letting go of states at 18 G for all three. Every loop's first round here has run so.

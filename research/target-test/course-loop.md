@@ -114,7 +114,7 @@ and `--beside` and `--partial` on Yoshi's. They differ from the parser's default
 **Beam widths:** `--order-beam 1500`, with passes at the default 1000 and descents at `frame_beam`'s 1500. At 500 a
 search takes under half the time and memory. First searches lose by it on most pairings tried, passes mostly tie, and
 descents each way find neighbours the other misses. A loop with passes and descents at 500 (`--beam`,
-`--descend-beam`) came to 370 against 350 on Ganondorf's course.
+`--descend-beam`) came to 358 against 350 on Ganondorf's course, one loop each.
 
 **Time for descents:** a phase makes as many as there is time left for in `--hours`, and the loop says when there is
 time for none. They come after the first round and its passes, one and a half to two and a half hours in.
