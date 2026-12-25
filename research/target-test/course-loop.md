@@ -29,7 +29,7 @@ can also launch and follow a loop ([from the search dashboard](#from-the-search-
   sets the run's rules: an [IBG](#searching-with-ibg) loop starts from an IBG
   calibration instead.
 - **A build with the route arena:** any `gate.py` build on this host
-  (`build/host-24/native-gate` on this devbox). The arena needs Linux 6.7 or later.
+  (`build/host-25/native-gate` on this devbox). The arena needs Linux 6.7 or later.
 - **The fighter's vocabulary.** It is learned per fighter and shared between courses. A
   new fighter has none, and its first searches build it, which is most of their cost.
   Fighters' vocabularies are kept as `local/tour/<fighter>-vocabulary.pkl`. A loop
@@ -95,6 +95,7 @@ and `--beside` and `--partial` on Yoshi's. They differ from the parser's default
 | `--descend-ways 3` | A descent's searches go by the known routes' ways, as a pass's do. Without them its base is a first search by the guide alone: on Mewtwo's course Ganondorf's 538-tick order came to 688 that way and 538 with ways, and the guide-only descent took a neighbour at 679 that the other had rejected |
 | `--descend-turned 6` | A fourth queue, one ask in four: runs of three or more targets turned about, most climbing saved first (between the base route's break places). Ganondorf's 538 on Mewtwo's course went down first and climbed in its middle; this queue's first ask, the same targets up first and then down, came to 505 |
 | `--descend-jobs 3` | Neighbours searched at once. A search's director is serial, so more searches of fewer workers do more in all; three beam-1500 searches peaked near 20 G on Mewtwo's course, so four do not fit this host |
+| `--first-jobs 2` | A first round's three searches, two at a time. At `--order-beam 1500` each wants 9 to 14 GB, and three at once under a 26 GB ceiling had states let go by `--room` 34 to 500 times a search, on two loops with the same settings that so went different ways |
 | `--descend-again 2` | After the first phase of descents, another from the best order alone while the last made the best route sooner, skipping what earlier descents asked. A descent's refinement is a round, so such a run needs `--rounds` above three |
 | `--descend-stale 15` | A descent ends after this many answered asks with nothing sooner, so its route is refined and the next phase begins. Nine ended Pichu's descents too soon where asks take 15–50 minutes |
 | `--descend-near 0.06` | Once a descent in the phase has made the best route sooner, later bases more than this share behind the best are skipped this phase and kept for the escape |
@@ -104,9 +105,19 @@ and `--beside` and `--partial` on Yoshi's. They differ from the parser's default
 | `--after-descent 0` | No model rounds after the descents: straight to the deep passes |
 | `--shots` | On by default: the fighter's projectiles surveyed (`shot_survey.py`) into the loop's vocabularies before the first round, where they have no record of what firing costs. Every from-nothing Mario and Pichu run of the 2026-12 record push went without it (67 and 648 shot places, no commit, against 1,439 and 4,643 surveyed) |
 | `--cycles` | Moving targets surveyed by phase (`window_survey.py`) into the loop's vocabularies before the first round. Without it a search prices a moving target as if it stood at every place of its travel at once. On Mewtwo's course one first search came to 428 with it and 434 without (one sample) |
+| `--intercept` | Moving targets priced by where they will be. For a course most of whose targets move, with `--rank-width 3000` |
+| `--throws` | For a fighter that comes by items ([Peach](peach.md)): the ways to each item and every throw of it surveyed before the first round (`throw_survey.py`), a quarter of an hour on Luigi's course |
 | `--survey 2` | Each later search first measures up to two untaken pairs of targets on their own stretches, so an order built on them is priced by measurement rather than hope |
 | `--beside` | A round given to the best route's pass also searches orders on the other half of the arena |
 | `--partial` | A pass of a route begins a few breaks before where the pass that made it first changed it |
+
+**Beam widths:** `--order-beam 1500`, with passes at the default 1000 and descents at `frame_beam`'s 1500. At 500 a
+search takes under half the time and memory. First searches lose by it on most pairings tried, passes mostly tie, and
+descents each way find neighbours the other misses. A loop with passes and descents at 500 (`--beam`,
+`--descend-beam`) came to 370 against 350 on Ganondorf's course.
+
+**Time for descents:** a phase makes as many as there is time left for in `--hours`, and the loop says when there is
+time for none. They come after the first round and its passes, one and a half to two and a half hours in.
 
 Measured and left off: wider beams for the best route (`--wide-beam`: nothing in ninety
 minutes a pass on Zelda's course), a wide survey (`--survey 20`: two hours, and the
@@ -134,7 +145,7 @@ systemd-run --user --unit=btt-loop-NAME -p MemoryMax=27G -p MemorySwapMax=0 \
   .venv/bin/python -B research/target-test/native/frame_course.py \
   --case research/target-test/local/phase5/FIGHTER-on-COURSE-cal-01-case/case.json \
   --output research/target-test/local/tour/course-NN-FIGHTER-COURSE \
-  --build-dir build/host-24/native-gate \
+  --build-dir build/host-25/native-gate \
   --vocabulary research/target-test/local/tour/FIGHTER-vocabulary.pkl \
   SETTINGS
 ```
@@ -230,7 +241,9 @@ What a run leaves, and what keeps the host as it was found ([`tidy.py`](native/t
   a crash is (`route_arena.c`). `BTT_ARENA_OVERRUNS=FOLDER` keeps the inputs that led
   to it, for a capture: on Mewtwo's course it was the game's own hang.
 - **Low memory:** a search that finds under `--room` gigabytes free (3) keeps every
-  other state of each cut until there is room again, and logs `room` events.
+  other state of each cut until there is room again, and logs `room` events. The beam is
+  then not the one asked for, and what a search finds depends on what runs beside it:
+  count the events before comparing two loops, or a loop's search with its like run alone.
 - **Ending:** a search asked to end (`kill`, not `kill -9`) exits as on any exit,
   scratch folder, arena and native processes let go. A tool the loop started ends when
   the loop does.
@@ -324,9 +337,11 @@ system reports are the ones it found itself. After a fix of that kind, the pass 
 is the one that uses it everywhere. Other plateaus were real: the end of Donkey Kong's
 best order is bound by a moving target's cycle.
 
-Two more checks, from Zelda's course, where eighteen rounds stood at 720 ticks with the
+More checks, the last two from Zelda's course, where eighteen rounds stood at 720 ticks with the
 parts of a sooner route in different routes:
 
+- **Search again with ranking noise** (`--noise N`): a best route that a round could not better has its order searched from N
+  seeds with a share of the beam drawn at random. On one stalled loop six of six came sooner, on another none of three.
 - **Set the routes' break ticks side by side.** Where two routes have the same targets
   down, the same one last, and one is there much sooner, the other's way on is a join
   the order search makes itself (`--joins`); if it does not, see why (the two stood
@@ -426,13 +441,15 @@ fighter:
 - **The cell holds only the fighter's own state:** position, velocity, motion and frame,
   facing, jumps, ground or air, targets broken, interrupt and wall
   (`frame_beam.physical`). Two states that differ only in a projectile in flight, an
-  article, a held item or a charge are one cell, and the first is kept.
+  article or a charge are one cell, and the first is kept.
 - **Projectiles:** a state is credited for the targets its articles in flight will break
   (`--promise`, on by default), with the fighter set aside once the projectile is
   there. The shot survey places the fighter over the course's grid and presses the
   special, with every target standing, with each target alone and, for a target that
   moves, across its cycle. The guide prices the places as near their targets and the
   order model prices a pair by a shot. Placing is guidance and never evidence.
+- **Items:** a fighter that throws items has Z among its buttons (`frame_beam.THROWERS`, Peach alone so far), and its states
+  are told apart by the item in hand and whether a throw would be strong.
 - **Pads:** the search has no C-stick but for [steered RNG](#steered-rng) (A with a direction covers Ganondorf's attacks).
   That may not hold for every fighter.
 - **`trim.py --techniques`:** its list (hops, wavedashes, air dodges and wavelands, fast
