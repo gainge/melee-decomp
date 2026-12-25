@@ -2278,3 +2278,8 @@ while she takes 4 and 6 at the other end of the course (386). 9 falls at 400. `b
 - **Not joined to the loop.** The one item in a found route came from the beam's shares instead, unprompted. Next is those, with `--hold` corrected, over seeds; the step stays as a tool.
 
 **Stage 2 began at 01:58** with G&W on Ganondorf's, wide.
+
+**Stage 2, G&W/Ganondorf's, wide (`course-68`, 01:59 to about 05:45): 350.** 385 at 0.52 h, 360 at 1.62, 351 at 1.64 (both refinement passes), **350** at 2.82 from the descent, nothing after. 31 searches, 8 cut by
+memory, peak 21.6 G. The pairing's best by one tick: `loop-game-and-watch-ganondorf-ibg-225-01` (225 frames, timer 3.75, TAS 3.72), **matched_terminal** (350 of 350), registered. Lua
+`local/lua-out/game-and-watch-ganondorf-ibg-3-75.lua`, outcome verified. (The check took under a minute beside the narrow loop.) E37, before the shot fix, made 369 in six hours and no descent.
+**The narrow loop's mark:** 350 by 1.41 h, or anything sooner.
