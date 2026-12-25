@@ -2301,3 +2301,8 @@ better, on both pairings, so narrow does not become the default,** whatever Peac
   and its repeat held the round to 1.97 h: 39 minutes that the wide loop spent on its descent.
 - **After that the narrow parts did worse too:** a pass at 500 took 2 ticks where one at 1000 took 34, and no neighbour finished in the descent; but its second pass, from the same 370 after the descent, took 12 with its trim. From different routes, so none is a measure of width alone.
 - **Three searches at 1500 do not fit in 26 G.** Each wants 9 to 14 G by itself; `--room 8` starts letting go of states at 18 G for all three. Every loop's first round here has run so.
+
+**Stage 2, Peach on Luigi's, wide (`course-70`, 10:05–15:03, ended): 414.** 421 at 1.42 h, 415 at 4.67 and 414 at 4.95 (a refinement pass and its trim). One round and its passes took the whole time: **no descent**,
+and no item in the route. All seven searches were cut by memory (7 to 215 times), peak 25.5 G; one gave up, one came to 709. Her best stays 375, from a search alone on the host. The narrow loop was
+skipped (user), the rule being settled by G&W's. **Stage 2's verdict: the widths stay as they are.**
+- A search of hers costs most of an hour and a half here with two beside it, against 40 minutes alone (424). Items in flight are followed for 240 ticks and each item has a clock.
