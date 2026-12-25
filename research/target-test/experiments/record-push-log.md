@@ -2243,3 +2243,12 @@ every throw after it, prices what each leaves, and searches the rest from the so
 - **Descent neighbours:** each width finishes one the other gives up (302 and 303 from a 303 base). At 500 a search takes 2.2 to 2.4 times less time and about half the memory or less, so more of them fit in an hour.
 - **What the fix is worth:** a great deal on Popo's first search, one descent neighbour won, one pass 16 ticks worse, little otherwise. Right in principle, and not shown to be large beyond the first.
 - **For stage 2:** first and round searches at 1500 as now; descents and passes at 500.
+
+### Stage 2 of the width A/B (user's go-ahead, 2026-12-24; queued behind the seeds and the throw step, unit `btt-stage2`)
+
+Four loops from nothing, one after another, on code frozen at b00c97d9e (`perf/stage2`), build host-25: G&W on Ganondorf's (`course-68` wide, `course-69` narrow), then Peach on Luigi's
+(`course-70` wide, `course-71` narrow, both with `--throws`). Wide: order searches 1500, passes 1000, descents 1500. Narrow: 1500, 500, 500 (`--descend-beam`, new). `perf/st2/curve.py` gives each loop's
+best against its hours. **Rule, as fixed on 12-23:** narrow becomes the default only if it reaches the wide loop's best in half the time or less, or beats it, on both.
+- **Changed from the plan: 4 h a loop, not 3,** and one descent of 1.25 h. At 3 h no descent fits, and descents are most of what differs.
+- **Found on the way: E36 and E37 never made a descent.** They asked for three of 2.5 h at once and had 5.5 h, so the loop passed them over without a word.
+- One loop an arm. The wide arm may be cut by memory where the narrow is not, which is part of what is compared; `curve.py` counts the searches cut.
