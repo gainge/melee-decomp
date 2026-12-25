@@ -2263,4 +2263,9 @@ best against its hours. **Rule, as fixed on 12-23:** narrow becomes the default 
 | mean, time | 425, 2490 s | 400, 3930 s |
 
 With the shares two of three come well under anything without them, and one does not. They spread a search's results wider, downward so far, at 1.6 times the time. Suggestive on three seeds, and no
-more. No route of the six is known to hold a pull; the 375 and 424 do not.
+more. The 401 holds a pull (below); the other five do not.
+
+**The first item in a found route (01:15).** The 401 (seed 2, both shares) pulls a Beam Sword at 312, steered, and throws it up from a fall at 346. At 388 it breaks **8 from 137 units from Peach**, 11 from the sword,
+while she takes 4 and 6 at the other end of the course (386). 9 falls at 400. `beam-peach-luigi-ibg-276-01`: **matched_terminal** (401 of 401), registered as that and not as a best.
+- **`--hold` counted her parasol.** It is an item in her hand (kind 103) all through her up special, so part of the share went to up specials, in every run with it above. It now counts only items the
+  survey knows a way to. What the shares did in the seeds is so not known to be the items' doing, but for this one route.

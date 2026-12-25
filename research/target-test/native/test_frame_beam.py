@@ -383,12 +383,15 @@ def check_hold():
     fresh = {number: (None, 0, found, 0, 0) for number, found in states.items()}
     ends = {number: [found] for number, found in states.items()}
     beam = Cutting(0.0)
-    beam.args.hold = 0.2
+    beam.args.hold, beam.dear = 0.2, {13: 30}
     chosen, _ = beam.cut(dict(fresh), ends, 5)
     assert len(chosen) == 50 and {number for number in chosen if number >= 180} == set(range(180, 190)), 'ten of fifty hold an item'
     beam.args.hold = 0.0
     chosen, _ = beam.cut(dict(fresh), ends, 5)
     assert len(chosen) == 50 and max(chosen) < 180
+    beam.args.hold, beam.dear = 0.2, {7: 30}
+    chosen, _ = beam.cut(dict(fresh), ends, 5)
+    assert max(chosen) < 180, 'an item no way is known to is no item to hold: a parasol'
 
 
 def check_whole_share():

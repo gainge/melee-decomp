@@ -2290,8 +2290,9 @@ class Beam:
             taken += safe
             if getattr(self.args, 'hold', 0.0):
                 # And states with an item in hand (--hold): what it took to come by it is behind them and what it
-                # is good for is ahead, so every other merit has them late until the throw.
-                armed = sorted(member for member in picked if fresh[member[2]][2].get('hand'))[:int(beam * self.args.hold)]
+                # is good for is ahead, so every other merit has them late until the throw. (An item come by, and
+                # thrown: Peach's parasol is in her hand all through her up special.)
+                armed = sorted(member for member in picked if fresh[member[2]][2].get('hand') in self.dear)[:int(beam * self.args.hold)]
                 picked.difference_update(armed)
                 taken += armed
             for by, share in shares:

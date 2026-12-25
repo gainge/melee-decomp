@@ -13,7 +13,7 @@ prediction until captured), *code* (read in the original source), *player* (told
 |---|---|---|
 | Pull a turnip or a chosen item | Dolphin | can, and is led to one where a throw is worth it |
 | Strong and tilt throws of turnips, Bob-ombs, Mr. Saturn | native; an air tilt in Dolphin | can, by the throw survey |
-| Throw a Beam Sword | Dolphin | can, by the throw survey |
+| Throw a Beam Sword | Dolphin | can, by the throw survey; the first route with one is the 401 on Luigi's course |
 | Drop an item (Z alone, in the air) | native | can, by the throw survey |
 | Boost throw | Dolphin | can; no survey looks for it |
 | Catch a thrown item | native, on the ground | can press it, is led to none |
