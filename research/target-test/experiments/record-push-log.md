@@ -2207,3 +2207,8 @@ its last tick. With 6 gone early 4 is still to be taken there, so the route is n
 3. *What it is worth.* The rest searched from each, at a narrow beam and given up when it falls behind the route's own time to the end.
 4. *Kept* only if the whole is sooner. It is then a route like any other, refined and learned from.
 Nothing is chosen by hand, and nothing names an item. F2's record is the caution: one gain in eleven.
+
+**Refinement passes that gained in their loops, stale shots dropped (19:19):** E35's 323 comes to **309** at 1000 (1689 s, 15.4 G) and at 500 (950 s, 9.2 G); E34's 365 to **345** at both
+(1714 s, 14.1 G; 873 s, 7.2 G). In the loops, with stale shots and half the arena, 304 and 348. G&W/Ganondorf's pass stays 369 at both. So far, on the fixed code, a pass at 500 has
+found what 1000 has, three of three, in a little over half the time.
+**Queued behind these (`peach/seeds.sh`):** the 426's order with the survey alone and with both shares, seeds 1 and 2 each, to tell the 375 from luck.
