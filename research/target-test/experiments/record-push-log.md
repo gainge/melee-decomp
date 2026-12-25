@@ -2212,3 +2212,14 @@ Nothing is chosen by hand, and nothing names an item. F2's record is the caution
 (1714 s, 14.1 G; 873 s, 7.2 G). In the loops, with stale shots and half the arena, 304 and 348. G&W/Ganondorf's pass stays 369 at both. So far, on the fixed code, a pass at 500 has
 found what 1000 has, three of three, in a little over half the time.
 **Queued behind these (`peach/seeds.sh`):** the 426's order with the survey alone and with both shares, seeds 1 and 2 each, to tell the 375 from luck.
+
+### The throw step (user's go-ahead, 2026-12-24 evening)
+
+`native/throw_step.py` (`research/throw-step`), as in the design above. Along a route it lets the fighter come down to a floor (four ways, up to 48 ticks), makes each surveyed way to an item there and
+every throw after it, prices what each leaves, and searches the rest from the soonest six at beam 500, given up at the route's own ticks.
+- **Dry run on the 375 (80 s, 8 workers):** 33 places, 2011 throws that break something.
+- **Its first pricing was useless:** by the search's own clock (`Beam.onto`) six targets were 13 ticks away. Two targets near each other are taken there for one move, and the best of every order strings such
+  hopes together. Priced leg by leg from where each target will be, the clock says of the route itself within 8% of what it took, from every tick asked.
+- **Its best guess on the 375 is 387,** a sword at 189 that takes 5 and 6. No gain is expected there. The 424 has more room. Both are queued behind the seeds (`peach/steps.sh`).
+
+**More on the fixed code:** G&W/Luigi's first search 343 at 1500 (1100 s) and 438 at 500 (570 s): narrow loses again on a first search.
