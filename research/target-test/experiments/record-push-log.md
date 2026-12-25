@@ -2223,3 +2223,23 @@ every throw after it, prices what each leaves, and searches the rest from the so
 - **Its best guess on the 375 is 387,** a sword at 189 that takes 5 and 6. No gain is expected there. The 424 has more room. Both are queued behind the seeds (`peach/steps.sh`).
 
 **More on the fixed code:** G&W/Luigi's first search 343 at 1500 (1100 s) and 438 at 500 (570 s): narrow loses again on a first search.
+
+**Stage 1 on the fixed code, complete (21:09).** Stale shots dropped, host-25, one search each, no memory cuts; "–" is given up at its deadline. With the stale shots in brackets:
+
+| | wide | 500 |
+|---|---|---|
+| first search, Popo/Luigi's | **325** (451) | 498 (453) |
+| first search, G&W/Luigi's | **343** (347) | 438 (409) |
+| descent neighbour 01/002 | – (–) | – (–) |
+| descent neighbour 01/003 | **302** (–) | – (–) |
+| descent neighbour 01/015 | – (–) | **303** (303) |
+| descent neighbour 04/020 | – (–) | – (–) |
+| pass, E35's 323 | 309 | 309 |
+| pass, E34's 365 | 345 | 345 |
+| pass, G&W/Ganondorf's 369 | 369 (353) | 369 (369) |
+
+- **First searches need the width.** On both codes together 500 is far behind on four of six (by 62, 95, 173 and 568 ticks) and within 5 on two.
+- **Refinement passes do not,** three of three level, in a little over half the time.
+- **Descent neighbours:** each width finishes one the other gives up (302 and 303 from a 303 base). At 500 a search takes 2.2 to 2.4 times less time and about half the memory or less, so more of them fit in an hour.
+- **What the fix is worth:** a great deal on Popo's first search, one descent neighbour won, one pass 16 ticks worse, little otherwise. Right in principle, and not shown to be large beyond the first.
+- **For stage 2:** first and round searches at 1500 as now; descents and passes at 500.
