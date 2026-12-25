@@ -173,9 +173,12 @@ class Course:
             return [*(['--resume', *self.reports()] if self.reports() else []), *(['--known', *known] if known else [])]
 
         arena = args.arena if arena is None else arena
-        share = arena // len(kinds)
+        # (A first round's searches have no best to be given up against and hold the most states of any: --first-jobs of
+        # them at once, the rest as those end, where the host has not the memory for all.)
+        jobs = min(args.first_jobs or len(kinds), len(kinds)) if self.state['best'] is None else len(kinds)
+        share = arena // jobs
         shares = {kind: share for kind in kinds}
-        shares[kinds[0]] = arena - share * (len(kinds) - 1)
+        shares[kinds[0]] = arena - share * (jobs - 1)
 
         def stream(kind):
             """A later round's search on one share: the best move no other has claimed while any is hoped
@@ -206,13 +209,21 @@ class Course:
             asked = {kind: stream(kind) + (['--ask', ','.join(map(str, kept[index]))] if index < len(kept) else [])
                      for index, kind in enumerate(kinds)}
         vocabulary = {kind: self.vocabularies['abc'.index(kind[0])] for kind in asked}
-        running = {name: self.run('frame_orders.py', [*common, *arguments, '--output', folder / name, '--vocabulary', vocabulary[name]],
-                                  folder / f'{name}.log') for name, arguments in asked.items()}
+        waiting, running = list(asked), {}
+
+        def start():
+            while waiting and sum(process.poll() is None for process in running.values()) < jobs:
+                name = waiting.pop(0)
+                running[name] = self.run('frame_orders.py', [*common, *asked[name], '--output', folder / name, '--vocabulary', vocabulary[name]],
+                                         folder / f'{name}.log')
+
+        start()
         ended, refills, began = set(), 0, time.time()
         # (The first round's orders far apart are each searched to their end, to be set against one another.)
         # Once one of them has kept a route sooner than the best, the others are told to make no further
         # order: what is worth an hour of all three is the round after, begun from that route refined.
-        while any(process.poll() is None for process in running.values()):
+        while any(process.poll() is None for process in running.values()) or waiting:
+            start()
             # And once the round has searched for --round-minutes: where every neighbouring order comes in
             # just behind the best, none is given up early and none ends the round. On Captain Falcon's
             # course nine did, eight of them whole and most of them twice, three and a half hours for
@@ -607,13 +618,20 @@ class Course:
                 self.state['noised'] = before
                 self.save()
                 continue
-            if args.descend and self.state['rounds'] and self.descent_due() and self.state['best'] is not None and \
-                    room(args.descend_hours * 3600 * (args.descend if not self.state.get('phases') else 1)):
+            due = args.descend and self.state['rounds'] and self.descent_due() and self.state['best'] is not None
+            # As many of a phase's descents as there is time for. (Held to time for all of them, two loops of 5.5 h that asked for
+            # three of 2.5 made none, and said nothing.)
+            fit = int((args.hours * 3600 - (time.time() - started)) // (args.descend_hours * 3600)) if due and args.descend_hours else args.descend
+            if due and fit < 1 and not self.state.get('undescended'):
+                self.state['undescended'] = True
+                self.save()
+                print(json.dumps({'descent': 'no time left for one', 'hours': args.hours, 'descend_hours': args.descend_hours}), flush=True)
+            if due and fit >= 1:
                 # Before any round of the model's neighbours: the soonest orders each bettered by the search
                 # itself (order_descent.py), and what comes of them refined as a round's routes are. (Asked
                 # before a round and not after one, so that a loop resumed after its first round descends
                 # next, as one run through would.)
-                if self.descend():
+                if self.descend(most=fit):
                     idle = 0
                 continue
             if args.descend and args.escape and self.state.get('phases') and not self.state.get('escaped') and self.state['best'] is not None \
@@ -772,7 +790,7 @@ class Course:
         ranked = sorted((-lead, order) for order, lead in leads.items() if lead > 0 and order not in bases)
         return [list(order) for _, order in ranked[:count]]
 
-    def descend(self, escapes=None):
+    def descend(self, escapes=None, most=None):
         """The soonest few orders there are, each bettered a move at a time by order_descent.py for
         --descend-hours, and the routes that come of it refined. True if the best route is then one of them.
 
@@ -803,7 +821,7 @@ class Course:
                 if '"event": "end"' in line:
                     ended[tuple(json.loads(line)['order'])] = row['folder']
         # (A later phase goes on from the best order alone: the others' floors were met in the first.)
-        bases = args.descend if self.state['phases'] == 1 else 1
+        bases = min(args.descend, most or args.descend) if self.state['phases'] == 1 else 1
         chosen = sorted((ticks, list(order)) for order, ticks in held.items())[:bases]
         if escapes is not None:
             # (Held to the best route: what one comes to is kept only if it is sooner than that.)
@@ -1037,6 +1055,8 @@ def argument_parser():
                         help="a round's searches begin no further order after this long (the first round's, from the seed, are not held to it)")
     parser.add_argument('--descend', type=int, default=0,
                         help='after the first round, the soonest this many orders are each bettered by order_descent.py and the routes refined')
+    parser.add_argument('--first-jobs', type=int, default=0,
+                        help="a first round's searches run at once (0: all three). Three at a beam of 1500 want 9 to 14 GB each: on 26 they lost states to --room hundreds of times")
     parser.add_argument('--descend-beam', type=int, default=0,
                         help="the beam of a descent's searches (0: frame_beam's own). Half the time and memory a search at 500 against 1500, and more neighbours asked for it")
     parser.add_argument('--descend-hours', type=float, default=3.0, help='the hours of each')

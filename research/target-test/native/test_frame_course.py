@@ -399,6 +399,84 @@ def check_descend_beam(folder):
     return len(asked)
 
 
+def check_first_jobs(folder):
+    """A first round's three searches are all made, --first-jobs of them at once on a like share of the arena each."""
+    out = {}
+    for name, extra in (('two', ['--first-jobs', '2']), ('all', [])):
+        live, most, shares = [], [0], {}
+
+        class Search:
+            """A process that ends at the fourth look at it."""
+            def __init__(self):
+                self.looks = 0
+                live.append(self)
+
+            def poll(self):
+                self.looks += 1
+                if self.looks < 4:
+                    return None
+                if self in live:
+                    live.remove(self)
+                return 0
+
+            def wait(self):
+                return 0
+
+        def stand_in(tool, arguments, log):
+            arguments = list(map(str, arguments))
+            if tool != 'frame_orders.py':
+                return Done()
+            output = Path(arguments[arguments.index('--output') + 1])
+            output.mkdir(parents=True, exist_ok=True)
+            (output / 'report.json').write_text(json.dumps({'searched': []}))
+            shares[output.name] = arguments[arguments.index('--arena') + 1]
+            process = Search()
+            most[0] = max(most[0], len(live))
+            return process
+
+        course = C.Course(C.parse(['--case', str(folder / 'case.json'), '--output', str(folder / name), '--build-dir', str(folder), '--poll', '0', '--no-shots',
+                                   '--apart', '0.33', '--arena', '30', *extra]), stand_in)
+        course.orders(1)
+        out[name] = most[0], shares
+    assert out == {'two': (2, {'a': '15', 'b': '15', 'c': '15'}), 'all': (3, {'a': '10', 'b': '10', 'c': '10'})}, out
+    return out['two'][0]
+
+
+def check_descents_fit(folder):
+    """A phase makes as many of its descents as there is time for, and one with no time for any says so."""
+    asked = {}
+    for name, hours in (('some', '4'), ('none', '1')):
+        orders = [[1, 0], [0, 1], [2, 0]]
+        known = []
+        for index, order in enumerate(orders):
+            path = folder / f'{name}-{index}.json'
+            path.write_text(route(720 + index))
+            known.append({'route': str(path), 'order': order, 'ticks': 720 + index})
+        asked[name] = []
+
+        def stand_in(tool, arguments, log):
+            arguments = list(map(str, arguments))
+            if tool == 'order_descent.py':
+                asked[name].append(arguments[arguments.index('--order') + 1])
+            elif tool == 'frame_orders.py':
+                output = Path(arguments[arguments.index('--output') + 1])
+                output.mkdir(parents=True, exist_ok=True)
+                (output / 'report.json').write_text(json.dumps({'searched': []}))
+            elif tool in ('trim.py', 'pare.py'):
+                Path(arguments[arguments.index('--output') + 1]).write_text(route(C.ticks_of(arguments[arguments.index('--route') + 1])))
+            return Done()
+
+        course = C.Course(C.parse(['--case', str(folder / 'case.json'), '--output', str(folder / name), '--build-dir', str(folder), '--poll', '0', '--no-shots',
+                                   '--wide-beam', '0', '--stale', '0', '--rounds', '2', '--idle', '1', '--hours', hours, '--descend', '3', '--descend-hours', '1.5']), stand_in)
+        course.state.update(best=known[0]['route'], ticks=720, known=known, rounds=[
+            {'round': 1, 'refined': [{'order': [1, 0], 'steps': [720, 720, 720, 720], 'route': known[0]['route'], 'from': 'a.json'}]}])
+        (folder / name / 'round-01').mkdir(parents=True)
+        course.main()
+        assert bool(course.state.get('undescended')) == (name == 'none')
+    assert asked == {'some': ['1,0', '0,1'], 'none': []}, asked
+    return len(asked['some'])
+
+
 def check_noise(folder):
     """After a round that keeps nothing, the best route's order is searched again from --noise seeds with ranking noise,
     one after another on the whole arena; one sooner is refined and is the best, and is itself searched so after the next
@@ -471,6 +549,10 @@ def main():
         report['noise'] = check_noise(case(folder))
     with tempfile.TemporaryDirectory() as folder:
         report['descend_beam'] = check_descend_beam(case(folder))
+    with tempfile.TemporaryDirectory() as folder:
+        report['first_jobs'] = check_first_jobs(case(folder))
+    with tempfile.TemporaryDirectory() as folder:
+        report['descents_fit'] = check_descents_fit(case(folder))
     if args.report:
         args.report.write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report))
