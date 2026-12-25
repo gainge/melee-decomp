@@ -376,6 +376,29 @@ def check_due_round(folder):
     return [row['steps'] for row in two['refined']]
 
 
+def check_descend_beam(folder):
+    """A descent's searches are given --descend-beam after their own settings, and nothing without it."""
+    asked = []
+    for name, extra in (('narrow', ['--descend-beam', '500']), ('plain', [])):
+        best = folder / 'best.json'
+        best.write_text(route(720))
+
+        def stand_in(tool, arguments, log):
+            arguments = list(map(str, arguments))
+            if tool == 'order_descent.py':
+                asked.append((name, arguments[arguments.index('--') + 1:]))
+            elif tool in ('trim.py', 'pare.py'):
+                Path(arguments[arguments.index('--output') + 1]).write_text(route(C.ticks_of(arguments[arguments.index('--route') + 1])))
+            return Done()
+
+        course = C.Course(C.parse(['--case', str(folder / 'case.json'), '--output', str(folder / name), '--build-dir', str(folder), '--poll', '0', '--no-shots',
+                                   '--hours', '4', '--descend', '1', '--descend-hours', '1.25', '--lift', *extra]), stand_in)
+        course.state.update(best=str(best), ticks=720, known=[{'route': str(best), 'order': [1, 0], 'ticks': 720}])
+        course.descend()
+    assert asked == [('narrow', ['--lift', '--beam', '500']), ('plain', ['--lift'])], asked
+    return len(asked)
+
+
 def check_noise(folder):
     """After a round that keeps nothing, the best route's order is searched again from --noise seeds with ranking noise,
     one after another on the whole arena; one sooner is refined and is the best, and is itself searched so after the next
@@ -446,6 +469,8 @@ def main():
         report['stale'] = check_stale(case(folder))
     with tempfile.TemporaryDirectory() as folder:
         report['noise'] = check_noise(case(folder))
+    with tempfile.TemporaryDirectory() as folder:
+        report['descend_beam'] = check_descend_beam(case(folder))
     if args.report:
         args.report.write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report))

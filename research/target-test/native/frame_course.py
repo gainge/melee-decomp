@@ -826,7 +826,7 @@ class Course:
                                           *(['--ways', *self.own(order), *self.ways(order, args.descend_ways)] if args.descend_ways else []),
                                           *(['--tried', *map(str, [path for path in earlier if path.exists()])] if earlier else []),
                                           *(['--resume-base', ended[tuple(order)]] if tuple(order) in ended else []), '--',
-                                          *self.flags], self.out / f'{folder.name}.log').wait()
+                                          *self.flags, *(['--beam', args.descend_beam] if args.descend_beam else [])], self.out / f'{folder.name}.log').wait()
             best = folder / 'best.json'
             came = ticks_of(best) if best.exists() else None
             log = self.out / f'{folder.name}.log'
@@ -1037,6 +1037,8 @@ def argument_parser():
                         help="a round's searches begin no further order after this long (the first round's, from the seed, are not held to it)")
     parser.add_argument('--descend', type=int, default=0,
                         help='after the first round, the soonest this many orders are each bettered by order_descent.py and the routes refined')
+    parser.add_argument('--descend-beam', type=int, default=0,
+                        help="the beam of a descent's searches (0: frame_beam's own). Half the time and memory a search at 500 against 1500, and more neighbours asked for it")
     parser.add_argument('--descend-hours', type=float, default=3.0, help='the hours of each')
     parser.add_argument('--descend-ways', type=int, default=0,
                         help="a descent's searches go by the ways of the best route and this many other orders' best routes "
