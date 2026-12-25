@@ -2252,3 +2252,15 @@ best against its hours. **Rule, as fixed on 12-23:** narrow becomes the default 
 - **Changed from the plan: 4 h a loop, not 3,** and one descent of 1.25 h. At 3 h no descent fits, and descents are most of what differs.
 - **Found on the way: E36 and E37 never made a descent.** They asked for three of 2.5 h at once and had 5.5 h, so the loop passed them over without a word.
 - One loop an arm. The wide arm may be cut by memory where the narrow is not, which is part of what is compared; `curve.py` counts the searches cut.
+
+**Repeat seeds, Peach's 426 order (01:11, 12-25).** One start, beam 1500, alone:
+
+| seed | throw survey | with `--hold` 0.1 and `--whole` 0.2 |
+|---|---|---|
+| 0 | 424 | 375 |
+| 1 | 421 | 425 |
+| 2 | 429 | 401 |
+| mean, time | 425, 2490 s | 400, 3930 s |
+
+With the shares two of three come well under anything without them, and one does not. They spread a search's results wider, downward so far, at 1.6 times the time. Suggestive on three seeds, and no
+more. No route of the six is known to hold a pull; the 375 and 424 do not.
