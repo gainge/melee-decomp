@@ -2364,3 +2364,35 @@ search for Popo; Peach's states are the heaviest and what it is set by. Gate: al
 **Paused here (user, 2026-12-25).** Next is other pairings and frontier tests. Left open, in the order proposed: G&W on Luigi's from nothing (its 341 is from before the shot fix and without a descent); G&W on
 Ganondorf's again, two frames from the TAS; a full loop of Peach's with `--hold 0.1 --whole 0.2`; the shares on another fighter; bomb-boosts and catching.
 **Recommended for a new loop:** `--memory 25 --first-jobs 2 --intercept --cycles --rank-width 3000 --order-beam 1500`, descents that fit (`--descend 1 --descend-hours 1.25` in 4 h or more), `--noise 3`.
+
+## Bowser on Ice Climbers' course, from nothing (2026-12-26)
+
+The user's frontier test: a pairing no search had touched, with a long record (RTA 14.10, 971 ticks; no TAS listed), and a fighter with no vocabulary. Standard rules, steered flame, case
+`bowser-on-ice-climbers-rng-cal-01`, the recommended settings without `--intercept` (one target of ten moves), `course-73`.
+
+**The first search to complete came to 946 ticks: 821 frames, 13.68** (`beam-bowser-ice-climbers-821-01`, pared, `matched_terminal` over all 946, registered, Lua `local/lua-out/bowser-ice-climbers-13-68.lua` verified).
+Order 1 0 2 7 4 6 5 3 9 8, the loop's own second pick, up the course and ending at the top. It took 9,140 s at a beam of 1500 on 15 workers.
+The search beside it (0 2 7 6 9 8 3 5 4 1, the top before the way down) had seven targets at 746 when the loop was stopped, where the first had seven at 699.
+
+**What the pairing showed of the system:**
+- **The shot survey did not scale.** Fired from every open place, a tall course costs half a million placings for each target, phase and outcome: hours, and 17 GB. Now swept by blocks and whole only about what breaks:
+  the same places as the dense survey on Mario's (Yoshi's) and Pichu's (Samus's) cases, 2.1 to 2.6 times sooner, and 18 minutes here for a flame's outcomes.
+- **A tick here is dear for want of nothing.** A seventh of it kept the lists of islands that only CPU players and the hookshot read, and more looked articles up for the course's fifty items. Without them a tick
+  takes a fifth to a third less processor time, every state the same (`build/host-26`).
+- **A state of Bowser's is followed long.** His up special leaves him helpless, and on this course he seldom lands within the horizon of 90 ticks. A first search so takes two and a half hours, and a loop's whole first round would take some eight.
+
+**Refined once: 898 ticks, 773 frames, 12.88** (`beam-bowser-ice-climbers-773-01`, `matched_terminal`, Lua `bowser-ice-climbers-12-88.lua` verified), 1.22 s under the record.
+
+| Step | Ticks | Time |
+|---|---:|---:|
+| First search (beam 1500, 15 workers) | 946 | 2.5 h |
+| Trimmed | 942 | 10 min |
+| The loop's two passes side by side at 1000, stopped at tick 240 of 942 | none | 36 min, over 3 h to go |
+| One pass at 500 with the whole arena (`--band 2`) | 904 | 45 min |
+| Trimmed | 898 | 11 min |
+
+- The pass took target 5 before 4, out of its turn by the band, and so came to order 1 0 2 7 5 4 6 3 9 8: the first route's leg to 5 was its worst (152 ticks, 27 held).
+- Target 6 is broken by a breath of flame in both routes, its fourteen draws made with the steering code on. Whether a plain roll would do as well is not tried.
+- Stopped there: the goal was met, and no second order was refined, so 898 is one shape refined once and not a floor. On this course Ganondorf's first order went from 931 to 870 over several passes,
+  and the orders that came to lead were from later rounds.
+- `native/shot_survey.py`'s sweep, the build and the vocabulary (`local/tour/bowser-vocabulary.pkl`) are there for a full loop.
