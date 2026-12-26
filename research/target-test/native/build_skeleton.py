@@ -1545,10 +1545,21 @@ def main():
     island_text = (ROOT / island_source).read_text()
     if island_text.count('HSD_MemAlloc(0x2C)') != 3:
         raise ValueError('island segment allocation layout changed')
+    # The islands are kept to each moving joint for the CPU players and for the hookshot (itlinkhookshot.c). For a fighter
+    # with neither they are left as the course was loaded, and reading them stops the run: on Ice Climbers' course, of
+    # sixty-three joints, keeping them is a seventh of a tick.
+    for original, native in (
+            ('HSD_MemAlloc(0x2C)', 'HSD_MemAlloc(sizeof(mp_UnkStruct0))'),
+            ('mp_UnkStruct0* mpIsland_8005AB54(int surface_idx)\n{\n',
+             'mp_UnkStruct0* mpIsland_8005AB54(int surface_idx)\n{\n    if (!native_islands_kept()) native_fail("islands read for a fighter they are not kept for");\n'),
+            ('void mpIsland_8005B334(int arg0, int arg1, int arg2, bool arg3)\n{\n    mp_UnkStruct0* temp;\n',
+             'void mpIsland_8005B334(int arg0, int arg1, int arg2, bool arg3)\n{\n    mp_UnkStruct0* temp;\n    if (!native_islands_kept()) return;\n')):
+        if original not in island_text:
+            raise ValueError(f'island source changed: {original}')
+        island_text = island_text.replace(original, native)
     island_helper = out / 'stage_island.c'
-    island_helper.write_text(f'#line 1 "{island_source}"\n' +
-        island_text.replace('HSD_MemAlloc(0x2C)',
-                            'HSD_MemAlloc(sizeof(mp_UnkStruct0))'))
+    island_helper.write_text('#include <stdbool.h>\n__attribute__((weak)) bool native_islands_kept(void) { return true; }\nvoid native_fail(const char* message);\n'
+                             f'#line 1 "{island_source}"\n' + island_text)
     stage_source = 'src/melee/gr/stage.c'
     stage_text = (ROOT / stage_source).read_text()
     stage_helper = out / 'stage_bounds.c'

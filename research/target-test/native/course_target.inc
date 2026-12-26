@@ -238,14 +238,17 @@ static int live_item_serial(const void* pointer)
 static void emit_victims(const void* owner,const HitVictim* victims)
 {
     /* Item hitboxes also record the primary fighter (course items hit it). */
-    HSD_GObj* primary=Player_GetEntity(0);
     if(native_quiet_output){
         /* The identity check of each victim there is, which can stop a run; the rest only prints. */
-        for(unsigned i=0;i<12;++i)
-            if(victims[i].victim&&!(primary&&victims[i].victim==primary->user_data)&&!bound_victim_serial(owner,victims[i].victim))
+        for(unsigned i=0;i<12;++i){
+            if(!victims[i].victim)continue;
+            HSD_GObj* fighter=Player_GetEntity(0);
+            if(!(fighter&&victims[i].victim==fighter->user_data)&&!bound_victim_serial(owner,victims[i].victim))
                 live_item_serial(victims[i].victim);
+        }
         return;
     }
+    HSD_GObj* primary=Player_GetEntity(0);
     printf("[");
     for(unsigned i=0;i<12;++i){printf("%s",i?",":"");if(!victims[i].victim)printf("null");
         else if(primary&&victims[i].victim==primary->user_data)printf("{\"fighter\":0,\"timer\":%u}",victims[i].x4);

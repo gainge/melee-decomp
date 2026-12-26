@@ -251,7 +251,8 @@ def _fighter_runtime(text):
               '    if (!fighter) native_fail("unregistered fighter runtime data");',
               '    return fighter;', '}',
               'const NativeFighter* native_fighter(void){ return native_fighter_kind(native_setup.fighter); }',
-              'const NativeArticle* native_article_for_item(int item_kind){',
+              'bool native_islands_kept(void){ return native_setup.fighter == Ft_Kind_Link || native_setup.fighter == Ft_Kind_CLink; }',
+              'static const NativeArticle* article_for_item(int item_kind){',
               '    for (unsigned k = 0; k < Ft_Kind_Max; ++k)',
               '        for (unsigned i = 0; native_fighters[k] && i < native_fighters[k]->article_count; ++i)',
               '            if (native_fighters[k]->articles[i].item_kind == item_kind) return &native_fighters[k]->articles[i];',
@@ -259,5 +260,11 @@ def _fighter_runtime(text):
               '        if (native_common_items[i].item_kind == item_kind) return &native_common_items[i];',
               '    for (unsigned i = 0; i < sizeof(native_stage_items) / sizeof(*native_stage_items); ++i)',
               '        if (native_stage_items[i].item_kind == item_kind) return &native_stage_items[i];',
-              '    return NULL;', '}']
+              '    return NULL;', '}',
+              # Asked of every item on the course every tick.
+              'const NativeArticle* native_article_for_item(int item_kind){',
+              '    static struct { bool known; const NativeArticle* article; } found[512];',
+              '    if (item_kind < 0 || item_kind >= 512) return article_for_item(item_kind);',
+              '    if (!found[item_kind].known) { found[item_kind].article = article_for_item(item_kind); found[item_kind].known = true; }',
+              '    return found[item_kind].article;', '}']
     return lines
