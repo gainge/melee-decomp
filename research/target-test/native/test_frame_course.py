@@ -528,6 +528,21 @@ def check_noise(folder):
     return [row['round'] for row in state['rounds']]
 
 
+def check_seeded(folder):
+    """After a seeded first round, its own route and the seed are refined, the soonest first, the seed by its own ticks
+    and not by what the order model reckons its order at."""
+    seed, found = folder / 'seed.json', folder / 'out' / 'round-01' / 'a' / 'order-00.json'
+    seed.write_text(route(898))
+    course = C.Course(C.parse(['--case', str(folder / 'case.json'), '--seed', str(seed), '--output', str(folder / 'out'), '--build-dir', str(folder)]))
+    found.parent.mkdir(parents=True)
+    found.write_text(route(893))
+    (found.parent / 'report.json').write_text(json.dumps({
+        'route': str(seed), 'order': [1, 0, 2], 'estimate': 383, 'searched': [{'order': [0, 1, 2], 'route': str(found), 'ticks': 893}]}))
+    near = [row[0] for row in course.candidates(1)]
+    assert near == [893, 898], near
+    return near
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--executable', type=Path)
@@ -555,6 +570,8 @@ def main():
         report['first_jobs'] = check_first_jobs(case(folder))
     with tempfile.TemporaryDirectory() as folder:
         report['descents_fit'] = check_descents_fit(case(folder))
+    with tempfile.TemporaryDirectory() as folder:
+        report['seeded'] = check_seeded(case(folder))
     if args.report:
         args.report.write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report))

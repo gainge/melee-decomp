@@ -322,9 +322,11 @@ class Course:
         # from an 877-tick seed), which leaves the route most worth a pass without one.
         for report in sorted((self.out / f'round-{number:02d}').glob('*/report.json')):
             told = json.loads(report.read_text())
-            if self.args.seed and told.get('route') and Path(told['route']).resolve() == Path(self.args.seed).resolve() and told.get('order') and told.get('estimate') \
-                    and told['estimate'] < refined.get(tuple(told['order']), 1 << 30):
-                found = sorted([*found, (told['estimate'], told['route'], list(told['order']))])
+            if self.args.seed and told.get('route') and Path(told['route']).resolve() == Path(self.args.seed).resolve() and told.get('order') \
+                    and ticks_of(told['route']) < refined.get(tuple(told['order']), 1 << 30):
+                # (By its own ticks: the report's estimate is the model's, which knows no pair yet, and put Bowser's 898 at
+                # 383, a bar no route of the round was near.)
+                found = sorted([*found, (ticks_of(told['route']), told['route'], list(told['order']))])
                 break
         bar = min([self.state['ticks'] or 1 << 30, *(ticks for ticks, _, _ in found)])
         near = [route for route in found if route[0] * self.worth() <= bar * (1 + self.args.near)]
