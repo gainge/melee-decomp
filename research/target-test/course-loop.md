@@ -95,7 +95,8 @@ and `--beside` and `--partial` on Yoshi's. They differ from the parser's default
 | `--descend-ways 3` | A descent's searches go by the known routes' ways, as a pass's do. Without them its base is a first search by the guide alone: on Mewtwo's course Ganondorf's 538-tick order came to 688 that way and 538 with ways, and the guide-only descent took a neighbour at 679 that the other had rejected |
 | `--descend-turned 6` | A fourth queue, one ask in four: runs of three or more targets turned about, most climbing saved first (between the base route's break places). Ganondorf's 538 on Mewtwo's course went down first and climbed in its middle; this queue's first ask, the same targets up first and then down, came to 505 |
 | `--descend-jobs 3` | Neighbours searched at once. A search's director is serial, so more searches of fewer workers do more in all; three beam-1500 searches peaked near 20 G on Mewtwo's course, so four do not fit this host |
-| `--first-jobs 2` | A first round's three searches, two at a time. At `--order-beam 1500` each wants 9 to 14 GB, and three at once under a 26 GB ceiling had states let go by `--room` 34 to 500 times a search, on two loops with the same settings that so went different ways |
+| `--memory 25` | Gigabytes for the loop's searches together, a little under the unit's ceiling (26 to 27 GB here). Each search has a share by its workers and holds no more states than the share does, a count known before it starts. It is then the same search whatever runs beside it. Without it, the host's free memory decides (`--room`), and two loops with the same settings went different ways |
+| `--first-jobs 2` | A first round's three searches, two at a time, for a wider share each: some 4,800 states at 12.5 GB, where a first search at `--order-beam 1500` holds 3,500 to 6,500. Three at once have 2,400 |
 | `--descend-again 2` | After the first phase of descents, another from the best order alone while the last made the best route sooner, skipping what earlier descents asked. A descent's refinement is a round, so such a run needs `--rounds` above three |
 | `--descend-stale 15` | A descent ends after this many answered asks with nothing sooner, so its route is refined and the next phase begins. Nine ended Pichu's descents too soon where asks take 15–50 minutes |
 | `--descend-near 0.06` | Once a descent in the phase has made the best route sooner, later bases more than this share behind the best are skipped this phase and kept for the escape |
@@ -152,7 +153,7 @@ systemd-run --user --unit=btt-loop-NAME -p MemoryMax=27G -p MemorySwapMax=0 \
 
 `SETTINGS` are the [recommended settings](#recommended-settings), plus `--seed ROUTE`
 and `--target TICKS` if wanted. Set the memory ceiling a few gigabytes under the host's
-memory: `--room` counts a ceiling above the process as well as the host's free memory.
+memory, and `--memory` a little under the ceiling: `--room` counts a ceiling above the process as well as the host's free memory.
 The guide's tables are shared between the searches as files of the loop's folder, not
 held in each search's memory.
 
@@ -240,10 +241,13 @@ What a run leaves, and what keeps the host as it was found ([`tidy.py`](native/t
 - **Hung jobs:** an arena job that takes twenty seconds of processor time is stopped as
   a crash is (`route_arena.c`). `BTT_ARENA_OVERRUNS=FOLDER` keeps the inputs that led
   to it, for a capture: on Mewtwo's course it was the game's own hang.
+- **Memory:** a search peaks at about 3.5 GB and 1.4 to 1.7 GB for every thousand states it holds
+  (44 searches of three fighters). With `--memory` one that wants more states than its share holds keeps the
+  best of every group and logs a `full` event.
 - **Low memory:** a search that finds under `--room` gigabytes free (3) keeps every
-  other state of each cut until there is room again, and logs `room` events. The beam is
-  then not the one asked for, and what a search finds depends on what runs beside it:
-  count the events before comparing two loops, or a loop's search with its like run alone.
+  other state of each cut until there is room again, and logs `room` events. This is the
+  guard for a host that runs short all the same. What a search finds then depends on what runs beside
+  it: with any `room` event, two loops, or a loop's search and its like run alone, are not to be compared.
 - **Ending:** a search asked to end (`kill`, not `kill -9`) exits as on any exit,
   scratch folder, arena and native processes let go. A tool the loop started ends when
   the loop does.

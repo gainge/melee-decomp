@@ -2344,3 +2344,23 @@ The share is worth having for Peach. It has not been tried on another fighter si
 
 **Next, as proposed:** 1. a budget of memory per search in place of `--room`'s halving. 2. Ganondorf's course with G&W again at two at a time, two frames from the TAS. 3. G&W on Luigi's from nothing: its 341 is from
 before the shot fix and without a descent. 4. Peach's loop with the shares, her searches alone or in twos. 5. The shares on Popo or G&W, three seeds.
+
+### Memory by a count of states (user's choice, 2026-12-25 evening)
+
+**What was wrong:** `--room` watches what the host has free and lets every other state go below it. A search's beam so depended on its neighbours, and half went where a tenth would do.
+**What replaces it:** over 44 searches run alone, of three fighters, the peak goes by the most states held: 8.7 G at 3,487, 13.8 at 6,000, 18.2 at 10,504. So `frame_course --memory` shares a total out by workers
+(`frame_beam --worker-gb`), and a search holds at most (its share less 4 GB) at 1.75 GB a thousand, the best of every group kept. `--room` stays as the last guard.
+**Tested (`ab1/mem`, 22:43–23:43) on two passes that had wanted 8,047 and 7,488 states,** 15 workers and 12.5 GB each, one ceiling of 26:
+
+| | ticks | expansions | time | over its count | cut by `--room` |
+|---|---|---|---|---|---|
+| E35's pass, alone | 314 | 25152509 | 1440 s | 140 ticks | 0 |
+| the same beside another | 314 | 25152509 | 1980 s | 140 ticks | 0 |
+| E34's pass, beside it | 344 | 25988390 | 2090 s | 137 ticks | 0 |
+
+**The same search, event for event** (209 rows, times apart). Peak for the two together 17.2 G. Unlimited and alone they had come to 309 and 345. The count is on the safe side by some 4 GB a
+search for Popo; Peach's states are the heaviest and what it is set by. Gate: all tests pass (`frame_course` again after its new test's own mistake).
+
+**Paused here (user, 2026-12-25).** Next is other pairings and frontier tests. Left open, in the order proposed: G&W on Luigi's from nothing (its 341 is from before the shot fix and without a descent); G&W on
+Ganondorf's again, two frames from the TAS; a full loop of Peach's with `--hold 0.1 --whole 0.2`; the shares on another fighter; bomb-boosts and catching.
+**Recommended for a new loop:** `--memory 25 --first-jobs 2 --intercept --cycles --rank-width 3000 --order-beam 1500`, descents that fit (`--descend 1 --descend-hours 1.25` in 4 h or more), `--noise 3`.
