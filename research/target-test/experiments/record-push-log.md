@@ -2306,3 +2306,14 @@ better, on both pairings, so narrow does not become the default,** whatever Peac
 and no item in the route. All seven searches were cut by memory (7 to 215 times), peak 25.5 G; one gave up, one came to 709. Her best stays 375, from a search alone on the host. The narrow loop was
 skipped (user), the rule being settled by G&W's. **Stage 2's verdict: the widths stay as they are.**
 - A search of hers costs most of an hour and a half here with two beside it, against 40 minutes alone (424). Items in flight are followed for 240 ticks and each item has a clock.
+
+**A first round two searches at a time (`course-72`, G&W on Ganondorf's, `--first-jobs 2 --rounds 1`, 15:03–18:14): 357.** 412 at 0.47 h, 385 at 0.52, 369 at 1.19 (a repeat search), 361 at 3.05 and 357 at 3.15 (a deep
+pass and its trim). Peak 22.7 G. Cuts by memory a search, against stage 2's two rounds of three at once:
+
+| | three at once | two at once |
+|---|---|---|
+| first two first searches | 34 and 84; 0 and 75 | 0 and 0 |
+| the third | 125; 500 | 108 |
+| repeats | 160, 278, 122; 220, 118, 163 | 28, 195, 0 |
+
+Better and not cured: `--room 8` lets states go from 18 G used under a ceiling of 26, and two repeat searches come to that. The third order was a poor one in all three rounds (492 and 424, 874 and 871, 951 and 423).
