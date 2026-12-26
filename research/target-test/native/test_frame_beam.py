@@ -394,6 +394,24 @@ def check_hold():
     assert max(chosen) < 180, 'an item no way is known to is no item to hold: a parasol'
 
 
+def check_full():
+    """A cut of more states than a search's share of memory holds keeps of each group a like share, its first; a cut within it,
+    all of them. The share is a count known before the search, and never less than a beam."""
+    chosen = list(range(100)) + list(range(1000, 1050)) + [5000]
+    assert F.thinned(chosen, [100, 50, 1], 200) is chosen
+    kept = F.thinned(chosen, [100, 50, 1], 75)
+    assert kept == list(range(50)) + list(range(1000, 1025)) + [5000], 'half of each, and one of a group of one'
+    assert F.most_states(13.0, 1500) == int((13.0 - F.SEARCH) / F.STATE) and F.most_states(5.0, 1500) == 1500
+    # 44 searches run alone peaked at no more than is reckoned for the states they held (the fullest three).
+    assert all(F.SEARCH + held * F.STATE >= peak for held, peak in ((10504, 18.2), (6000, 13.8), (3487, 8.7)))
+    # What the cut says of its groups is what it chose.
+    states = {number: {'tick': 5, 'broken_targets': 0, 'motion_id': 100 + number, 'anim_frame': 3.0, 'ground_or_air': 1, 'jumps_used': 2, 'facing': 1.0,
+                       'velocity': [0.0, -2.0], 'position': [float(number), 0.0], 'merit': float(number)} for number in range(200)}
+    beam = Cutting(0.0)
+    chosen, _ = beam.cut({number: (None, 0, state, 0, 0) for number, state in states.items()}, {number: [state] for number, state in states.items()}, 5)
+    assert beam.sizes == [50] == [len(chosen)] and F.thinned(chosen, beam.sizes, 20) == chosen[:20]
+
+
 def check_whole_share():
     """The --whole share keeps the states soonest through every target left, which the other shares rank last;
     with no share, or with no clock to reckon it on, none of them."""
@@ -658,6 +676,7 @@ def main():
     check_whole()
     check_whole_share()
     check_hold()
+    check_full()
     check_whole_sided()
     check_joint()
     origin = R.completing_origin('fox')

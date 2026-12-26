@@ -106,6 +106,7 @@ class Course:
                                             ('--outcomes', args.outcomes), ('--chained', args.chained), ('--pin', args.pin)) if on] + \
                      (['--through-depth', args.through_depth] if args.through_depth else []) + \
                      (['--room', args.room] if args.room else []) + \
+                     (['--worker-gb', round(args.memory / args.arena, 4)] if args.memory else []) + \
                      (['--intercept', '--intercept-step', args.intercept_step, '--intercept-span', args.intercept_span] if args.intercept else []) + \
                      (['--whole', args.whole] if args.whole else []) + (['--joint'] if args.joint else [])
         # The guide's tables, one copy between every search of the loop (geometry.keep).
@@ -1171,6 +1172,9 @@ def argument_parser():
     parser.add_argument('--whole', type=float, default=0.0, help='as frame_beam --whole, for every search and pass (needs --intercept)')
     parser.add_argument('--joint', action='store_true', help='as frame_orders and frame_beam --joint, for every search, pass and model (needs --intercept)')
     parser.add_argument('--rank-width', type=int, default=0, help='as frame_orders --rank-width, for each round')
+    parser.add_argument('--memory', type=float, default=0,
+                        help="gigabytes for the loop's searches together, to each by its share of the arena: it holds no more states than its share does "
+                             '(frame_beam --worker-gb), whatever runs beside it. A little under the ceiling the loop is run with')
     parser.add_argument('--room', type=float, default=0,
                         help="as frame_beam --room, for every search and pass (0: frame_beam's own). Searches run "
                              "side by side each narrow only once a tick, so together they can outgrow a margin set for one")

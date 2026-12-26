@@ -396,6 +396,8 @@ def check_descend_beam(folder):
         course.state.update(best=str(best), ticks=720, known=[{'route': str(best), 'order': [1, 0], 'ticks': 720}])
         course.descend()
     assert asked == [('narrow', ['--lift', '--beam', '500']), ('plain', ['--lift'])], asked
+    flags = C.Course(C.parse(['--case', str(folder / 'case.json'), '--output', str(folder / 'memory'), '--build-dir', str(folder), '--arena', '30', '--memory', '24']), None).flags
+    assert flags[flags.index('--worker-gb') + 1] == 0.8, 'each search is told its share by its workers'
     return len(asked)
 
 

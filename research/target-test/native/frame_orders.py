@@ -1019,6 +1019,7 @@ def argument_parser():
     parser.add_argument('--through-depth', type=int, default=0, help="as frame_beam --through-depth, for every search (0: its own)")
     parser.add_argument('--each', type=int, default=0, help='as frame_beam --each, for every search')
     parser.add_argument('--room', type=float, default=0, help="as frame_beam --room, for every search (0: its own)")
+    parser.add_argument('--worker-gb', type=float, default=0, help='as frame_beam --worker-gb, for every search')
     parser.add_argument('--intercept', action='store_true',
                         help='as frame_beam --intercept, for every search, and each pair to a target that moves priced by when '
                              'the fighter can first meet it where it will be (intercept.py) in place of the fit')
@@ -1061,6 +1062,8 @@ def main(argv=None):
         shared += ['--each', str(args.each)]
     if args.room:
         shared += ['--room', str(args.room)]
+    if args.worker_gb:
+        shared += ['--worker-gb', str(args.worker_gb)]
     if args.intercept:
         shared += ['--intercept', '--intercept-step', str(args.intercept_step), '--intercept-span', str(args.intercept_span)]
     if args.whole:

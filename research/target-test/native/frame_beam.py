@@ -207,6 +207,9 @@ WAY = 16                          # the slot of the first floor to stand on in a
 WALLED = 3                        # a way of following a state: into the wall to that side and off it (settle)
 STEERS = (0, -1, 1, -2, 2)        # the sticks a committed state in the air is followed with (--steer): let go, hard and half either way
 KEEPS = 128                       # parents asked for their children at once; the pool's socket queues only so many
+# What a search takes of memory, in GB: itself, its scorers and its workers, and each state it holds, the last tick's beside
+# the next. Over 44 searches run alone, of three fighters: 3.5 and 1.4 to 1.7 a thousand. Taken a little high.
+SEARCH, STATE = 4.0, 0.00175
 SLOTS = 1 << 15                   # states an arena holds at once: address space until used, and a band's frontier is many beams
 
 
@@ -367,6 +370,23 @@ def let_go(shots, volleys, moved):
             volleys[place] = kept
             if not kept:
                 del volleys[place]
+
+
+def most_states(gigabytes, beam):
+    """The states a search may hold for its memory to stay within `gigabytes`, and no fewer than its beam's worth of one group."""
+    return max(beam, int((gigabytes - SEARCH) / STATE))
+
+
+def thinned(chosen, sizes, most):
+    """`chosen` (a cut's groups one after another, of `sizes`, each in the order it was filled) in no more than about `most`:
+    of every group a like share, its first. What goes is the last the group would have taken."""
+    if len(chosen) <= most:
+        return chosen
+    out, start = [], 0
+    for size in sizes:
+        out += chosen[start:start + -(-size * most // len(chosen))]
+        start += size
+    return out
 
 
 def scored(children):
@@ -2250,8 +2270,9 @@ class Beam:
         along = lambda member: (member[1], member[0])
         onward = lambda member: (member[3], member[0])
         entire = lambda member: (member[7], member[0])
-        chosen = []
+        chosen, self.sizes = [], []
         for (stage, window, aim), niches in staged.items():
+            before = len(chosen)
             seldom = lambda member: (self.visits.get(self.place(fresh[member[2]][2], stage), 0), member[0])
             known = stage == total or aim in self.ways
             # The order's own group has the beam; one that takes a target out of turn has a share of it.
@@ -2317,6 +2338,7 @@ class Beam:
                     # (The k largest of u ** (1 / weight): a draw of k without putting back, each by its weight.)
                     keyed = sorted(pool, key=lambda member: -math.log(self.chance.random() or 1e-12) / math.exp(-(member[3] - least) / self.args.heat))
                     chosen += keyed[:int(beam * self.args.soft)]
+            self.sizes.append(len(chosen) - before)
         if getattr(self, 'traced', None):
             # Where a route named for tracing stands in the cut: whether its state of this tick is among the
             # children, whether it is kept, and in each group it is scored in, its place by each merit.
@@ -2668,7 +2690,7 @@ class Beam:
                     node = Node(None, None, park, row['state'], row['held'], row['stall'])
                     node.before = before
                     frontier.append(node)
-        self.finished = None
+        self.finished, self.most = None, most_states(args.worker_gb * args.arena, args.beam) if args.worker_gb else 0
         # (For a diagnosis: the states of the route named by BTT_TRACE_ROUTE, by tick, looked for in each cut.)
         self.traced = {}
         if os.environ.get('BTT_TRACE_ROUTE'):
@@ -2736,6 +2758,11 @@ class Beam:
                           file=sys.stderr, flush=True)
                 if os.environ.get('BTT_TRACE_PLACES'):
                     self.placed(fresh, set(chosen), start + depth)
+                if args.worker_gb and args.arena and len(chosen) > self.most:
+                    # More states than its share of the host's memory holds (--worker-gb): the best of every group. By count and
+                    # not by what is free, so that a search is the same whatever runs beside it.
+                    self.log({'event': 'full', 'depth': depth, 'of': len(chosen), 'kept': self.most})
+                    chosen = thinned(chosen, self.sizes, self.most)
                 if self.arena is not None and tidy.room() < args.room:
                     # (Pages held only to be used again are room to give, and are given before any state is.)
                     self.arena.trim()
@@ -2956,6 +2983,8 @@ def argument_parser():
     parser.add_argument('--frozen', action='store_true',
                         help="the vocabulary is read and not written, and no kind it knows is tried whole again: the "
                              "search is the same search each time it is run, and may share the file with others")
+    parser.add_argument('--worker-gb', type=float, default=0.0,
+                        help='gigabytes of memory to each of --arena\'s workers: the search holds no more states than that comes to (0: as many as its groups take)')
     parser.add_argument('--room', type=float, default=3.0,
                         help="gigabytes the host must still have to give: under it, every other state of a cut is let go")
     parser.add_argument('--track-ticks', type=int, default=1500, help='ticks of the neutral run the guide samples')
