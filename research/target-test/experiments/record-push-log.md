@@ -2317,3 +2317,30 @@ pass and its trim). Peak 22.7 G. Cuts by memory a search, against stage 2's two 
 | repeats | 160, 278, 122; 220, 118, 163 | 28, 195, 0 |
 
 Better and not cured: `--room 8` lets states go from 18 G used under a ceiling of 26, and two repeat searches come to that. The third order was a poor one in all three rounds (492 and 424, 874 and 871, 951 and 423).
+
+**The shares with `--hold` corrected, seeds 0 to 2 (18:14–22:24): 397, 432, 371.** With the three before, both shares over six searches: 375, 425, 401, 397, 432, 371, mean 400, 4480 s. Without: 424, 421, 429,
+mean 425, 2490 s. **Four of six come under every search without them, by 20 to 50 ticks; two come over all of them.** At 1.8 times the time, two plain searches for one would gain little: they fall within 8 ticks of each other.
+The share is worth having for Peach. It has not been tried on another fighter since the shots were fixed.
+
+**371, her best, and by her items (`beam-peach-luigi-ibg-246-01`, 246 frames, timer 4.10): matched_terminal** (371 of 371), registered, Lua `local/lua-out/peach-luigi-ibg-4-10.lua` verified. A Beam Sword pulled at
+88 and thrown back at 126 breaks **3, 7 and 5** (132, 179, 249), she 35 to 57 units from each. A Mr. Saturn pulled at 143 is beside 2 and 1 as they fall. Both pulls steered. Three of these six routes hold a pull.
+
+### Where things stand (2026-12-25, for the user's step back)
+
+**Asked for since 12-23 and what came of it**
+- *Ranking noise:* gains on one stall of two; an option of the loop (`--noise`), off by default.
+- *Speed:* 9% on the timed arm (guided batches, kept slots, quiet ticks). Leaner decoding, a profile-guided build and oversubscribing gained too little or nothing. Two searches at once do 1.43 times the work.
+- *Beam widths:* 500 is far behind on most first searches, level on passes, mixed on descents; a loop so came to 358 against 350. Widths stay.
+- *Peach:* item code, throws, landing code and the survey, matched in Dolphin; 426 to 371.
+- *Throw step:* 0 of 12.
+
+**Found on the way, and larger than what was asked**
+- Stale shot places at moving targets, since intercept pricing (E34 on): 451 against 325 on one search. Fixed.
+- Free memory sets the beam: 38 of E35's 44 searches. Better with `--first-jobs 2`, not cured.
+- E36 and E37 never made a descent. Fixed; the first loop to make one on Ganondorf's course took 351 to 350 by it.
+- One search is one draw: like searches differ by 8 ticks at the least and by 60 with the shares.
+
+**Pairings of this stretch:** Popo/Luigi's 2.93 (TAS 2.95, ahead); G&W/Ganondorf's 3.75 (3.72); G&W/Luigi's 3.60 (2.55); Peach/Luigi's 4.10 (2.45).
+
+**Next, as proposed:** 1. a budget of memory per search in place of `--room`'s halving. 2. Ganondorf's course with G&W again at two at a time, two frames from the TAS. 3. G&W on Luigi's from nothing: its 341 is from
+before the shot fix and without a descent. 4. Peach's loop with the shares, her searches alone or in twos. 5. The shares on Popo or G&W, three seeds.
