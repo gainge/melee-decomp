@@ -2350,7 +2350,7 @@ before the shot fix and without a descent. 4. Peach's loop with the shares, her 
 **What was wrong:** `--room` watches what the host has free and lets every other state go below it. A search's beam so depended on its neighbours, and half went where a tenth would do.
 **What replaces it:** over 44 searches run alone, of three fighters, the peak goes by the most states held: 8.7 G at 3,487, 13.8 at 6,000, 18.2 at 10,504. So `frame_course --memory` shares a total out by workers
 (`frame_beam --worker-gb`), and a search holds at most (its share less 4 GB) at 1.75 GB a thousand, the best of every group kept. `--room` stays as the last guard.
-**Tested (`ab1/mem`, 22:43–23:43) on two passes that had wanted 8,047 and 7,488 states,** 15 workers and 12.5 GB each, one ceiling of 26:
+**Tested (`ab1/mem`, 22:45–23:44) on two passes that had wanted 8,047 and 7,488 states,** 15 workers and 12.5 GB each, one ceiling of 26:
 
 | | ticks | expansions | time | over its count | cut by `--room` |
 |---|---|---|---|---|---|
