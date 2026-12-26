@@ -41,6 +41,8 @@ can also launch and follow a loop ([from the search dashboard](#from-the-search-
   target from, with how long each special holds the fighter, and a search prices a shot
   place by its flight or by that hold, whichever is more. A fresh vocabulary without it
   knows only the shots its searches stumbled on and prices firing as free.
+  The course is swept a place to every 16-unit block, then whole wherever one broke something and in the blocks about it,
+  so a tall course costs by its targets and not its height. A steered special is surveyed once for each outcome.
 - **To read a finished route**, `leg_audit.py --case CASE --route ROUTE --build-dir BUILD`
   lists each leg's ticks, the ticks the fighter stood held in a move, and how far it
   travelled over the straight line: where a route is slow, with no record to hold it

@@ -27,6 +27,7 @@ tick, and such a course needs a survey for each of the guide's samples.
 """
 import argparse
 import collections
+import functools
 import json
 import math
 from pathlib import Path
@@ -47,6 +48,7 @@ BATCH = 256         # programs to a request
 STEPS = 10          # phases a moving target's cycle is surveyed at
 LATE = 8            # ticks past the usual a projectile may appear, where the fighter lands first
 ROOM = 60.0         # units clear over the place the press is measured from: room to rise into
+BLOCK = 16.0        # units a side of the blocks a course is swept by (swept)
 OUT = 120           # ticks from a press the fighter is followed to where it can act again (following)
 # How a placed fighter moves as it presses: (across, of its fastest drift in the air; up, of the speed its jump leaves the ground with)
 MOVES = tuple((drift, rising) for rising in (0.0, 0.5) for drift in (0.0, 1.0, -1.0))
@@ -124,24 +126,49 @@ def measure(arena, base, origin, field, tick, special='neutral'):
     return moves, lead, freed['tick'] - base.state['tick'] - 1
 
 
-def placings(field, moves, grain):
-    """fired()'s placings: (x, y, facing, drift, rising) of each, set back so the projectile appears on the grid."""
-    places = []
+def blocks(field, grain):
+    """{(i, j): [(x, y)]}: the open places of the grid by the block they are in, the nearest its middle first."""
+    out = {}
     for cell in range(field.width * field.height):
         x, y = field.centre(cell)
         if not field.blocked[cell] and x % grain < S.CELL and y % grain < S.CELL:
-            places += [(x - x % grain - across, y - y % grain - up, facing, drift, rising)
-                       for facing in (1, -1) for drift, rising, across, up in moves]
-    return places
+            out.setdefault((int(x // BLOCK), int(y // BLOCK)), []).append((x - x % grain, y - y % grain))
+    for (i, j), places in out.items():
+        places.sort(key=lambda place: (math.dist(place, ((i + .5) * BLOCK, (j + .5) * BLOCK)), place))
+    return out
 
 
-def followed(arena, base, origin, field, moves, grain, standing, special='neutral'):
-    """{(x, y, target): [outcome]}: for each placing of fired() whose shot broke a target that stands still,
+def placings(places, moves):
+    """fired()'s placings: (x, y, facing, drift, rising) of each, set back so the projectile appears at the place."""
+    return [(x - across, y - up, facing, drift, rising)
+            for x, y in places for facing in (1, -1) for drift, rising, across, up in moves]
+
+
+def swept(arena, base, origin, field, moves, lead, grain, hide=0, special='neutral'):
+    """{placing: what fired() makes of it}, for every placing fired: one place of each block, then the whole of each
+    block that broke something and of those about it, until no block is added. A projectile breaks a target from
+    places that lie together near it, and most of a tall course is near none: fired from every place of Ice Climbers'
+    course, a flame's survey is half a million placings for each target, phase and outcome."""
+    open_places = blocks(field, grain)
+    out, asked, whole = {}, [(block, places[:1]) for block, places in open_places.items()], set()
+    while asked:
+        fresh = [(block, placing) for block, places in asked for placing in placings(places, moves) if placing not in out]
+        shots = fired(arena, base, origin, [placing for _, placing in fresh], lead, grain, hide, special)
+        out.update((placing, shot) for (_, placing), shot in zip(fresh, shots))
+        broke = {block for (block, _), shot in zip(fresh, shots) if shot is not None}
+        about = {(i + di, j + dj) for i, j in broke for di in (-1, 0, 1) for dj in (-1, 0, 1)}
+        asked = [(block, open_places[block]) for block in sorted((about & open_places.keys()) - whole)]
+        whole.update(block for block, _ in asked)
+    return out
+
+
+def followed(arena, base, origin, standing, special='neutral'):
+    """{(x, y, target): [outcome]}: for each placing of swept() whose shot broke a target that stands still,
     each way firing left the fighter where it can act again (keep), the ticks to the break from the press.
     A shot is fired on the way somewhere: the hold is drifted through, and the next target is reached from
     where the drift ends, not from the firing place."""
     tick, followers = base.state['tick'], following(origin)
-    chosen = [(place, shot) for place, shot in zip(placings(field, moves, grain), standing) if shot is not None]
+    chosen = [(place, shot) for place, shot in standing.items() if shot is not None]
     programs = [R.Program((R.Step(Place(origin, x, y, facing, pressed(origin, special, facing), drift, rising), 1, 1), *follow),
                           OUT + 1, False, True) for (x, y, facing, drift, rising), _ in chosen for follow in followers]
     replies = [reply for replies in arena.run([(b'N', base.slot, programs[start:start + BATCH]) for start in range(0, len(programs), BATCH)])
@@ -154,14 +181,12 @@ def followed(arena, base, origin, field, moves, grain, standing, special='neutra
     return {key: sorted(kinds.values()) for key, kinds in out.items()}
 
 
-def fired(arena, base, origin, field, moves, lead, grain, hide=0, special='neutral'):
-    """For each placing of the grid (each open place of `grain`, facing each way, each of `moves`, set back
-    so that the projectile appears at the place): None, or (x, y, the ticks from the press to the
+def fired(arena, base, origin, places, lead, grain, hide=0, special='neutral'):
+    """For each placing of `places` (placings): None, or (x, y, the ticks from the press to the
     projectile, {target: ticks from its appearing to the break}, facing, drift, rising), with the targets of `hide` struck by
     nothing. A shot is known by where the projectile did appear, whatever was asked for: a fighter that
     struck something on the way was somewhere else."""
     neutral, tick = origin.neutral(), base.state['tick']
-    places = placings(field, moves, grain)
     firsts = [Place(origin, x, y, facing, pressed(origin, special, facing), drift, rising, hide) for x, y, facing, drift, rising in places]
     programs = [R.Program((R.Step(first, 1, 1), R.Step(neutral, FLIGHT, FLIGHT)), FLIGHT + 1, False, True) for first in firsts]
     appear = [(first,) + (neutral,) * lead for first in firsts]
@@ -207,7 +232,7 @@ def rolls(arena, origin, field, tick, special):
         base.close()
 
 
-def survey(session, world, arena, tick, grain, log=print, special='neutral', asked=0, whole=True):
+def survey(session, world, arena, tick, grain, log=functools.partial(print, flush=True), special='neutral', asked=0, whole=True):
     """(shots, behind, phased, held, lead, volleys, aims), or None for a fighter whose `special` puts nothing in flight.
 
     shots   {(x, y, target): ticks}: where a projectile appearing breaks a target that stands still, every
@@ -248,14 +273,14 @@ def survey(session, world, arena, tick, grain, log=print, special='neutral', ask
         moves, lead, held = measured
         log(f'the projectile appears {lead} ticks after the press, the fighter held {held} ticks; '
             + ', '.join(f'drift {drift:+.0f} rise {rising:.1f}: moved {across:+.1f}, {up:+.1f}' for drift, rising, across, up in moves))
-        standing = fired(arena, base, origin, field, moves, lead, grain, special=special)
-        outcomes = {key: ways for key, ways in (followed(arena, base, origin, field, moves, grain, standing, special) if whole else {}).items()
+        standing = swept(arena, base, origin, field, moves, lead, grain, special=special)
+        outcomes = {key: ways for key, ways in (followed(arena, base, origin, standing, special) if whole else {}).items()
                     if key[2] not in moved}
         shots, behind, volleys, aims, ways = {}, {}, {}, {}, {}
         # Every break, of a target that stands or moves, as the place less the target's at the break and the
         # ticks from the press (intercept.py): the same shot wherever the target is when it arrives.
         relative = {}
-        for shot in filter(None, standing):
+        for shot in filter(None, standing.values()):
             x, y, wait, breaks, facing, drift, rising = shot
             for slot, ticks in breaks.items():
                 tx, ty = track[min(tick + 1 + wait + ticks, len(track) - 1)][slot]
@@ -272,8 +297,13 @@ def survey(session, world, arena, tick, grain, log=print, special='neutral', ask
         for slot in sorted(track[tick]):
             if slot in moved or not whole:
                 continue
-            for shot, stood in zip(fired(arena, base, origin, field, moves, lead, grain, every & ~(1 << slot), special), standing):
-                if shot is None or slot not in shot[3] or (stood is not None and slot in stood[3]):
+            alone = {placing: shot for placing, shot in swept(arena, base, origin, field, moves, lead, grain, every & ~(1 << slot), special).items()
+                     if shot is not None and slot in shot[3]}
+            unasked = [placing for placing in alone if placing not in standing]
+            standing.update(zip(unasked, fired(arena, base, origin, unasked, lead, grain, special=special)))
+            for placing, shot in alone.items():
+                stood = standing[placing]
+                if stood is not None and slot in stood[3]:
                     continue
                 x, y, wait, breaks, facing, drift, rising = shot
                 mask = sum(1 << other for other in (stood[3] if stood else ()))
@@ -295,7 +325,7 @@ def survey(session, world, arena, tick, grain, log=print, special='neutral', ask
         for when in range(tick, tick + period, step):
             base = at(when)
             try:
-                for shot in filter(None, fired(arena, base, origin, world.guide.field_at(when), moves, lead, grain, every & ~(1 << slot), special)):
+                for shot in filter(None, swept(arena, base, origin, world.guide.field_at(when), moves, lead, grain, every & ~(1 << slot), special).values()):
                     x, y, wait, breaks = shot[:4]
                     if slot in breaks:
                         phase, ticks = (when + 1 + wait + breaks[slot]) % period // step, wait + breaks[slot]
