@@ -2396,3 +2396,31 @@ The search beside it (0 2 7 6 9 8 3 5 4 1, the top before the way down) had seve
 - Stopped there: the goal was met, and no second order was refined, so 898 is one shape refined once and not a floor. On this course Ganondorf's first order went from 931 to 870 over several passes,
   and the orders that came to lead were from later rounds.
 - `native/shot_survey.py`'s sweep, the build and the vocabulary (`local/tour/bowser-vocabulary.pkl`) are there for a full loop.
+
+### The full loop, and other shapes (2026-12-26 to 12-27)
+
+**Unattended: 12.88 to 12.55** (878 ticks, 753 frames, `beam-bowser-ice-climbers-753-01`, `matched_terminal`, Lua `bowser-ice-climbers-12-55.lua` verified). Passes and descents at 500, orders at 1000.
+
+| | Ticks |
+|---|---|
+| `course-75`, from the 898 and his vocabulary: the first order anew, and along itself | 901, 893 |
+| Its refinement; the 898's own | 891; 896 |
+| A descent of 2.5 h: its base, and eight neighbours, none sooner | 889 |
+| Trimmed (`beam-bowser-ice-climbers-763-01`, 12.72, `matched_terminal`) | 888 |
+| `course-76`, no seed, three orders far apart, the climb's orders named as claimed: 0 2 7 6 9 8 3 5 4 1; 2 7 4 5 9 8 3 6 0 1; 7 6 5 3 8 9 4 2 0 1 | 969, 1077, 969 |
+| The two of 969 refined: the first (0 2 7 6 3 9 8 5 4 1) by a pass and a trim; the third | 882, **878**; 954 |
+
+- **The climb was a local minimum and no search near it said so.** Its passes, its descent and its trims came to 896 to 888. The top first and down after was 23 ticks behind the climb's own first search (946), and one pass took 87 from it.
+  Two first searches of 969 came to 878 and 954: **a first search does not rank shapes.** Stopped at the first round's ticks the winner would have been dropped.
+- **A fault in seeded loops, fixed:** the first round's seed was ranked by the order model's estimate (383 for 898), a bar that shut out every route the round found.
+- Passes of 969-tick routes at 500 on 15 workers took two and a half hours, side by side.
+- `course-76` was stopped after its first round. No descent has been made from the 878, and it has been passed once.
+
+**The user's suggestion, not unattended: target 6 last.** From the 888's fifth break (488), all known routes as ways, a frozen copy of the vocabulary, 2 h 45 min in all:
+
+| Order | First search | Pass | Trim | Second pass |
+|---|---:|---:|---:|---:|
+| 1 0 2 7 4 5 3 8 9 6 | 892 | 883 | **882** | nothing |
+| 1 0 2 7 4 5 3 9 8 6 | 911 | | | |
+
+882 ticks, 757 frames, `user-order-bowser-ice-climbers-757-01`: under the climb it parts from by 6 and over the 878 by 4. It is kept in `local/tour/user-order-six-last` and is no seed, way or vocabulary for the loops.
