@@ -2441,3 +2441,20 @@ The search beside it (0 2 7 6 9 8 3 5 4 1, the top before the way down) had seve
   Orders judged at every stage against the base would have lost it; the descent holds a neighbour only from where both have broken the same targets.
 - Seven other neighbours were tried, three of them of the new order; none came through. The 854's other neighbours are not asked.
 - The passes led by 15 ticks at the ninth target and by 3 at the last. Then the fall to target 1 is the whole of what is left (119 ticks).
+
+**The 11.97 without the flame code:** the same inputs on the plain boot's own seed end on the same frame (`bowser-ice-climbers-718-no-code-01`, `matched_terminal`). Of 2,000 seeds replayed natively, 93% do; the rest leave target 5.
+
+### The user's order, target 1 first (2026-12-27): 803 ticks, 11.30, not unattended
+
+The user's suggestion: the 11.97's order with 1 taken first in place of last, `1 0 2 7 6 3 8 9 5 4`. Searched from the origin at 1000 with the unattended routes as ways and a frozen copy of the vocabulary: 822 in 88 minutes. Trimmed: 822.
+A pass at 500: 803 (its second seed came to the same route: a frozen pass draws nothing by seed). Trimmed: 803.
+
+`user-order-bowser-ice-climbers-678-01`, 678 frames, `matched_terminal` on the plain origin, Lua `bowser-ice-climbers-11-30.lua` verified. No flame in it. Kept in `local/tour/user-order-one-first`; no seed, way or vocabulary for the loops.
+
+| Leg, ticks | to 0 | 2 | 7 | 6 | 3 | 8 | 9 | 5 | 4 | 1 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 11.97 | 134 | 94 | 76 | 77 | 109 | 115 | 39 | 47 | 32 | 119 |
+| 1 first | 228 (1 at 118) | 95 | 87 | 88 | 38 | 155 | 39 | 44 | 28 | |
+
+- 1 first costs 94 ticks at target 0 and saves the last leg's 119. The way from 6 by 3 to 8 is another line, 193 ticks for 224: 3 is struck in the rise of the up special, in place of from the moving platform.
+- **The loops had not come to it.** Moving 1 from last to first disturbs every stage, so a descent asks for it last if at all, and the climb's family, which begins with 1, had been searched only with 8 at its end.
