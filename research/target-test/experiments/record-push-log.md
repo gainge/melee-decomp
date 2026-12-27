@@ -2424,3 +2424,20 @@ The search beside it (0 2 7 6 9 8 3 5 4 1, the top before the way down) had seve
 | 1 0 2 7 4 5 3 9 8 6 | 911 | | | |
 
 882 ticks, 757 frames, `user-order-bowser-ice-climbers-757-01`: under the climb it parts from by 6 and over the 878 by 4. It is kept in `local/tour/user-order-six-last` and is no seed, way or vocabulary for the loops.
+
+### A descent from the 878 (2026-12-27): 843 ticks, 11.97
+
+`course-76` resumed (`--descend 1 --descend-hours 3`, passes and descents at 500, then one refinement), the 888 climb given as a known way, the user's order not. 4 h 48 min.
+
+| | Order | Ticks |
+|---|---|---:|
+| The 878's order searched anew, the descent's base | 0 2 7 6 3 9 8 5 4 1 | 869 |
+| Its fifth neighbour, 8 before 9 | 0 2 7 6 3 8 9 5 4 1 | 854 |
+| Trimmed; the sooner of two passes; trimmed | the same | 853, 850, **843** |
+
+`beam-bowser-ice-climbers-718-01`, 718 frames, `matched_terminal`, Lua `bowser-ice-climbers-11-97.lua` verified: 2.13 s under the RTA record.
+
+- **The neighbour that won was 68 ticks behind at its sixth target** (615 against 547) and 14 to the good at the ninth: 8 taken from the way up, with 9, 5 and 4 under it on the fall.
+  Orders judged at every stage against the base would have lost it; the descent holds a neighbour only from where both have broken the same targets.
+- Seven other neighbours were tried, three of them of the new order; none came through. The 854's other neighbours are not asked.
+- The passes led by 15 ticks at the ninth target and by 3 at the last. Then the fall to target 1 is the whole of what is left (119 ticks).
