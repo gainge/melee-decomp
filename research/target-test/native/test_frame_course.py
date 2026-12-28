@@ -475,6 +475,31 @@ def check_first_refill(folder):
     return out['lost']
 
 
+def check_failed(folder):
+    """A round whose searches all fail ends the loop and says where to look; one that lost some goes on."""
+    class Failed(Done):
+        def wait(self):
+            return 1
+
+        def poll(self):
+            return 1
+
+    ended = []
+    for name, lost in (('some', 'ab'), ('all', 'abc')):
+        def stand_in(tool, arguments, log):
+            arguments = list(map(str, arguments))
+            return Failed() if tool == 'frame_orders.py' and Path(arguments[arguments.index('--output') + 1]).name in lost else Done()
+
+        course = C.Course(C.parse(['--case', str(folder / 'case.json'), '--output', str(folder / name), '--build-dir', str(folder), '--poll', '0',
+                                   '--no-shots', '--apart', '0.33']), stand_in)
+        try:
+            course.orders(1)
+        except SystemExit as error:
+            ended.append((name, str(error)))
+    assert [name for name, _ in ended] == ['all'] and 'round-01' in ended[0][1], ended
+    return len(ended)
+
+
 def check_descents_fit(folder):
     """A phase makes as many of its descents as there is time for, and one with no time for any says so."""
     asked = {}
@@ -601,6 +626,8 @@ def main():
         report['first_jobs'] = check_first_jobs(case(folder))
     with tempfile.TemporaryDirectory() as folder:
         report['first_refill'] = check_first_refill(case(folder))
+    with tempfile.TemporaryDirectory() as folder:
+        report['failed'] = check_failed(case(folder))
     with tempfile.TemporaryDirectory() as folder:
         report['descents_fit'] = check_descents_fit(case(folder))
     with tempfile.TemporaryDirectory() as folder:

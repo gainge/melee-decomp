@@ -260,6 +260,12 @@ class Course:
                                                                   '--vocabulary', vocabulary[again]], folder / f'{again}.log')
             time.sleep(args.poll)
         codes = [running[name].wait() for name in asked]
+        failed = [str(folder / f'{name}.log') for name, code in zip(asked, codes) if code]
+        if failed:
+            print(json.dumps({'round': number, 'failed': failed}), flush=True)
+        if len(failed) == len(codes):
+            # Searches that all failed say nothing of the course, and the next round's would fail as they did.
+            raise SystemExit(f'every search of round {number} failed: {failed[0]}')
         return {name: {'arguments': list(map(str, arguments)), 'exit': code} for (name, arguments), code in zip(asked.items(), codes)}
 
     def screen(self, folder, common, resume, arena):

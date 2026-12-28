@@ -1706,6 +1706,8 @@ class Beam:
         for node, key, family in children:
             seen, wanted = set(), []
             for pad, state, cell in family:
+                if pad >= self.plain:
+                    continue    # a shield drop: no choice of the vocabulary's, and it rolls nothing
                 which = (cell, pad // count, self.vocabulary.rank(key, pad))
                 if state['steer_draws'] == node.state['steer_draws'] or which in seen:
                     continue
@@ -1746,6 +1748,8 @@ class Beam:
         for node, key, family in children:
             seen = set()
             for pad, state, cell in family:
+                if pad >= self.plain:
+                    continue    # a shield drop: no choice of the vocabulary's, and it rolls nothing
                 which = (cell, pad // count, self.vocabulary.rank(key, pad))
                 if state['steer_draws'] == node.state['steer_draws'] or which in seen:
                     continue

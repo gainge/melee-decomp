@@ -586,6 +586,33 @@ def check_search(origin, args, whole, folder):
 
 
 
+def check_drop_steered(args):
+    """A shield drop beside a fighter's steered draws, whichever way its outcomes are asked for: of Bowser, on the
+    platform in the middle of Ness's course."""
+    cases = R.calibrated_cases(setup_for('bowser', 'ness-targets'), rng_codes=True)
+    if not cases:
+        return None
+    origin = R.Origin(cases[0])
+    flags = F.argument_parser().parse_args(['--case', '-', '--output', '-', '--build-dir', '-', '--order', ','.join(map(str, range(10)))])
+    nothing, found = origin.neutral(), {}
+    with R.RouteSession(args.executable.resolve(), args.asset_root.resolve(), origin) as session, \
+            F.S.World(session, ticks=300, calibrate=False) as world:
+        beam = F.Beam(session, world, (), flags, F.Vocabulary(len(F.BUTTONS) * len(F.STICKS)), lambda row: None, list(range(10)))
+        beam.promising, stream = 0.0, beam.stream
+        assert stream, 'his flame rolls all through its press'
+        root = world.root.keep((nothing,) * 130 + (R.Place(origin, -4, 6, 1, nothing),) + (nothing,) * 60 + (origin.pad(('L',)),) * 12)
+        try:
+            assert F.drops(root.state), root.state
+            for name, way in (('stream', stream), ('one', None)):
+                beam.stream, beam.seen = way, set()
+                fresh, _ = beam.expand([F.Node(None, None, root, root.state)], root.state['tick'] + 1)
+                found[name] = sum(child[2]['motion_id'] == F.PASS for child in fresh.values())
+                assert found[name], 'the drop is among the children'
+        finally:
+            root.close()
+    return found
+
+
 def check_steered(args):
     """A steerable draw is a branch of its own on the tick it is made and on no other; a press is judged by the best
     its roll can come to; and of its outcomes one of each that comes to the same is kept. Of a needle Sheik throws
@@ -726,10 +753,10 @@ def main():
         assert result.stop_reason == 'completed'
         whole = origin.recorded.pads[:result.ticks]
     sideways = check_sideways(origin, args, whole)
-    steered, breath, dropped = check_steered(args), check_breath(args), check_drop(args)
+    steered, breath, dropped, beside = check_steered(args), check_breath(args), check_drop(args), check_drop_steered(args)
     with tempfile.TemporaryDirectory() as folder:
         report = check_search(origin, args, whole, Path(folder))
-    report = {**report, 'jumps': sideways, 'drop': dropped, 'steered': steered, 'breath': breath, 'passed': True}
+    report = {**report, 'jumps': sideways, 'drop': dropped, 'drop_steered': beside, 'steered': steered, 'breath': breath, 'passed': True}
     print(json.dumps(report))
     if args.report:
         args.report.write_text(json.dumps(report) + '\n')
