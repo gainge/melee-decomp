@@ -20,6 +20,7 @@ breaks before the end, whose states are also ranked making for the last
 target first. Skips the engine part without the qualified Fox case."""
 import argparse
 import json
+import math
 from pathlib import Path
 import socket
 import tempfile
@@ -513,7 +514,7 @@ def check_tether(args):
     """A tether as the search has it, in each fighter's captured routes: spent from its cast until the fighter stands,
     and a fighter hanging by one judged by where reeling in throws it, which letting go never comes to."""
     out = {}
-    for name, hang in F.TETHERS.items():
+    for name, (cast, hang) in F.TETHERS.items():
         path = F.ROOT / f'research/target-test/local/phase5/{name}-tether-01-case/case.json'
         if not path.exists():
             continue
@@ -525,9 +526,9 @@ def check_tether(args):
             states = world.root.branches([pads[:tick] for tick in range(1, len(pads) + 1)])
             states = [state for state in states if state and not state['terminal']]
             spent = [state['taps'] == 4 for state in states]
-            cast = next(tick for tick, now in enumerate(spent) if now)
+            thrown = next(tick for tick, now in enumerate(spent) if now)
             assert all(state['ground_or_air'] for state, now in zip(states, spent) if now), 'standing gives it back'
-            assert F.kind(states[cast], 0) != F.kind(dict(states[cast], taps=0), 0)
+            assert F.kind(states[thrown], 0) != F.kind(dict(states[thrown], taps=0), 0) and states[thrown]['motion_id'] == cast
             # (Samus's first hold in hers gives way on the next tick.)
             at = next(tick for tick, pair in enumerate(zip(states, states[1:])) if all(state['motion_id'] == hang for state in pair))
             beam = F.Beam(session, world, (), flags, F.Vocabulary(F.pads_of(origin)), lambda row: None, list(range(10)))
@@ -548,6 +549,26 @@ def check_tether(args):
                 assert reeled > let + 10, (name, let, reeled)
                 assert any(fine in ends for fine in hanging)
                 out[name] = [round(let, 1), round(reeled, 1)]
+            # The cast that came to hang is kept from its first tick and judged as thrown up by it; one over nothing is not kept.
+            first = max(tick for tick in range(at) if states[tick]['motion_id'] != cast)
+            press = F.BUTTONS.index(('A',)) + 3
+            assert F.buttons_of(origin)[press] == ('Z',)
+            with world.root.keep(pads[:first + 1]) as before:
+                node, z = F.Node(None, None, before, before.state), range(press * len(F.STICKS), (press + 1) * len(F.STICKS))
+                fresh = {pad: (node, pad, state, press, 0) for pad, state in zip(z, before.branches([(beam.pads[pad],) for pad in z]))
+                         if state and state['motion_id'] == cast}
+                assert fresh
+                ends = beam.settle(fresh)
+                assert fresh and any(end['ground_or_air'] and F.free(end) for fine in fresh for end in ends[fine])
+            # In the open, with no wall or target in its reach, it is dropped.
+            field = world.guide.field_at(130)
+            clear = min((field.centre(cell) for cell in range(field.width * field.height) if not field.blocked[cell]),
+                        key=lambda place: -min(math.dist(place, spot) for spot in world.track[130].values()))
+            with world.root.keep([origin.neutral()] * 130 + [R.Place(origin, clear[0], field.height * F.S.CELL + field.centre(0)[1], 1, origin.neutral())]) as before:
+                state, = before.branches([(beam.pads[press * len(F.STICKS)],)])
+                assert state['motion_id'] == cast
+                fresh = {0: (F.Node(None, None, before, before.state), press * len(F.STICKS), state, press, 0)}
+                assert not beam.settle(fresh) and not fresh, 'a cast at nothing'
     return out
 
 

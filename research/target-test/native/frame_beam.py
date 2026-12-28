@@ -153,8 +153,10 @@ BUTTONS = ((), ('X',), ('A',), ('B',), ('L',))
 THROWERS = frozenset(('peach',))
 # And of a fighter with a tether: Z is that in the air, once until it stands again, and a grab as long as it on the ground. It
 # strikes as it goes out, holds the fighter to a wall it meets, and a press of A there reels in and throws the fighter up.
-# (Of Link and Young Link it is also what throws a bomb.) By the motion the fighter hangs in, ftLk_MS_ and ftSs_MS_AirCatchHit.
-TETHERS = {'link': 361, 'young-link': 361, 'samus': 358}
+# (Of Link and Young Link it is also what throws a bomb.) By the motions of the cast and the hang, ftLk_MS_ and ftSs_MS_AirCatch
+# and AirCatchHit.
+TETHERS = {'link': (360, 361), 'young-link': (360, 361), 'samus': (357, 358)}
+GRABS = (212, 214)      # ftCo_MS_Catch and CatchDash: the same press on the ground, with no one there to hold
 # Half tilts give what a full tilt cannot on a state's first tick: a walk, a tilt attack, a finer drift.
 HALF = ((-40, 0), (40, 0), (0, 40), (0, -40))
 STICKS = ((0, 0),) + tuple(xy for name, xy in sorted(T.STICKS.items()) if name != 'neutral') + HALF
@@ -942,9 +944,10 @@ class Beam:
         for move in (self.attributes.climbs['worked'] if self.lift is not None else ()):
             for motion in move['motions']:
                 self.worked[motion] = move['way']
-        hang = TETHERS.get(D.resolve_setup(self.session.origin.setup)[0].name)
-        if hang is not None:
-            self.worked[hang] = 'reel'
+        # From the cast on: what it will catch is not known until it does, and A does nothing before.
+        self.tethered = TETHERS.get(D.resolve_setup(self.session.origin.setup)[0].name, ())
+        for motion in self.tethered:
+            self.worked[motion] = 'reel'
         # Into a wall and off it (settle): the stick held to the wall until the fighter is against it and
         # falling, thrown the other way for two ticks, and let go. For the motions of the moves that climb,
         # where the fighter has a jump off a wall at all.
@@ -1606,6 +1609,15 @@ class Beam:
         return [[None if reply['child_status'] else before['state'] for reply, before in replies]
                 for replies in R.exchange(requests, 'branch')]
 
+    def idle(self, child, ends):
+        """Whether a child has just cast a tether, or grabbed, and nothing comes of it: no way it is followed breaks a
+        target, or is held by a wall and can act again in the air. It is then the state it was cast from with some forty
+        ticks of helpless fall before it, and one can be cast from every state in the air: kept, they had the beam
+        of Young Link's first searches, and what was climbing out of his course's tube was in none after."""
+        node, _, state, _, _ = child
+        begun = state['motion_id'] in (self.tethered[0], *GRABS) and node.state['motion_id'] != state['motion_id']
+        return begun and not any(end['ground_or_air'] and free(end) or end['broken_targets'] & ~node.state['broken_targets'] for end in ends)
+
     def programs(self, asked):
         """Per (node, programs): for each, the state it ends in (None where the game stopped) and the
         (tick, targets broken) of each state it reported on the way, its last included."""
@@ -1981,6 +1993,8 @@ class Beam:
                 self.settled[fine][side] = (first, aerial, end)
         if self.site is not None:
             self.looked(fresh, ends)
+        for fine in [fine for fine, child in fresh.items() if fine in ends and self.idle(child, ends[fine])] if self.tethered else ():
+            del ends[fine]
         for fine in [fine for fine in fresh if fine not in ends]:
             del fresh[fine]
         if self.stream:
