@@ -221,7 +221,13 @@ static float native_msl_newton_sqrtf(float x, unsigned steps)
     for(unsigned step=0;step<steps;++step)guess=(0.5*guess)*fma(-value,guess*guess,3.0);
     return (float)(value*guess);
 }
-float native_msl_sqrtf(float x){return native_msl_newton_sqrtf(x,3);}
+/* Three steps from the estimate give the correctly rounded root of every positive finite float
+ * (test_sqrt.py tries them all), which is what the host's instruction gives. */
+float native_msl_sqrtf(float x)
+{
+    if(!(x>0.0f)||x>3.40282347e38f)return native_msl_newton_sqrtf(x,3);
+    return __builtin_sqrtf(x);
+}
 float native_msl_sqrtf_accurate(float x){return native_msl_newton_sqrtf(x,4);}''')
     # MSL math.h's inline fmodf, as MWCC emits it out of line: the s64 quotient
     # goes through __cvt_dbl_usll (truncating, saturating, sign-applied) and

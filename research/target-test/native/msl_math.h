@@ -2,7 +2,8 @@
  * MWCC expands MSL's extern inline sqrtf (src/MSL/math_ppc.h) at every call
  * site: frsqrte, three double Newton steps with a fused 3 - x*g*g, then frsp.
  * sqrtf_accurate adds a fourth step; math_runtime.py routes it through
- * placeholder.h. sinf/cosf/tanf are MSL trigf (numeric_math.py); atan2f, acosf,
+ * placeholder.h. The host's instruction stands in for the plain one's steps, equal
+ * on every float (test_sqrt.py). sinf/cosf/tanf are MSL trigf (numeric_math.py); atan2f, acosf,
  * asinf and atanf are Melee's lbtrigf.c, compiled whole; expf and powf are
  * Melee's lb_00CE.c series; fmodf is MSL's math.h inline (sdk_math.py). The
  * generated placeholder.h maps __frsqrte to the Gekko estimate. The sinf/cosf

@@ -1097,8 +1097,23 @@ void native_course_integrated_finish(void)
     printf("{\"integrated_stage_onload_complete\":true,\"scheduler_stepped\":false,\"input_enable_callback_run\":false,\"runtime_collision_joints\":%u,\"collision_refresh_proc_priority\":4}\n",integrated_collision->joint_count);
 }
 
+/* A quiet tick's observation: native_course_tick_emit's checks without its text. */
+static void course_tick_check(void)
+{
+    for(unsigned i=0;i<3;++i)if(!stage_info.map_gobjs[i])native_fail("scheduled map missing");
+    for(HSD_GObj* g=HSD_GObjPLinkHead[HSD_GOBJ_PLINK_ITEM];g;g=g->next){
+        const Item* ip=g->user_data;
+        if(!ip||ip->kind!=It_Kind_Mato)continue;
+        for(unsigned i=0;i<10;++i)
+            if(g==targets[i]&&ip->x1C==target_serials[i]&&ip->xDD4_itemVar.mato.x0!=stage_info.x280[199+i])
+                native_fail("scheduled Mato parent disagrees");
+    }
+    if(native_integrated_course)native_projectile_check();
+}
+
 void native_course_tick_emit(void)
 {
+    if(native_quiet_output){course_tick_check();return;}
     printf("{\"course_tick\":true,\"maps\":[");
     for(unsigned i=0;i<3;++i){HSD_GObj* g=stage_info.map_gobjs[i];if(!g)native_fail("scheduled map missing");printf("%s{\"id\":%u,\"frame\":%.9g}",i?",":"",i,lbGetJObjCurrFrame(g->hsd_obj));}
     printf("],\"target_count\":%u,\"remaining_target_count\":%u,\"targets\":[",stage_info.x6D2,stage_info.x6D4);

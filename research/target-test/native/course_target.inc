@@ -235,19 +235,21 @@ static int live_item_serial(const void* pointer)
     }
     return -1;
 }
+/* emit_victims' identity check alone. */
+static void check_victims(const void* owner,const HitVictim* victims)
+{
+    uintptr_t any=0;
+    for(unsigned i=0;i<12;++i)any|=(uintptr_t)victims[i].victim;
+    if(!any)return;
+    const HSD_GObj* primary=Player_GetEntity(0);
+    for(unsigned i=0;i<12;++i){
+        const void* victim=victims[i].victim;
+        if(victim&&!(primary&&victim==primary->user_data)&&!bound_victim_serial(owner,victim))live_item_serial(victim);
+    }
+}
 static void emit_victims(const void* owner,const HitVictim* victims)
 {
     /* Item hitboxes also record the primary fighter (course items hit it). */
-    if(native_quiet_output){
-        /* The identity check of each victim there is, which can stop a run; the rest only prints. */
-        for(unsigned i=0;i<12;++i){
-            if(!victims[i].victim)continue;
-            HSD_GObj* fighter=Player_GetEntity(0);
-            if(!(fighter&&victims[i].victim==fighter->user_data)&&!bound_victim_serial(owner,victims[i].victim))
-                live_item_serial(victims[i].victim);
-        }
-        return;
-    }
     HSD_GObj* primary=Player_GetEntity(0);
     printf("[");
     for(unsigned i=0;i<12;++i){printf("%s",i?",":"");if(!victims[i].victim)printf("null");
@@ -369,4 +371,37 @@ void native_projectile_emit(void)
         }
         printf("]");target_callback_count=0;
     }
+}
+/* A quiet tick's observation: native_projectile_emit without its text. What it keeps is every check
+ * that can stop a run, in the same order, the item generations later observations are bound by, and
+ * the emptying of the tick's collision and callback records. A check added to an emitter above
+ * belongs here too. */
+void native_projectile_check(void)
+{
+    for(HSD_GObj* g=HSD_GObjPLinkHead[HSD_GOBJ_PLINK_ITEM];g;g=g->next){
+        Item* ip=g->user_data;
+        const NativeArticle* article=ip?native_article_for_item(ip->kind):NULL;
+        if(!ip||(ip->kind!=It_Kind_Mato&&!(article&&article->observe!=NATIVE_OBSERVE_NONE)))native_fail("unsupported observed gameplay item");
+        if(native_integrated_course)remember_item(ip);
+        if(article&&article->observe!=NATIVE_OBSERVE_FULL)continue;
+        for(unsigned i=0;i<4;++i){const HitCapsule* h=&ip->x5D4_hitboxes[i].hit;
+            if(h->x44>12||h->x45>12)native_fail("invalid observed hit victim count");
+            check_victims(ip,h->victims_1);check_victims(ip,h->victims_2);
+        }
+    }
+    collision_count=0;
+    if(!native_integrated_course)return;
+    HSD_GObj* g=Player_GetEntity(0);
+    const Fighter* fp=g?GET_FIGHTER(g):NULL;
+    if(!fp||fp->kind!=native_setup.fighter||!fp->parts)
+        native_fail("primary fighter observation identity missing");
+    for(unsigned i=0;i<4;++i){
+        const HitCapsule* h=&fp->x914[i];
+        if(h->state==HitCapsule_Disabled)continue;
+        bool bound=!h->jobj;
+        for(unsigned j=0;j<MAX_FT_PARTS&&!bound;++j)bound=fp->parts[j].joint==h->jobj;
+        if(!bound||h->x44>12||h->x45>12)native_fail("invalid active primary hit observation");
+        check_victims(fp,h->victims_1);check_victims(fp,h->victims_2);
+    }
+    fighter_collision_count=0;target_callback_count=0;
 }

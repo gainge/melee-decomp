@@ -87,7 +87,7 @@ might repeat, reuse its 32-character hexadecimal submission key.
 ## Installation and host settings
 
 Install the units with `scripts/linux-host/install_run_viewer.sh`. This devbox
-uses `build/host-27/native-gate` for searches and a 27 GiB per-job limit. Set
+uses `build/host-28/native-gate` for searches and a 27 GiB per-job limit. Set
 `BTT_SEARCH_BUILD` and `BTT_SEARCH_MEMORY` in `~/.config/btt-search.env` to
 select the iteration build and memory ceiling on another host, then restart
 `btt-run-viewer` and `btt-search`. A job records the executable digest. A

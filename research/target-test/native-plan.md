@@ -137,6 +137,7 @@ applies this per module for the porting worklist.
 | Scheduler and object lifecycle (`gobj.c`, `gobjproc.c`) | Original code | Priority, insertion, deletion and process eligibility order gameplay ([frame contract](frame-contract.md)) |
 | Fighter state, physics, map and attack collision (`ft/`, `mp/`, `lb/`) | Original code, whole translation units | Callbacks, articles and collision are the gameplay |
 | Animation and transforms (AObj/FObj/JObj/RObj) | Original code for reachable paths | ECB, hitboxes and moving targets bind to joints; rendering removal does not remove skeleton evaluation |
+| Dynamics chains (capes, dresses, hair, tails) | Original code where a hurt capsule or another gameplay reader rides on the chain; otherwise [skipped](native/README.md#work-left-out), and a read of it stops the run | Most are only drawn, but course flippers strike Fox's tail |
 | Items (`it/`) | Original runtime for targets and supported fighter articles | General items are excluded |
 | Archive loading and allocation | Typed 64-bit host packages | `archive.c` stores 32-bit pointers and big-endian data; relocated data is converted and checked, never used in place |
 | Controller sampling | Replaced transport; original conditioning and history | Raw PAD, HSD status and fighter input are distinct layers |

@@ -89,6 +89,10 @@ def unit_extracts_source(entries):
             body, line = definition(text, name)
             parts.append(f'#line {line} "{path}"\n{body}')
     return '\n'.join(parts) + '\n'
+# The distribution's compiler hardens every function by default. A simulator that reads only its own
+# converted assets has no use for the checks, and pays for them on every call.
+OPTIMIZED = ['-O3', '-U_FORTIFY_SOURCE', '-D_FORTIFY_SOURCE=0', '-fno-stack-protector',
+             '-fno-stack-clash-protection', '-fcf-protection=none']
 LOCAL = [str((HERE / name).relative_to(ROOT)) for name in
          ('host.c', 'skeleton_services.c', 'wait_boundary.c', 'skeleton.c')]
 
@@ -945,7 +949,8 @@ def main():
         file.write('void native_startup_tick_period(float speed){if(!isfinite(speed) || speed!=1.f)native_fail("unsupported startup tick speed");lb_80019880((u64)(1.f/60.f/speed*40500000.f));}\n'
                    'u64 native_startup_tick_period_value(void){return lb_804329F0.x38;}\n')
         file.write('s32 tyDisplay_8031C454(s32 id){Toy_803124BC();if(id==-1)return -1;native_fail("unsupported nonempty trophy display graph");}\n')
-    item_sources += [auxiliary_host,str(auxiliary_helper),'src/melee/gr/grdynamicattr.c']
+    item_sources += [auxiliary_host,str(auxiliary_helper),'src/melee/gr/grdynamicattr.c',
+                     str((HERE/'chains_native.c').relative_to(ROOT))]
     # Each fighter's archive, costume and motion-archive names, from whichever
     # original unit defines its costume string table.
     fighter_strings = {}
@@ -1621,7 +1626,7 @@ def main():
              *math_runtime.flags(out), '-Isrc', '-Isrc/melee/gm', '-Isrc/melee/mp',
              '-Isrc/melee/ft/kinds/ftCommon',
              '-Ilibs/dolphin/include', '-Ilibs/doldecomp/include',
-             '-O1' if args.sanitize else '-O2', '-g',
+             *(['-O1'] if args.sanitize else OPTIMIZED), '-g',
              '-fno-fast-math', '-ffp-contract=off', '-fno-strict-aliasing',
              '-ffunction-sections', '-fdata-sections', '-Werror=implicit-function-declaration',
              # GCC 14 made these errors; the decomp's callback tables mix
@@ -1942,6 +1947,9 @@ def main():
                         '-Wl,--wrap=ftData_80085CD8',
                         '-Wl,--wrap=ftAction_80073240',
                         '-Wl,--wrap=Fighter_Create',
+                        # Dynamics chains and body extents (chains_native.c).
+                        '-Wl,--wrap=ftCo_8009E0A8', '-Wl,--wrap=lb_8001044C', '-Wl,--wrap=lb_8000B1CC',
+                        '-Wl,--wrap=ftCo_800A0DA4',
                         *scene_runtime, scene_trap_obj, '-lm',
                         '-o', out / 'scene-start-probe'])
     final_sources=source_ledger()

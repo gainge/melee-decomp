@@ -35,7 +35,8 @@ CALLS = {
     'asinf': 'native_lb_asinf', 'atanf': 'native_lb_atanf',
     'powf': 'native_lb_powf', 'expf': 'native_lb_expf', 'fmodf': 'native_msl_fmodf',
 }
-# Routed MSL square roots: one estimate and this many fused double Newton steps.
+# Routed MSL square roots: each stands for one estimate and this many fused double Newton steps.
+# native_msl_sqrtf takes the host's instruction for their result, equal on every float (test_sqrt.py).
 STEPS = {'native_msl_sqrtf': 3, 'native_msl_sqrtf_accurate': 4}
 ROUTED = sorted(set(CALLS.values()) | {'native_msl_sqrtf', 'native_msl_sqrtf_accurate', 'native_frsqrte_estimate'})
 # Host libm entry points whose results are not the original's.

@@ -6,7 +6,8 @@
  * keep that contract at the call site: a quiet call evaluates its arguments,
  * left to right, and makes no call. The emitters make thousands of calls a
  * tick, and the varargs entry of an empty quiet printf was most of their cost.
- * An observed call is the call as written.
+ * An observed call is the call as written. The course tick's own observation is longer still, and
+ * has a quiet path that makes its checks alone (course_tick_check, native_projectile_check).
  *
  * Include after <stdio.h>: the names are function-like macros, and stdio.h
  * declares them. */

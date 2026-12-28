@@ -283,7 +283,7 @@ static void rng_trace_readable(unsigned index)
 }
 unsigned native_rng_draw_seed(unsigned index){rng_trace_readable(index);return startup_rng_seed[index];}
 unsigned native_rng_draw_kind(unsigned index){rng_trace_readable(index);return startup_rng_kind[index];}
-void native_proc_trace_before(HSD_GObj* gobj,unsigned priority){if(!native_integrated_course)return;if(proc_event_count==1024)native_fail("procedure diagnostic storage exhausted");unsigned* e=proc_events[proc_event_count++];e[0]=priority;e[1]=gobj->p_link;e[2]=gobj->classifier;}
+void native_proc_trace_before(HSD_GObj* gobj,unsigned priority){if(!native_integrated_course)return;if(proc_event_count==1024)native_fail("procedure diagnostic storage exhausted");if(&native_quiet_output&&native_quiet_output){++proc_event_count;return;}unsigned* e=proc_events[proc_event_count++];e[0]=priority;e[1]=gobj->p_link;e[2]=gobj->classifier;}
 void native_proc_trace_after(void){if(native_integrated_course)++proc_completed;}
 void native_proc_trace_emit(void){if(proc_completed!=proc_event_count)native_fail("incomplete scheduler invocation");if(&native_quiet_output&&native_quiet_output){proc_event_count=proc_completed=0;return;}printf("{\"proc_order\":[");for(unsigned i=0;i<proc_event_count;++i)printf("%s[%u,%u,%u]",i?",":"",proc_events[i][0],proc_events[i][1],proc_events[i][2]);printf("]}\n");proc_event_count=proc_completed=0;}
 

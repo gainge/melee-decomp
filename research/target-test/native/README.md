@@ -47,8 +47,11 @@ The gate covers:
   `article_survey`, `host_headers`): every fighter archive's action scripts decode,
   its typed attribute floats are finite, registered fighters' articles convert, and
   host header overrides decode as on the GameCube.
-- **Numerics** (`numeric_audit`): every compiled original function's fused
-  multiply-adds, square roots and math calls against the original objects.
+- **Numerics** (`numeric_audit`, `sqrt`): every compiled original function's fused
+  multiply-adds, square roots and math calls against the original objects, and the
+  native square root against the original's steps on every float.
+- **Work left out** (`chains`): no [dynamics chain](#work-left-out) that gameplay
+  reads is skipped, for any fighter archive.
 - **Search and tooling** (`route`, `arena`, the search tools, `run_view`,
   `stage_view`, `search_dashboard` and others): determinism and behavior of the
   route API, the searches and the viewers, mostly on the optimized build alone.
@@ -315,7 +318,9 @@ records for the whole route.
   than the tick before it). Unless opened with `observe=True` the server is quiet
   ([`quiet_output.c`](quiet_output.c)): every observation emitter still runs, with
   its arguments and consistency checks, so a quiet run stops where an observed one
-  does, but nothing is formatted, which is about two thirds of a tick.
+  does, but nothing is formatted, which is about two thirds of a tick. The course
+  tick's observation, the longest, runs its checks alone (`native_projectile_check`):
+  a check added to its emitters belongs there too.
 - **The route arena** ([`route_arena.c`](route_arena.c), [`arena.py`](arena.py);
   `--route-arena`) is the same run with a branch undone in place of forked. A search
   asks for tens of thousands of one-tick branches per tick of its own, from hundreds
@@ -498,6 +503,30 @@ C=research/target-test/local/phase5/fox-search-01-case/case.json
 .venv/bin/python -B research/target-test/native/route_capture.py finish --name fox-route-01 --build-dir $E
 ```
 
+### Work left out
+
+A tick does the original's work except where nothing in scope reads the result:
+
+- **Dynamics chains** ([`chains_native.c`](chains_native.c)): the spring joints of
+  capes, dresses, hair and tails are stepped only where gameplay can read them (a hurt
+  capsule, a body-collision joint, a part code names or an item is held at). Fox's and
+  Mewtwo's tails and Jigglypuff's tuft are kept. A position asked of a skipped chain
+  stops the run, and `test_chains.py` checks each archive's script hitboxes against
+  the rule. Chains of items and courses are untouched.
+- **Body extents** (`ftCo_800A0DA4`), which only computer players read. The refresh of
+  the hurt capsules in the same pass is kept: it leaves the joint matrices that Fox's
+  and Mewtwo's tails restart from when a move hands them back to their chains.
+
+Hold a change that should alter nothing to the build before it with
+[`pairing_sweep.py`](pairing_sweep.py), over every fighter on every course: seeded
+walks of each moveset, every state compared on every tick, observations byte for byte.
+Registered runs and the floors are not enough. Leaving out that refresh passed both and
+changed Mewtwo and Fox in three pairings.
+
+```sh
+.venv/bin/python -B research/target-test/native/pairing_sweep.py build/<before>/native-gate build/<after>/native-gate --output build/scratch/sweep.json
+```
+
 ### Throughput
 
 [`bench_route.py`](bench_route.py) measures cold starts, ticks, forks and batched
@@ -527,6 +556,7 @@ extrapolated; a wrong one rejects at import as an input-alignment mismatch.
 |---|---|
 | Host runtime | `host.c`, `host.h`, `package.h`, `runtime_setup.h`, `native_fighter.h` |
 | Scene, fighter and skeleton boundaries | `skeleton.c` (gameplay entry point), `skeleton_services.c`, `scene_plco.c`, `wait_boundary.c`, `animation.c` |
+| Work left out | `chains_native.c`, `pairing_sweep.py` |
 | Course | `course.c`, `course_target.inc`, `status_native.c`, `startup_aux.c` |
 | Input | `controller_native.c`, `controller_raw.c` |
 | Scripts, effects, items | `command_native.c`, `overlay_native.inc`, `effect_native.c`, `effect_generic.inc`, `item_native.c`, `article_generic.c`, `projectile_native.c`, `hud_rng.c` |
