@@ -2458,3 +2458,26 @@ A pass at 500: 803 (its second seed came to the same route: a frozen pass draws 
 
 - 1 first costs 94 ticks at target 0 and saves the last leg's 119. The way from 6 by 3 to 8 is another line, 193 ticks for 224: 3 is struck in the rise of the up special, in place of from the moving platform.
 - **The loops had not come to it.** Moving 1 from last to first disturbs every stage, so a descent asks for it last if at all, and the climb's family, which begins with 1, had been searched only with 8 at its end.
+
+## Bowser on Ness's course, from nothing (2026-12-27 to 12-28)
+
+The user's second frontier test: a wide course (x −150 to 150, y −130 to 200 with ground, ten fixed targets, none moving) and a long record (RTA 14.33, 860 frames, 985 ticks; no TAS listed). Standard rules, steered
+flame, case `bowser-on-ness-rng-cal-01`, `course-77`: no seed, his vocabulary from the unattended loops on Ice Climbers' course, no order given by hand. Orders at 1000, passes at 500.
+
+**14.31: 984 ticks, 859 frames, one frame under the record** (`beam-bowser-ness-859-01`, pared, `matched_terminal` over all 984, registered, Lua `local/lua-out/bowser-ness-14-31.lua` verified). It breaks 1 2 3 9 7 8 0 5 6 4.
+
+| Asked for | First search | Trimmed | One pass at 500 |
+|---|---:|---:|---:|
+| 1 2 3 9 8 7 0 5 6 4 | 1182 | 1127 | **984** |
+| 5 6 7 8 0 9 1 2 3 4 | 1174 | 1089 | under way |
+| 2 3 1 6 5 0 9 7 8 4 | 1190 | | |
+
+- Where the pass gained: 2 and 3 on one tick (131 apart in the first search), and 9 from there in 172 ticks for 212. Two of its inputs steer the flame, so it needs the flame's code as it stands.
+- **Target 4 is a dead end.** It hangs in a pocket under a ledge; Bowser takes it through the wall as he falls past, and nothing is below him. The first round's three orders all had it before the end.
+  The model charged each failure to one pair, because a last double jump comes nearer the next target by the guide. A target after whose break no state ever stood is now one the search cannot leave
+  (`frame_orders.stranded`): of the earlier loops' logs it picks out three the old test had flagged on Samus's and Zelda's courses, and two
+  older ones of Samus's that ended at the same stage as hers there. The next picks had 4 last by themselves.
+- A first round's search that gives up now has another in its place, and one that waited its turn goes by what those before it met.
+- **Shield drops broke every search of a fighter with a steered code** (since 9d3c44d9b): the drop's pad is past the vocabulary's table where a steered roll is asked for. Five searches ended so within minutes of a shield on
+  the middle platform, and the loop took them for a round that kept nothing. Both fixed; a round whose searches all fail ends the loop. The two faults and the restart cost some hour and a half.
+- Time from the first launch: 5 h 20 min to the route, about 3 h 45 min of it from the last restart.
