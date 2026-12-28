@@ -29,7 +29,7 @@ can also launch and follow a loop ([from the search dashboard](#from-the-search-
   sets the run's rules: an [IBG](#searching-with-ibg) loop starts from an IBG
   calibration instead.
 - **A build with the route arena:** any `gate.py` build on this host
-  (`build/host-26/native-gate` on this devbox). The arena needs Linux 6.7 or later.
+  (`build/host-27/native-gate` on this devbox). The arena needs Linux 6.7 or later.
 - **The fighter's vocabulary.** It is learned per fighter and shared between courses. A
   new fighter has none, and its first searches build it, which is most of their cost.
   Fighters' vocabularies are kept as `local/tour/<fighter>-vocabulary.pkl`. A loop
@@ -148,7 +148,7 @@ systemd-run --user --unit=btt-loop-NAME -p MemoryMax=27G -p MemorySwapMax=0 \
   .venv/bin/python -B research/target-test/native/frame_course.py \
   --case research/target-test/local/phase5/FIGHTER-on-COURSE-cal-01-case/case.json \
   --output research/target-test/local/tour/course-NN-FIGHTER-COURSE \
-  --build-dir build/host-26/native-gate \
+  --build-dir build/host-27/native-gate \
   --vocabulary research/target-test/local/tour/FIGHTER-vocabulary.pkl \
   SETTINGS
 ```
@@ -458,6 +458,13 @@ fighter:
   are told apart by the item in hand and whether a throw would be strong.
 - **Pads:** the search has no C-stick but for [steered RNG](#steered-rng) (A with a direction covers Ganondorf's attacks).
   That may not hold for every fighter.
+- **Drops through platforms:** a fighter dropping through one can act from the next tick, and
+  the runner counts it as free (`ROUTE_FREE`), so a drop into a double jump is judged where it
+  is and not where its animation ends. The two tests have to agree: a search on a build from
+  before host-27 follows a shield past the drop and undervalues it. The shield drop needs a
+  notch of the stick that no other input uses, so it is offered only to a fighter shielding on
+  such a platform. As a stick like any other it would be tried with every button from every
+  state, and every saved vocabulary would have to be learned again.
 - **`trim.py --techniques`:** its list (hops, wavedashes, air dodges and wavelands, fast
   fall, double jump) is generic movement, but its value was measured on Ganondorf.
 

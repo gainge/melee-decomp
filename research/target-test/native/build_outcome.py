@@ -342,9 +342,11 @@ bool native_route_condition(int condition, float param, const NativeRouteMark* m
      * attacks' own flag (ftCo_MS_Attack11..AttackAirLw clear it as they start
      * and their scripts set it); every other motion leaves it as the last
      * attack did, so after a jab's window an air dodge, a special, a helpless
-     * fall and a landing's lag all pass ROUTE_ACTIONABLE. */
+     * fall and a landing's lag all pass ROUTE_ACTIONABLE. A fighter dropping
+     * through a platform (ftCo_MS_Pass, 244) is in free movement: ftCo_Pass_IASA
+     * takes every aerial action from the tick after it lets go of the floor. */
     case ROUTE_FREE:
-        return !fp->input_disabled && ((m >= 14 && m <= 34) || (m >= 39 && m <= 42) ||
+        return !fp->input_disabled && ((m >= 14 && m <= 34) || (m >= 39 && m <= 42) || m == 244 ||
                                        (m >= 44 && m <= 69 && fp->allow_interrupt));
     }
     native_fail("unknown route program condition");

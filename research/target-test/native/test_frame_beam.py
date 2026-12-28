@@ -203,6 +203,7 @@ def check_free():
     assert F.free(state) and not F.free(dict(state, input_disabled=1)), 'a fall takes input unless the course withholds it'
     assert not F.free(dict(state, motion_id=68)) and F.free(dict(state, motion_id=68, allow_interrupt=1)), \
         "an attack can be left in its interrupt window"
+    assert F.free(dict(state, motion_id=F.PASS)), 'a drop through a platform can be acted out of'
     for motion in (35, 43, 236, 354):
         assert not F.free(dict(state, motion_id=motion, allow_interrupt=1)), \
             'a helpless fall, a landing, an air dodge and a special cannot, whatever the last attack left the flag at'
@@ -466,6 +467,43 @@ def check_sideways(origin, args, whole):
     return sorted({round(speed, 1) for speed in jumps})
 
 
+def check_drop(args):
+    """From a fighter standing on a platform, the search's expansions through a shield drop: down through it on the
+    second tick, a double jump out of it on the third, and the shield before it judged by the drop it can become.
+    Of Mewtwo, whose own course has it stand on one from the start."""
+    cases = R.origin_cases(setup_for('mewtwo'))
+    if not cases:
+        return None
+    origin = R.Origin(cases[0])
+    flags = F.argument_parser().parse_args(['--case', '-', '--output', '-', '--build-dir', '-', '--order', ','.join(map(str, range(10)))])
+    with R.RouteSession(args.executable.resolve(), args.asset_root.resolve(), origin) as session, \
+            F.S.World(session, ticks=300, calibrate=False) as world:
+        beam = F.Beam(session, world, (), flags, F.Vocabulary(len(F.BUTTONS) * len(F.STICKS)), lambda row: None, list(range(10)))
+        beam.promising = 0.0
+        assert len(beam.dropping) == 3 and beam.vocabulary.pads == beam.plain, 'the drops are no choices of the vocabulary\'s'
+        beam.seen, beam.leaders, beam.finished, seen = set(), {}, None, []
+        root = world.root.keep([origin.neutral()] * 140)
+        assert root.state['on_platform'] and root.state['motion_id'] == 14 and not F.drops(root.state)
+        frontier, start = [F.Node(None, None, root, root.state)], root.state['tick']
+        try:
+            for depth, wanted in enumerate((F.SHIELDING, (F.PASS,), (27, 28)), 1):
+                fresh, _ = beam.expand(frontier, start + depth)
+                ends = beam.settle(fresh)
+                found = [fine for fine, child in fresh.items() if child[2]['motion_id'] in wanted]
+                assert found, (depth, 'no child in', wanted)
+                soonest = min(end['tick'] for fine in found for end in ends[fine])
+                assert soonest == start + max(depth, 2), 'a drop is judged where it is, and the shield before it by the drop'
+                seen.append(len(found))
+                kept = beam.keep(frontier, fresh, found)
+                for node in frontier:
+                    node.snapshot.close()
+                frontier = kept
+        finally:
+            for node in frontier:
+                node.snapshot.close()
+    return dict(zip(('shields', 'drops', 'jumps'), seen))
+
+
 def check_search(origin, args, whole, folder):
     (folder / 'route.json').write_text(json.dumps(R.Route(origin.id, whole).to_json()))
     with R.RouteSession(args.executable.resolve(), args.asset_root.resolve(), origin) as session:
@@ -564,7 +602,7 @@ def check_steered(args):
                 F.S.World(session, ticks=300, calibrate=False) as world:
             beam = F.Beam(session, world, (), flags, F.Vocabulary(len(F.BUTTONS) * len(F.STICKS)), lambda row: None, list(range(10)))
             beam.promising = 0.0
-            assert len(beam.pads) == beam.plain * (1 + beam.site.options) and beam.vocabulary.pads == beam.plain
+            assert beam.dropping[0] // beam.plain == 1 + beam.site.options and beam.vocabulary.pads == beam.plain
 
             def at(*pads):
                 """The children of the state after `pads`, and what each is judged from."""
@@ -688,10 +726,10 @@ def main():
         assert result.stop_reason == 'completed'
         whole = origin.recorded.pads[:result.ticks]
     sideways = check_sideways(origin, args, whole)
-    steered, breath = check_steered(args), check_breath(args)
+    steered, breath, dropped = check_steered(args), check_breath(args), check_drop(args)
     with tempfile.TemporaryDirectory() as folder:
         report = check_search(origin, args, whole, Path(folder))
-    report = {**report, 'jumps': sideways, 'steered': steered, 'breath': breath, 'passed': True}
+    report = {**report, 'jumps': sideways, 'drop': dropped, 'steered': steered, 'breath': breath, 'passed': True}
     print(json.dumps(report))
     if args.report:
         args.report.write_text(json.dumps(report) + '\n')

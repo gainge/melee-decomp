@@ -158,11 +158,18 @@ SHIELD = BUTTONS.index(('L',)) * len(STICKS)
 JUMP = BUTTONS.index(('X',)) * len(STICKS)
 SPECIAL = BUTTONS.index(('B',)) * len(STICKS)
 SQUAT = 24      # ftCo_MS_KneeBend
+SHIELDING = (178, 179, 182)      # ftCo_MS_GuardOn, Guard, GuardReflect: a shield going up, held, and new to a full press; each drops through a platform
+# The notch of the stick that drops a shielding fighter through a platform (techniques.SHIELD_DROP), by the direction it is
+# nearest to. It does nothing of its own anywhere else, so it is no stick of every state's: that would be tried with every
+# button from every kind, and what fighters' searches have learned is of the pads there are.
+NOTCHES = {STICKS.index(T.STICKS[near]): T.SHIELD_DROP[name] for near, name in (
+    ('down', 'shield-drop'), ('down-left', 'shield-drop-left'), ('down-right', 'shield-drop-right'))}
 # ftCo_MS_* whose animation frame changes nothing the fighter can do: standing, walking, running, jumping,
 # falling and crouching. Told apart by frame, a fighter waiting in place would be a new state every tick.
 FREE = frozenset((14, 15, 16, 17, 21, *range(25, 38), 40))
 AERIALS = range(65, 70)
 HELPLESS = range(35, 38)          # ftCo_MS_FallSpecial*: after a climbing special, no special and no jump
+PASS = 244                        # ftCo_MS_Pass: falling through a platform, free to act from the first tick of it
 COMPLETED = 6
 POSITION, VELOCITY = 1.0, 0.25    # the fine cell's grain, in stage units and units per tick
 AHEAD = 4.0                       # ticks of its velocity a state is judged ahead of itself
@@ -205,6 +212,7 @@ TRIES = 3                         # states tried on a route's inputs at each cou
 TRIED = 256                       # states tried so on one tick at most
 WAY = 16                          # the slot of the first floor to stand on in an order (--floor); the game's own are below it
 WALLED = 3                        # a way of following a state: into the wall to that side and off it (settle)
+DROPPED = 4                       # and another: out of a shield, down through the platform it stands on
 STEERS = (0, -1, 1, -2, 2)        # the sticks a committed state in the air is followed with (--steer): let go, hard and half either way
 KEEPS = 128                       # parents asked for their children at once; the pool's socket queues only so many
 # What a search takes of memory, in GB: itself, its scorers and its workers, and each state it holds, the last tick's beside
@@ -221,6 +229,11 @@ def buttons_of(origin):
 def pads_of(origin):
     """How many pads that is: what a Vocabulary of the fighter's is made for."""
     return len(buttons_of(origin)) * len(STICKS)
+
+
+def drops(state):
+    """Whether a shield drop can be made from a state: a fighter shielding on a platform that can be fallen through."""
+    return bool(state['on_platform']) and not state['ground_or_air'] and state['motion_id'] in SHIELDING
 
 
 def physical(state):
@@ -576,9 +589,11 @@ def free(state):
     movement, or an attack's interrupt window: the flag is the attacks' alone, and read in any other
     motion it says what the last attack left. Read so, an air dodge, a climbing special, the helpless
     fall after either and a landing's lag were states that could act for as long as the last attack
-    had reached its window, and were judged where they were: at the top of a burst."""
+    had reached its window, and were judged where they were: at the top of a burst. A drop through a
+    platform is free movement: a double jump or an aerial out of it is what it is made for, and judged
+    from where its animation ends it is worth only what lies some fifty units down."""
     motion = state['motion_id']
-    return not state['input_disabled'] and (14 <= motion <= 34 or 39 <= motion <= 42
+    return not state['input_disabled'] and (14 <= motion <= 34 or 39 <= motion <= 42 or motion == PASS
                                             or (44 <= motion <= 69 and bool(state['allow_interrupt'])))
 
 
@@ -664,6 +679,13 @@ class Beam:
         if self.site is not None:
             self.pads += [RS.steered(origin, pad, self.site.id, outcome) for outcome in range(1, self.site.options + 1)
                           for pad in self.pads[:self.plain]]
+        # The shield drops: a block of their own past those, each at its nearest direction's number with the shield, so
+        # that a drop's button and its place among the vocabulary's choices read as any pad's do.
+        block, self.dropping = len(self.pads), []
+        self.pads += [None] * self.plain
+        for near, stick in sorted(NOTCHES.items()):
+            self.dropping.append(block + SHIELD + near)
+            self.pads[self.dropping[-1]] = base.pad(('L',), stick)
         self.expansions, self.rollouts, self.trails, self.visits, self.ways, self.hits = 0, 0, {}, {}, {}, set()
         self.rails, self.legs, self.trials, self.scorers = [], {}, 0, None
         self.timed = []     # (target, x, y, tick, ticks) of each leg of a known route (learn)
@@ -906,6 +928,7 @@ class Beam:
         self.mashing = [{side: tuple(R.Step(self.pads[stick + SPECIAL * ((step + first) % 2)], 0, 1, 'free') for step in range(HORIZON))
                          for side, stick in self.sticks.items()} for first in (0, 1)]
         self.holding = {side: (R.Step(self.pads[stick + SPECIAL], 0, HORIZON, 'free'),) for side, stick in self.sticks.items()}
+        self.dropped = (R.Step(self.pads[self.dropping[0]], 1, 1), *self.rest[0])
         self.worked = {}
         for move in (self.attributes.climbs['worked'] if self.lift is not None else ()):
             for motion in move['motions']:
@@ -1629,19 +1652,25 @@ class Beam:
             if whole and not counting:
                 # What each pad leaves behind it that its own tick does not show: the pad, and then nothing.
                 branches += [(self.pads[pad],) + (self.pads[0],) * self.vocabulary.LATER for pad in chosen]
+            # (Asked beside the vocabulary's choices and not among them: it learns of the pads it was made for.)
+            dropping = self.dropping if drops(node.state) else []
+            branches += [(self.pads[pad],) for pad in dropping]
             requests.append((node, branches))
-            asked.append((node, key, chosen, whole and not counting))
+            asked.append((node, key, chosen, dropping, whole and not counting))
         fresh, done, children = {}, None, []
-        for (node, key, chosen, whole), replies in zip(asked, self.branches(requests)):
+        for (node, key, chosen, dropping, whole), replies in zip(asked, self.branches(requests)):
             self.expansions += len(replies)
             for state in replies:
                 self.mark(state, node.state['broken_targets'])
             states = replies[:len(chosen)]
             cells = [None if state is None else physical(state) for state in states]
             if whole:
-                later = [None if state is None else (physical(state), state['terminal']) for state in replies[len(chosen):]]
+                later = [None if state is None else (physical(state), state['terminal']) for state in replies[len(chosen):2 * len(chosen)]]
                 self.vocabulary.learn(key, cells, later)
-            children.append((node, key, [(pad, state, cell) for pad, state, cell in zip(chosen, states, cells) if state is not None]))
+            family = [(pad, state, cell) for pad, state, cell in zip(chosen, states, cells) if state is not None]
+            if dropping:
+                family += [(pad, state, physical(state)) for pad, state in zip(dropping, replies[-len(dropping):]) if state is not None]
+            children.append((node, key, family))
         if self.site is not None:
             children += self.puffs(children) if self.stream else self.outcomes_of(children)
         for node, key, family in children:
@@ -1877,9 +1906,14 @@ class Beam:
                 # reaches as his special begins to fall is his way up Yoshi's course in the records, from
                 # one quarter-unit of floor, and no search made it.
                 sides = [*sides, WALLED, -WALLED]
+            if drops(state):
+                # A shield on a platform is the tick before a drop. Followed with the stick alone it is let go of, and
+                # stands through its ending: judged so, none is kept for the tick the drop takes.
+                sides = [*sides, DROPPED]
             for side in sides:
                 walled = abs(side) == WALLED
-                first, was = (self.walls[side] if walled else self.sticks[side] + button), known.get(side)
+                first = self.walls[side] if walled else self.dropping[0] if side == DROPPED else self.sticks[side] + button
+                was = known.get(side)
                 if self.site is not None and (not side or self.stream and abs(side) == 1):
                     # And what its parent was followed with an outcome held for (looked), where this is that a tick on.
                     drew = state['steer_draws'] != node.state['steer_draws']
@@ -1906,7 +1940,8 @@ class Beam:
                 which = (pad, press if aerial in ('shield', 'mash') else None, side, aerial)
                 program = self.followers.get(which)
                 if program is None:
-                    program = self.followers[which] = R.Program((R.Step(self.pads[pad], 1, 1),) + (self.offthewall[side] if walled else rests[side]),
+                    way = self.offthewall[side] if walled else self.dropped if side == DROPPED else rests[side]
+                    program = self.followers[which] = R.Program((R.Step(self.pads[pad], 1, 1),) + way,
                                                                 HORIZON + 1, False, True)
                 asked[2].append(program)
         requests = [(node, programs) for node, _, programs in families.values()]
@@ -2622,7 +2657,7 @@ class Beam:
         Two orders alike in their first targets are one search until those are broken, and an order
         one move from a searched one is alike in most of them: searched from the origin, it is that
         search made again for as long as they agree."""
-        index = {pad: number for number, pad in enumerate(self.pads)}
+        index = {pad: number for number, pad in enumerate(self.pads) if pad is not None}
         first, sound, acted, headway = stood
         # A pad of the search's own by its number; one a state took riding a known route (--ways) may be
         # none of those, and is kept whole.
