@@ -15,6 +15,12 @@ press with the ticks from the press to the break (frame_beam's strikes), and wit
 the fighter when it can act again (frame_beam's outcomes). Placing is guidance and
 never evidence: a search prices a place as near its target, and a hit counts when a state of the
 search makes it. A projectile's breaks from afar are shot_survey's.
+
+A tether strikes from so far that most places it breaks a target from are flukes: one way of moving of
+the six, or a cast the fighter falls helpless to its death from. Known by its best such cast, a place
+over a pit was eleven ticks from its target, and a search of Samus's stood there until it gave up. So a
+tether's place is kept only where the cast comes off from half the ways of moving and leaves the
+fighter able to act, and it costs the ticks the cast holds it, as a projectile's does.
 """
 import argparse
 import json
@@ -78,16 +84,29 @@ def survey(session, world, arena, tick, grain, log=print):
             programs = [R.Program((R.Step(SS.Place(origin, x, y, facing, pressed[name], drift, rising), 1, 1), *follow),
                                   SS.OUT + 1, False, True) for x, y, facing, drift, rising, name in places for follow in followers]
             requests = [(b'N', base.slot, programs[start:start + BATCH]) for start in range(0, len(programs), BATCH)]
-            found = 0
-            for (x, y, *_), (_, state, _, marks) in zip((place for place in places for _ in followers),
-                                                        (reply for replies in arena.run(requests) for reply in replies)):
+            found, casts = 0, {}
+            for (x, y, facing, drift, rising, name), (_, state, _, marks) in zip(
+                    (place for place in places for _ in followers), (reply for replies in arena.run(requests) for reply in replies)):
                 broke = next((at for at, mask in marks or () if mask & bit), None)
                 if broke is None or broke - tick - 1 > REACH:
                     continue
                 ticks = broke - tick - 1
+                if name in AWAY:
+                    if state is None or state['terminal'] or not F.free(state):
+                        continue
+                    casts.setdefault((x, y, facing), {}).setdefault((drift, rising), []).append((state, ticks))
+                    continue
                 found += (x, y, slot) not in out
                 out[x, y, slot] = min(ticks, out.get((x, y, slot), ticks))
                 SS.keep(outcomes.setdefault((x, y, slot), {}), state, ticks, tick)
+            for (x, y, _), ways in casts.items():
+                if 2 * len(ways) >= len(SS.MOVES):
+                    ends = [end for each in ways.values() for end in each]
+                    held = min(state['tick'] - tick - 1 for state, _ in ends)
+                    found += (x, y, slot) not in out
+                    out[x, y, slot] = min(held, out.get((x, y, slot), held))
+                    for state, ticks in ends:
+                        SS.keep(outcomes.setdefault((x, y, slot), {}), state, ticks, tick)
             log(f'target {slot}: {found} places of {len({(x, y) for x, y, *_ in places})}')
     finally:
         base.close()
