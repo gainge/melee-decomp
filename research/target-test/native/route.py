@@ -975,7 +975,7 @@ STATE_RECORD = struct.Struct('<BIBIiIQIIIiIidiidIddiiiIiIIIIIIIIIddddQ')
 # it has and the one the game rolled (from 0; `steer_options` or past it where none is what the game rolled).
 STEER_KEYS = ('steer_draws', 'steer_site', 'steer_options', 'steer_drawn')
 # The item in the fighter's hand (its kind from 1, or 0), and with one whether a throw would be strong for how lately
-# the stick came to its direction (bit 0 across, bit 1 up or down).
+# the stick came to its direction (bit 0 across, bit 1 up or down). With none, whether the tether of this air is spent (bit 2).
 HAND_KEYS = ('hand', 'taps')
 
 

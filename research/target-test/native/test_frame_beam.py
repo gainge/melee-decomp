@@ -177,6 +177,11 @@ def check_cells():
     assert F.niche(sword) == F.niche(fresh) != F.niche(turnip), 'items compete apart, a throw\'s strength does not'
     assert F.BUTTONS + (('Z',),) == F.buttons_of(argparse.Namespace(setup=D.setup_for('peach', 'luigi-targets')))
     assert F.BUTTONS == F.buttons_of(argparse.Namespace(setup=D.setup_for('fox', 'luigi-targets')))
+    # A fighter with a tether has it on Z, and a state whose tether is spent is another: the same press does nothing there.
+    for name in F.TETHERS:
+        assert F.BUTTONS + (('Z',),) == F.buttons_of(argparse.Namespace(setup=D.setup_for(name, 'luigi-targets')))
+    spent = dict(state, hand=0, taps=4)
+    assert F.kind(spent, 0) != F.kind(empty, 0) and cell(spent) != cell(empty) and F.niche(spent) != F.niche(empty)
     # A cell keeps the child moving least to the right and the one moving most, whatever order they come in.
     child = lambda speed, name: (name, 0, {'velocity': [speed, 0.0]}, 0, 0)
     for order in ([0.70, 0.76, 0.72, 0.78, 0.78, 0.66], [0.78, 0.66, 0.70], [0.66, 0.70, 0.78, 0.72], [0.72, 0.78, 0.66]):
@@ -504,6 +509,48 @@ def check_drop(args):
     return dict(zip(('shields', 'drops', 'jumps'), seen))
 
 
+def check_tether(args):
+    """A tether as the search has it, in each fighter's captured routes: spent from its cast until the fighter stands,
+    and a fighter hanging by one judged by where reeling in throws it, which letting go never comes to."""
+    out = {}
+    for name, hang in F.TETHERS.items():
+        path = F.ROOT / f'research/target-test/local/phase5/{name}-tether-01-case/case.json'
+        if not path.exists():
+            continue
+        origin = R.Origin(path)
+        pads = origin.recorded.pads
+        flags = F.argument_parser().parse_args(['--case', '-', '--output', '-', '--build-dir', '-', '--order', ','.join(map(str, range(10)))])
+        with R.RouteSession(args.executable.resolve(), args.asset_root.resolve(), origin) as session, \
+                F.S.World(session, ticks=300, calibrate=False) as world:
+            states = world.root.branches([pads[:tick] for tick in range(1, len(pads) + 1)])
+            states = [state for state in states if state and not state['terminal']]
+            spent = [state['taps'] == 4 for state in states]
+            cast = next(tick for tick, now in enumerate(spent) if now)
+            assert all(state['ground_or_air'] for state, now in zip(states, spent) if now), 'standing gives it back'
+            assert F.kind(states[cast], 0) != F.kind(dict(states[cast], taps=0), 0)
+            # (Samus's first hold in hers gives way on the next tick.)
+            at = next(tick for tick, pair in enumerate(zip(states, states[1:])) if all(state['motion_id'] == hang for state in pair))
+            beam = F.Beam(session, world, (), flags, F.Vocabulary(F.pads_of(origin)), lambda row: None, list(range(10)))
+            beam.promising, beam.seen = 0.0, set()
+            assert beam.plain == (len(F.BUTTONS) + 1) * len(F.STICKS) and beam.flight == F.PROMISE
+            with world.root.keep(pads[:at + 1]) as held:
+                node = F.Node(None, None, held, held.state)
+                fresh, _ = beam.expand([node], held.state['tick'] + 1)
+                hanging = [fine for fine, child in fresh.items() if child[2]['motion_id'] == hang]
+                ends = beam.settle(fresh)
+                assert hanging and all(beam.settled[fine][0][1] == 'reel' for fine in hanging)
+                # (A thrown fighter can act on its way up or down: how high it came is asked of the inputs themselves.)
+                y = held.state['position'][1]
+                top = lambda button: max(state['position'][1] for state in held.branches(
+                    [tuple(origin.pad(button if step % 2 == 0 else ()) for step in range(ticks)) for ticks in range(1, 80)])
+                    if state and not state['terminal']) - y
+                let, reeled = top(()), top(('A',))
+                assert reeled > let + 10, (name, let, reeled)
+                assert any(fine in ends for fine in hanging)
+                out[name] = [round(let, 1), round(reeled, 1)]
+    return out
+
+
 def check_search(origin, args, whole, folder):
     (folder / 'route.json').write_text(json.dumps(R.Route(origin.id, whole).to_json()))
     with R.RouteSession(args.executable.resolve(), args.asset_root.resolve(), origin) as session:
@@ -754,9 +801,10 @@ def main():
         whole = origin.recorded.pads[:result.ticks]
     sideways = check_sideways(origin, args, whole)
     steered, breath, dropped, beside = check_steered(args), check_breath(args), check_drop(args), check_drop_steered(args)
+    tethers = check_tether(args)
     with tempfile.TemporaryDirectory() as folder:
         report = check_search(origin, args, whole, Path(folder))
-    report = {**report, 'jumps': sideways, 'drop': dropped, 'drop_steered': beside, 'steered': steered, 'breath': breath, 'passed': True}
+    report = {**report, 'jumps': sideways, 'drop': dropped, 'drop_steered': beside, 'steered': steered, 'breath': breath, 'tethers': tethers, 'passed': True}
     print(json.dumps(report))
     if args.report:
         args.report.write_text(json.dumps(report) + '\n')

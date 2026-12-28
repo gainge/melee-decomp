@@ -23,6 +23,7 @@ from pathlib import Path
 import time
 
 import arena as A
+import definitions as D
 import frame_beam as F
 import route as R
 import shot_survey as SS
@@ -31,15 +32,18 @@ import techniques as T
 
 LOCAL = Path(__file__).resolve().parents[1] / 'local'
 ABOUT = 40.0        # how far from a target the fighter is placed
+AWAY = {'Z': 96.0}  # and for a press that strikes from farther: a tether, Samus's from 84 units
 REACH = 40          # ticks from a press a break is the press's
 BATCH = 512
 
 
 def presses(origin):
-    """The attacks: the aerials (on the ground, the tilts and smashes of the same sticks) and the
-    specials but the neutral one, whose projectile is shot_survey's."""
+    """The attacks: the aerials (on the ground, the tilts and smashes of the same sticks), the specials
+    but the neutral one, whose projectile is shot_survey's, and the tether of a fighter that has one."""
     out = {f'A-{name}': origin.pad(('A',), stick=T.STICKS[name]) for name in ('neutral', 'up', 'down', 'left', 'right')}
     out.update({f'B-{name}': origin.pad(('B',), stick=T.STICKS[name]) for name in ('up', 'down', 'left', 'right')})
+    if D.resolve_setup(origin.setup)[0].name in F.TETHERS:
+        out['Z'] = origin.pad(('Z',))
     return out
 
 
@@ -65,9 +69,10 @@ def survey(session, world, arena, tick, grain, log=print):
             places = []
             for cell in range(field.width * field.height):
                 x, y = field.centre(cell)
-                if not field.blocked[cell] and x % grain < S.CELL and y % grain < S.CELL and math.dist((x, y), target) < ABOUT:
+                if not field.blocked[cell] and x % grain < S.CELL and y % grain < S.CELL and math.dist((x, y), target) < max(AWAY.get(name, ABOUT) for name in pressed):
                     places += [(x - x % grain, y - y % grain, facing, drift, rising, name)
-                               for facing in (1, -1) for drift, rising in SS.MOVES for name in pressed]
+                               for facing in (1, -1) for drift, rising in SS.MOVES for name in pressed
+                               if math.dist((x, y), target) < AWAY.get(name, ABOUT)]
             # Followed until it can act again (and no further: a break after that is not the press's), each
             # way a search follows a state that cannot act (frame_beam's settle).
             programs = [R.Program((R.Step(SS.Place(origin, x, y, facing, pressed[name], drift, rising), 1, 1), *follow),
@@ -83,7 +88,7 @@ def survey(session, world, arena, tick, grain, log=print):
                 found += (x, y, slot) not in out
                 out[x, y, slot] = min(ticks, out.get((x, y, slot), ticks))
                 SS.keep(outcomes.setdefault((x, y, slot), {}), state, ticks, tick)
-            log(f'target {slot}: {found} places of {len(places) // (2 * len(SS.MOVES) * len(pressed))}')
+            log(f'target {slot}: {found} places of {len({(x, y) for x, y, *_ in places})}')
     finally:
         base.close()
     return out, {key: sorted(kinds.values()) for key, kinds in outcomes.items()}

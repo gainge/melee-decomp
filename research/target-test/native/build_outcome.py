@@ -429,9 +429,10 @@ static void route_summary(NativeRouteSummary* s) {
     s->x = fp->cur_pos.x; s->y = fp->cur_pos.y;
     s->vx = fp->self_vel.x; s->vy = fp->self_vel.y;
     /* The item in hand, its kind from 1. With one, whether a throw now would be strong: a direction the stick
-     * came to fewer ticks ago than ftCo_80095328 asks (bit 0 across, bit 1 up or down). */
+     * came to fewer ticks ago than ftCo_80095328 asks (bit 0 across, bit 1 up or down). With none, whether the
+     * fighter's one tether of this air is spent (bit 2): the same press then does nothing. */
     s->hand = fp->item_gobj ? 1 + GET_ITEM(fp->item_gobj)->kind : 0;
-    s->taps = !s->hand ? 0 : (fp->active_sticky.lstick.x < p_ftCommonData->x3FC) | (fp->active_sticky.lstick.y < p_ftCommonData->x3FC) << 1;
+    s->taps = !s->hand ? fp->used_tether << 2 : (fp->active_sticky.lstick.x < p_ftCommonData->x3FC) | (fp->active_sticky.lstick.y < p_ftCommonData->x3FC) << 1;
 }
 
 int native_route_state(char* out,size_t size,unsigned tick,bool terminal) {

@@ -151,11 +151,16 @@ BUTTONS = ((), ('X',), ('A',), ('B',), ('L',))
 # Of a fighter that comes by items it can throw, Z as well: with a Beam Sword in hand A swings it, and in the air Z alone
 # lets an item fall. Last, so that every other pad has the number it has without.
 THROWERS = frozenset(('peach',))
+# And of a fighter with a tether: Z is that in the air, once until it stands again, and a grab as long as it on the ground. It
+# strikes as it goes out, holds the fighter to a wall it meets, and a press of A there reels in and throws the fighter up.
+# (Of Link and Young Link it is also what throws a bomb.) By the motion the fighter hangs in, ftLk_MS_ and ftSs_MS_AirCatchHit.
+TETHERS = {'link': 361, 'young-link': 361, 'samus': 358}
 # Half tilts give what a full tilt cannot on a state's first tick: a walk, a tilt attack, a finer drift.
 HALF = ((-40, 0), (40, 0), (0, 40), (0, -40))
 STICKS = ((0, 0),) + tuple(xy for name, xy in sorted(T.STICKS.items()) if name != 'neutral') + HALF
 SHIELD = BUTTONS.index(('L',)) * len(STICKS)
 JUMP = BUTTONS.index(('X',)) * len(STICKS)
+ATTACK = BUTTONS.index(('A',)) * len(STICKS)
 SPECIAL = BUTTONS.index(('B',)) * len(STICKS)
 SQUAT = 24      # ftCo_MS_KneeBend
 SHIELDING = (178, 179, 182)      # ftCo_MS_GuardOn, Guard, GuardReflect: a shield going up, held, and new to a full press; each drops through a platform
@@ -223,7 +228,7 @@ SLOTS = 1 << 15                   # states an arena holds at once: address space
 
 def buttons_of(origin):
     """The buttons a search presses with the origin's fighter."""
-    return BUTTONS + ((('Z',),) if D.resolve_setup(origin.setup)[0].name in THROWERS else ())
+    return BUTTONS + ((('Z',),) if D.resolve_setup(origin.setup)[0].name in THROWERS | TETHERS.keys() else ())
 
 
 def pads_of(origin):
@@ -248,8 +253,9 @@ def physical(state):
 
 def grip(state):
     """What an item in hand adds to what the fighter can do from here: (the item, how a throw would come out), or
-    nothing. The same press throws, swings or attacks by the one, and throws harder or softer by the other."""
-    return (state['hand'], state['taps']) if state.get('hand') else ()
+    nothing. The same press throws, swings or attacks by the one, and throws harder or softer by the other. With
+    no item, a tether already spent in this air takes a press away."""
+    return (state['hand'], state['taps']) if state.get('hand') or state.get('taps') else ()
 
 
 def kind(state, held):
@@ -675,7 +681,7 @@ class Beam:
         # outcome of the fighter's roll, pad + plain * outcome. Only a tick that draws tries them (expand).
         self.plain, self.site, self.steered = len(self.pads), RS.site_of(origin), 0
         self.stream = self.site.stream if self.site is not None else ()
-        self.flight = THROWN if len(buttons_of(origin)) > len(BUTTONS) else PROMISE
+        self.flight = THROWN if D.resolve_setup(origin.setup)[0].name in THROWERS else PROMISE
         if self.site is not None:
             self.pads += [RS.steered(origin, pad, self.site.id, outcome) for outcome in range(1, self.site.options + 1)
                           for pad in self.pads[:self.plain]]
@@ -928,11 +934,17 @@ class Beam:
         self.mashing = [{side: tuple(R.Step(self.pads[stick + SPECIAL * ((step + first) % 2)], 0, 1, 'free') for step in range(HORIZON))
                          for side, stick in self.sticks.items()} for first in (0, 1)]
         self.holding = {side: (R.Step(self.pads[stick + SPECIAL], 0, HORIZON, 'free'),) for side, stick in self.sticks.items()}
+        # Hanging by a tether: the same with A, which reels it in. Let go of, a hang is a fall from where it is.
+        self.reeling = [{side: tuple(R.Step(self.pads[stick + ATTACK * ((step + first) % 2)], 0, 1, 'free') for step in range(HORIZON))
+                         for side, stick in self.sticks.items()} for first in (0, 1)]
         self.dropped = (R.Step(self.pads[self.dropping[0]], 1, 1), *self.rest[0])
         self.worked = {}
         for move in (self.attributes.climbs['worked'] if self.lift is not None else ()):
             for motion in move['motions']:
                 self.worked[motion] = move['way']
+        hang = TETHERS.get(D.resolve_setup(self.session.origin.setup)[0].name)
+        if hang is not None:
+            self.worked[hang] = 'reel'
         # Into a wall and off it (settle): the stick held to the wall until the fighter is against it and
         # falling, thrown the other way for two ticks, and let go. For the motions of the moves that climb,
         # where the fighter has a jump off a wall at all.
@@ -1897,10 +1909,10 @@ class Beam:
             # followed with the stick alone, a special that rises while its button is pressed again and
             # again is a state about to fall, at every tick of its rise.
             aerial = aerial or self.worked.get(motion)
-            press = (state['tick'] + 1) % 2 if aerial in ('shield', 'mash') else 0
+            press = (state['tick'] + 1) % 2 if aerial in ('shield', 'mash', 'reel') else 0
             rests = (self.landing[press] if aerial == 'shield' else self.mashing[press] if aerial == 'mash'
-                     else self.holding if aerial == 'hold' else self.rest)
-            button = SHIELD * press if aerial == 'shield' else SPECIAL * press if aerial == 'mash' else SPECIAL if aerial == 'hold' else 0
+                     else self.reeling[press] if aerial == 'reel' else self.holding if aerial == 'hold' else self.rest)
+            button = ATTACK * press if aerial == 'reel' else SHIELD * press if aerial == 'shield' else SPECIAL * press if aerial == 'mash' else SPECIAL if aerial == 'hold' else 0
             followed, known = self.settled.setdefault(fine, {}), node.ends or {}
             if motion in self.offwall and state['ground_or_air']:
                 # Inside a move that climbs, with a wall to jump off somewhere: followed into a wall to each
@@ -1941,7 +1953,7 @@ class Beam:
                     TALLY[fine, side] = ('began' if free(node.state) else 'went on', 'air' if state['ground_or_air'] else 'ground', state['tick'])
                 # With checkpoints: the state at every break on the way, for the tick of each (fell). One
                 # program to each pad and way of following, made once: an arena sends it as first packed.
-                which = (pad, press if aerial in ('shield', 'mash') else None, side, aerial)
+                which = (pad, press if aerial in ('shield', 'mash', 'reel') else None, side, aerial)
                 program = self.followers.get(which)
                 if program is None:
                     way = self.offthewall[side] if walled else self.dropped if side == DROPPED else rests[side]
@@ -2008,7 +2020,7 @@ class Beam:
                     continue
                 if self.stream and not self.reachable(state, state['position'], end['position']):
                     continue
-                press = (state['tick'] + 1) % 2 if aerial in ('shield', 'mash') else 0
+                press = (state['tick'] + 1) % 2 if aerial in ('shield', 'mash', 'reel') else 0
                 family = asked.setdefault(id(node), (node, [], []))
                 for look in looks:
                     which = (pad, press, 'look', look, aerial, side)
@@ -2057,7 +2069,7 @@ class Beam:
     def holding_for(self, look, aerial, press, side=0):
         """settle()'s steps with the stick let go, or held to a side, every tick of them asking for an outcome."""
         ask = lambda pad: self.pads[pad + self.sticks[side] + self.plain * look]
-        button = {'shield': SHIELD, 'mash': SPECIAL}.get(aerial)
+        button = {'shield': SHIELD, 'mash': SPECIAL, 'reel': ATTACK}.get(aerial)
         if button is not None:
             return tuple(R.Step(ask(button * ((step + press) % 2)), 0, 1, 'free') for step in range(HORIZON))
         return (R.Step(ask(SPECIAL if aerial == 'hold' else 0), 0, HORIZON, 'free'),)
