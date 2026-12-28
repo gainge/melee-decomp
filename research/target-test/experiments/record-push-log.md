@@ -2487,3 +2487,17 @@ base, that order searched anew from the origin by the known routes' ways, came t
 
 - Two neighbours stood level or ahead late and lost the end: 8 before 7 (868 for 869 at the ninth target), and 0 before 7 (638 for 730 at the seventh).
 - Its slowest legs are 9 to 7 (203 ticks, 3.2 times the straight way: he falls below the middle platform and climbs again) and 8 to 0 (155, out of the shaft).
+
+**12.99: 904 ticks, 779 frames** (`beam-bowser-ness-779-01`, `matched_terminal`, registered, Lua `local/lua-out/bowser-ness-12-99.lua` verified), 81 frames under the record. It breaks 1 2 3 7 9 8 0 5 6 4. By the second descent
+(3 h, 21 neighbours answered), its base the 960:
+
+| | Order | Ticks |
+|---|---|---:|
+| 1 after 2 and 3 | 2 3 1 9 7 8 0 5 6 4 | 951 |
+| 7 before 9 | 2 3 1 7 9 8 0 5 6 4 | 934 |
+| Trimmed; the sooner of two passes (1 came first again); trimmed | 1 2 3 7 9 8 0 5 6 4 | 924, 905, **904** |
+
+- **The move that won was 115 ticks behind at its fourth target** (457 for 342): he climbs past 9 to the top for 7 and takes 9 and 8 on the way down on the inside, by claws through the walls, where the 948 climbed twice and went down
+  the shaft. As on Ice Climbers' course, a neighbour far behind where it parts was the one worth having. The first descent had asked 7 before 9 of the 960 and lost it.
+- No flame: it makes no draw, and natively it plays the same to the tick on the plain boot (`bowser-on-ness-cal-01`), so it needs no code. The capture was made with the code on.
+- The loop ended by its hours (11 h 45 min from its last launch). It was still gaining: the 904's neighbours are unasked, and of other shapes only `5 6 7 8 0 9 1 2 3 4` was refined (1042).
