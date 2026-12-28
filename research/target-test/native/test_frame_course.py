@@ -444,6 +444,37 @@ def check_first_jobs(folder):
     return out['two'][0]
 
 
+def check_first_refill(folder):
+    """A first round's search that gives up has another in its place, asked from what the round has met; none once a route is kept."""
+    out = {}
+    for name, ends in (('lost', {}), ('kept', {'a': 500})):
+        started = []
+
+        def stand_in(tool, arguments, log):
+            arguments = list(map(str, arguments))
+            if tool != 'frame_orders.py':
+                return Done()
+            output = Path(arguments[arguments.index('--output') + 1])
+            output.mkdir(parents=True, exist_ok=True)
+            ticks = ends.get(output.name)
+            found = output / 'order-00.json'
+            if ticks:
+                found.write_text(route(ticks))
+            entry = {'order': [1, 0], 'ticks': ticks, 'route': str(found) if ticks else None, **({} if ticks else {'gave': 'patience'})}
+            (output / 'report.json').write_text(json.dumps({'searched': [entry]}))
+            started.append((output.name, arguments))
+            return Lasting({'a': 3, 'b': 6}.get(output.name, 12))
+
+        course = C.Course(C.parse(['--case', str(folder / 'case.json'), '--output', str(folder / f'refill-{name}'), '--build-dir', str(folder), '--poll', '0',
+                                   '--no-shots', '--apart', '0.33', '--arena', '30', '--first-jobs', '2', '--refills', '2']), stand_in)
+        course.orders(1)
+        out[name] = [search for search, _ in started]
+        waited = dict(started)['c']
+        assert str(folder / f'refill-{name}' / 'round-01' / 'a' / 'report.json') in waited, 'one that waited is asked from what those before it met'
+    assert out['kept'] == ['a', 'b', 'c'] and out['lost'][:3] == ['a', 'b', 'c'] and len(out['lost']) == 5, ('two refills at most', out)
+    return out['lost']
+
+
 def check_descents_fit(folder):
     """A phase makes as many of its descents as there is time for, and one with no time for any says so."""
     asked = {}
@@ -568,6 +599,8 @@ def main():
         report['descend_beam'] = check_descend_beam(case(folder))
     with tempfile.TemporaryDirectory() as folder:
         report['first_jobs'] = check_first_jobs(case(folder))
+    with tempfile.TemporaryDirectory() as folder:
+        report['first_refill'] = check_first_refill(case(folder))
     with tempfile.TemporaryDirectory() as folder:
         report['descents_fit'] = check_descents_fit(case(folder))
     with tempfile.TemporaryDirectory() as folder:

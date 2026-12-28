@@ -315,6 +315,22 @@ def begin(candidate, routes, starts, legs, start, route):
     return tick, Path(path) if path else None
 
 
+def stranded(rows, order, moved):
+    """(target, ticks spent) where a search was given up at a target it could not leave, from its log's rows; None
+    where it was given up on the way to the next.
+
+    Either it came no nearer the next target than it began, as at the foot of the shaft on Samus's course, or no
+    state of its ever stood after the break: every one fell from there. Nearness alone does not say that. A last
+    jump off no ground is headway by the guide for as long as it rises, as under the ledge on Ness's course."""
+    late = next((row for row in reversed(rows) if row['event'] == 'late'), None)
+    since = late and next((row['tick'] for row in rows if row['event'] == 'stage' and row['stage'] == late['stage'] - 1), None)
+    if since is None or late['stage'] < 2 or late.get('why') not in ('patience', 'dead'):
+        return None
+    first, least = late.get('headway') or (0.0, 0.0)
+    fell = not any(row['event'] == 'sound' and row['stage'] >= late['stage'] - 1 for row in rows)
+    return (order[late['stage'] - 2], FIRST * (late['tick'] - max(since, moved))) if fell or least > STUCK * first > 0.0 else None
+
+
 class Costs:
     """What each pair of consecutive targets is expected to take, in ticks (`None` stands for the place the
     fighter first moves from). A pair a route searched whole has taken costs the fewest ticks it took. Any
@@ -1160,12 +1176,20 @@ def main(argv=None):
         costs.fit()
         return tuple(found[:-1]), breaks[:-1], path
 
+    def confine(rows, order):
+        """A target a search could not leave (stranded): the model, charged for the one pair, picked such a
+        target again with each of the others after it in turn. Every pair from there is taken to cost as
+        much, until some search takes one."""
+        found = stranded(rows, order, moved)
+        if found is not None:
+            costs.left[found[0]] = max(costs.left.get(found[0], 0.0), found[1])
+
     def reached(name, order):
         """What a search that was given up still measured: the ticks between the stages it reached in turn."""
         ticks = {}
         late = None
-        for line in (args.output / f'{name}.log.jsonl').read_text().splitlines():
-            row = json.loads(line)
+        rows = [json.loads(line) for line in (args.output / f'{name}.log.jsonl').read_text().splitlines()]
+        for row in rows:
             if row['event'] == 'stage':
                 ticks[row['stage']] = row['tick']
             elif row['event'] == 'late':
@@ -1181,14 +1205,7 @@ def main(argv=None):
             pair = (order[late['stage'] - 2] if late['stage'] > 1 else None, order[late['stage'] - 1])
             spent = FIRST * (late['tick'] - max(ticks[late['stage'] - 1], moved))
             costs.least[pair] = max(costs.least.get(pair, 0.0), spent)
-            first, since = late.get('headway') or (0.0, 0.0)
-            if pair[0] is not None and since > STUCK * first > 0.0:
-                # It never came nearer the target than it began: the search was given up at the target
-                # before, not on the way. The target at the foot of the shaft on Samus's course is such
-                # a place, and the model, charged for the one pair, picked it again with each of the
-                # others after it in turn. Every pair from there is taken to cost as much, until some
-                # search takes one.
-                costs.left[pair[0]] = max(costs.left.get(pair[0], 0.0), spent)
+            confine(rows, order)
         costs.fit()
         return late and late.get('why', 'late')
 
@@ -1325,6 +1342,9 @@ def main(argv=None):
             if entry.get('reached') and Path(entry['reached']).exists():
                 starts.append(begun(Path(entry['reached'])))
                 ways.append(Path(entry['reached']))
+                log = Path(entry['reached'].replace('.reached.json', '.log.jsonl'))
+                if log.exists():
+                    confine([json.loads(line) for line in log.read_text().splitlines()], entry['order'])
             if entry.get('route') and Path(entry['route']).exists():
                 found = measured(Path(entry['route']))
                 routes.append((tuple(found[0]), found[1], Path(entry['route'])))

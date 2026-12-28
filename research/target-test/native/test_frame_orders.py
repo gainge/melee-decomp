@@ -143,6 +143,18 @@ def check_ranked():
     assert len(O.nearby(range(10))) == 81
 
 
+def check_stranded():
+    def rows(headway, *sound, why='patience'):
+        return [*({'event': 'sound', 'stage': stage, 'tick': 90} for stage in sound), {'event': 'stage', 'stage': 1, 'tick': 100},
+                {'event': 'stage', 'stage': 2, 'tick': 200}, {'event': 'late', 'stage': 3, 'tick': 600, 'why': why, 'headway': headway}]
+    order, spent = (4, 7, 5), O.FIRST * 400
+    assert O.stranded(rows([120.0, 118.0], 0, 1, 2), order, 40) == (7, spent), 'no nearer the next target than it began'
+    assert O.stranded(rows([120.0, 40.0], 0, 1, 2), order, 40) is None, 'given up on the way to the next'
+    assert O.stranded(rows([560.0, 140.0], 0, 1), order, 40) == (7, spent), 'nearer only as it fell'
+    assert O.stranded(rows([560.0, 140.0], 0, 1, why=None), order, 40) is None, 'a deadline says nothing of the target'
+    assert O.stranded(rows([560.0, 140.0])[-1:], order, 40) is None, 'nor a stage the log has no break of'
+
+
 def check_joins():
     """joins(): one route's way to a set of targets, joined with another's way on from the same place."""
     # Both have targets 0, 1 and 2 down with 2 last: `b` fifty ticks the sooner there, `a` a hundred the sooner from there on.
@@ -455,6 +467,7 @@ def main():
     parser.add_argument('--report', type=Path, help="where the gate keeps this run's result")
     args = parser.parse_args()
     check_ranked()
+    check_stranded()
     check_joins()
     check_known_sooner()
     check_joint()

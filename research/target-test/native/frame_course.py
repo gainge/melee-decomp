@@ -191,6 +191,7 @@ class Course:
         if pool:
             self.pool(share=True)
         kept = self.screen(folder, common, resume(), arena) if args.screen and self.state['best'] is not None else []
+        afar = None
         if self.state['best'] is None:
             # (Without a seed, from the origin with nothing to beat; a round that completes nothing is asked so
             # again, resuming from what its searches given up had reached.)
@@ -200,8 +201,8 @@ class Course:
                 # With nothing to go by, three orders far apart side by side, each the model's pick among
                 # those unlike the others': which way round a course goes is settled by the first route
                 # kept, and one first search says little of an order's worth.
-                asked = {kind: ['--seed', '--tries', 1, '--arena', shares[kind], '--apart', args.apart, '--claims', folder / 'claims', *resume()]
-                         for kind in kinds}
+                afar = lambda kind: ['--seed', '--tries', 1, '--arena', shares[kind], '--apart', args.apart, '--claims', folder / 'claims', *resume()]
+                asked = {kind: afar(kind) for kind in kinds}
         else:
             # Three side by side, each with a third of the arena, sharing a folder of claims. (With the moves
             # to one search and the picks to another, a round in which no move was hoped better left a third
@@ -215,6 +216,9 @@ class Course:
         def start():
             while waiting and sum(process.poll() is None for process in running.values()) < jobs:
                 name = waiting.pop(0)
+                if afar:
+                    # (Asked as it starts: one that waited its turn goes by what those before it met.)
+                    asked[name] = afar(name[0])
                 running[name] = self.run('frame_orders.py', [*common, *asked[name], '--output', folder / name, '--vocabulary', vocabulary[name]],
                                          folder / f'{name}.log')
 
@@ -234,6 +238,15 @@ class Course:
                 (folder / 'stop').write_text('')
             for name in [name for name, process in running.items() if process.poll() is not None and name not in ended]:
                 ended.add(name)
+                # A first round's search that gave up leaves the round an order short, and its share idle for as long as the others
+                # take: hours, on a long course. Another order is searched in its place while none of the round has been completed.
+                written = [folder / other / 'report.json' for other in running if (folder / other / 'report.json').exists()]
+                if (afar and refills < args.refills and not (folder / 'stop').exists() and folder / name / 'report.json' in written
+                        and any(entry.get('gave') for entry in json.loads((folder / name / 'report.json').read_text())['searched']) and not self.searched(written)):
+                    refills += 1
+                    again = f'{name[0]}-{refills}'
+                    vocabulary[again], asked[again] = vocabulary[name], None
+                    waiting.append(again)
                 # A search that has made its orders while the others are still at theirs leaves its share of
                 # the host idle until they end: on Zelda's course one gave up on its pick in minutes and its
                 # third sat for most of an hour. Another takes its share, with what the round has learned.
