@@ -2469,7 +2469,7 @@ flame, case `bowser-on-ness-rng-cal-01`, `course-77`: no seed, his vocabulary fr
 | Asked for | First search | Trimmed | One pass at 500 |
 |---|---:|---:|---:|
 | 1 2 3 9 8 7 0 5 6 4 | 1182 | 1127 | **984** |
-| 5 6 7 8 0 9 1 2 3 4 | 1174 | 1089 | under way |
+| 5 6 7 8 0 9 1 2 3 4 | 1174 | 1089 | 1054 (then 1042) |
 | 2 3 1 6 5 0 9 7 8 4 | 1190 | | |
 
 - Where the pass gained: 2 and 3 on one tick (131 apart in the first search), and 9 from there in 172 ticks for 212. Two of its inputs steer the flame, so it needs the flame's code as it stands.
@@ -2481,3 +2481,9 @@ flame, case `bowser-on-ness-rng-cal-01`, `course-77`: no seed, his vocabulary fr
 - **Shield drops broke every search of a fighter with a steered code** (since 9d3c44d9b): the drop's pad is past the vocabulary's table where a steered roll is asked for. Five searches ended so within minutes of a shield on
   the middle platform, and the loop took them for a round that kept nothing. Both fixed; a round whose searches all fail ends the loop. The two faults and the restart cost some hour and a half.
 - Time from the first launch: 5 h 20 min to the route, about 3 h 45 min of it from the last restart.
+
+**13.72: 948 ticks, 823 frames** (`beam-bowser-ness-823-01`, `matched_terminal`, registered, Lua `local/lua-out/bowser-ness-13-72.lua` verified), the same order, 37 frames under the record. The 984 trimmed to 975. The descent's own
+base, that order searched anew from the origin by the known routes' ways, came to 960; none of its twelve neighbours came through in 2.7 h. Refined: 956, 953, 948.
+
+- Two neighbours stood level or ahead late and lost the end: 8 before 7 (868 for 869 at the ninth target), and 0 before 7 (638 for 730 at the seventh).
+- Its slowest legs are 9 to 7 (203 ticks, 3.2 times the straight way: he falls below the middle platform and climbs again) and 8 to 0 (155, out of the shaft).
