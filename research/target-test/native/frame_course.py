@@ -69,6 +69,7 @@ def ticks_of(path):
 
 DEFERRED = 0.15  # how far behind the best a base a phase skipped may be and still be an escape's
 SURVEYED = ('shots', 'commit', 'behind', 'aims', 'volleys', 'windows', 'shot_outcomes')   # what shot_survey writes to a vocabulary, per course
+SURVEYS = tuple(key for key in SURVEYED if key not in ('shots', 'commit')) + ('relative', 'strikes', 'outcomes', 'launches', 'throws')   # and every other survey's
 LATE_LEAD = 0.7   # the share of an order's targets down at the least, for a lead to make an ask a near miss (near_misses)
 
 
@@ -1025,9 +1026,12 @@ class Course:
                         for shot, ticks in shots.items():
                             known[shot] = min(ticks, known.get(shot, ticks))
                     kept.setdefault('commit', {}).update(read.get('commit', {}))
-                    for key in ('windows', 'launches'):
+                    # What a survey wrote is a course's, whole: taken where the folder's copy, which a loop run again has
+                    # from before the survey, knows nothing of that course.
+                    for key in SURVEYS:
                         for course, surveyed in read.get(key, {}).items():
-                            kept.setdefault(key, {}).setdefault(course, surveyed)
+                            if surveyed and not kept.setdefault(key, {}).get(course):
+                                kept[key][course] = surveyed
         if kept is None:
             return False
         tidy.publish(self.vocabulary, pickle.dumps(kept))

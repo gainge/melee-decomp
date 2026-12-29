@@ -486,6 +486,22 @@ def check_first_refill(folder):
     return out['lost']
 
 
+def check_pooled(folder):
+    """A survey made by a loop run again on its folder, whose own vocabulary is from before it, is every copy's after the
+    copies are put together; one the folder's copy has stays as it is."""
+    course = C.Course(C.parse(['--case', str(folder / 'case.json'), '--output', str(folder / 'pooled'), '--build-dir', str(folder), '--poll', '0']), lambda *_: Done())
+    plain = {'pads': 3, 'grain': (1.0, 0.25), 'later': 3, 'known': {}, 'shots': {}, 'commit': {}}
+    course.vocabulary.write_bytes(C.pickle.dumps({**plain, 'strikes': {'there': {(1, 1, 0): 4}, 'here': {}}}))
+    for path in course.vocabularies:
+        path.write_bytes(C.pickle.dumps({**plain, **{key: {'here': {(0, 0, 1): 9}, 'there': {(1, 1, 0): 7}} for key in C.SURVEYS}}))
+    assert course.pool(share=True)
+    for path in (course.vocabulary, *course.vocabularies):
+        read = C.pickle.loads(path.read_bytes())
+        assert all(read[key]['here'] == {(0, 0, 1): 9} for key in C.SURVEYS), path
+        assert read['strikes']['there'] == {(1, 1, 0): 4}, path
+    return len(C.SURVEYS)
+
+
 def check_failed(folder):
     """A round whose searches all fail ends the loop and says where to look; one that lost some goes on."""
     class Failed(Done):
@@ -662,6 +678,8 @@ def main():
         report['first_refill'] = check_first_refill(case(folder))
     with tempfile.TemporaryDirectory() as folder:
         report['failed'] = check_failed(case(folder))
+    with tempfile.TemporaryDirectory() as folder:
+        report['pooled'] = check_pooled(case(folder))
     with tempfile.TemporaryDirectory() as folder:
         report['descents_fit'] = check_descents_fit(case(folder))
     with tempfile.TemporaryDirectory() as folder:
