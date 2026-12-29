@@ -2501,3 +2501,32 @@ base, that order searched anew from the origin by the known routes' ways, came t
   the shaft. As on Ice Climbers' course, a neighbour far behind where it parts was the one worth having. The first descent had asked 7 before 9 of the 960 and lost it.
 - No flame: it makes no draw, and natively it plays the same to the tick on the plain boot (`bowser-on-ness-cal-01`), so it needs no code. The capture was made with the code on.
 - The loop ended by its hours (11 h 45 min from its last launch). It was still gaining: the 904's neighbours are unasked, and of other shapes only `5 6 7 8 0 9 1 2 3 4` was refined (1042).
+
+## Bowser on Kirby's course, from nothing (2026-12-29)
+
+The user's third frontier test: RTA 11.21 (797 ticks or fewer beat it; no TAS listed). Standard rules, steered flame, case `bowser-on-kirby-rng-cal-01`, no target moves. Ness's settings (orders at 1000, passes and descents at
+500), his vocabulary from the unattended loops, no seed. `course-78` and `course-79` were stopped for the faults below; `course-80` is the loop.
+
+**10.73: 769 ticks, 644 frames, 0.48 s under the record** (`beam-bowser-kirby-644-01`, pared, `matched_terminal` over all 769, registered, Lua `local/lua-out/bowser-kirby-10-73.lua` verified). A first search, not refined yet.
+It breaks 1 8 4 6 5 3 0 2 7 9: target 1 through its wall from the ledge on its left at 173, and 9 from below at the end, falling.
+
+| | Order | Ticks |
+|---|---|---:|
+| First to complete; refined twice | 8 4 6 5 3 1 0 2 7 9 | 858, 850, 837 |
+| A descent of 2 h, eight neighbours | none sooner | 846 |
+| A round of passes, the attack survey lost (below) | 8 4 5 6 3 1 0 2 7 9 | 835 |
+| The survey on, detours priced | **1 8 4 6 5 3 0 2 7 9** | **769** |
+
+- **How far it was unattended.** The order and every input are the loop's. The user, looking at the 858, asked whether the system knew that 1 can be hit through the wall from the left; the attack survey (`--strikes`), off in every
+  recommended setting, was turned on for that, and the order search changed to make use of it. Without the question the loop would have gone on round the right: three searches and a descent had.
+- **Faults found, each general, each with a test:**
+  - A teeter at an edge was no free state to the runner or the beam, and a state's end was handed on past its own tick: 140 ticks of the best of a beam standing at an edge (2b5115b7f, host-30).
+  - A fighter's climbs were measured under the roof the course starts it beneath, and the best of any course kept only for each build. On Kirby's course both of his jumps came to 31.6 for 57.7. On Luigi's no fighter had an aerial
+    jump (Popo, Game & Watch, Peach): **their searches there were all made so** (fd5470b4e).
+  - The climbing guide rounded height and climb down apart, so a climb that makes a floor by two units closed as the fighter left the ground for it (62bb16e68).
+  - A search given up was charged at the last target it was asked for and not the last it broke (d74b827e7).
+  - The passes asked for a target only where the path crosses a place it breaks from; a few steps aside now counts, there and back (06da14475). With the survey and without this the model's orders were the same as without either.
+  - A resumed loop's survey was lost in the merge of its vocabularies (6eb2a4e81): a round of 2 h 35 min went without it.
+  - A pair given up from one side of a target was held against it from the other (da2010944): the order that won had been given 84 ticks to break its first target in.
+- Two flame places stay unexplained: at target 8 from inside the hollow left wall, where a search hovered 270 ticks and fired nothing.
+- From the first launch to the route: 13 h 45 min, more than half of it on the faults.
