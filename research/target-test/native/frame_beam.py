@@ -228,14 +228,32 @@ SEARCH, STATE = 4.0, 0.00175
 SLOTS = 1 << 15                   # states an arena holds at once: address space until used, and a band's frontier is many beams
 
 
-def buttons_of(origin):
-    """The buttons a search presses with the origin's fighter."""
-    return BUTTONS + ((('Z',),) if D.resolve_setup(origin.setup)[0].name in THROWERS | TETHERS.keys() else ())
+def tether_of(origin):
+    """The motions of the fighter's tether, its cast and its hang, or none."""
+    return TETHERS.get(D.resolve_setup(origin.setup)[0].name, ())
 
 
-def pads_of(origin):
+def buttons_of(origin, tether=False):
+    """The buttons a search presses with the origin's fighter, its tether among them or not."""
+    return BUTTONS + ((('Z',),) if D.resolve_setup(origin.setup)[0].name in THROWERS or tether and tether_of(origin) else ())
+
+
+def pads_of(origin, tether=False):
     """How many pads that is: what a Vocabulary of the fighter's is made for."""
-    return len(buttons_of(origin)) * len(STICKS)
+    return len(buttons_of(origin, tether)) * len(STICKS)
+
+
+def vocabulary_of(origin, path=None, tether=False, seed=0):
+    """The fighter's vocabulary: what `path` holds, else a fresh one. Whether its pads have the tether is settled where
+    it is made and is the file's from then on, so that every survey and search of a loop presses what its vocabulary
+    was made for: read by one made for other pads, a file is as good as empty."""
+    require(not tether or tether_of(origin), 'this fighter has no tether')
+    held = pickle.loads(path.read_bytes())['pads'] if path is not None and path.exists() else None
+    require(not tether or held in (None, pads_of(origin, True)), f'{path} was made without the tether: begin a new one for --tether')
+    vocabulary = Vocabulary(pads_of(origin, tether or held == pads_of(origin, True)), seed)
+    if held is not None:
+        vocabulary.load(path)
+    return vocabulary
 
 
 def drops(state):
@@ -678,7 +696,8 @@ class Beam:
         self.arena = arena      # where the frontier's states are kept and branched, if not in processes of their own
         origin = session.origin
         base = S.Actions(origin, 'full')
-        self.pads = [base.pad(buttons, stick) for buttons in buttons_of(origin) for stick in STICKS]
+        self.tethered = tether_of(origin) if vocabulary.pads == pads_of(origin, True) else ()
+        self.pads = [base.pad(buttons, stick) for buttons in buttons_of(origin, bool(self.tethered)) for stick in STICKS]
         # A steered origin (rng_steer.py): after the pads the vocabulary chooses among, the same pads asking for each
         # outcome of the fighter's roll, pad + plain * outcome. Only a tick that draws tries them (expand).
         self.plain, self.site, self.steered = len(self.pads), RS.site_of(origin), 0
@@ -945,7 +964,6 @@ class Beam:
             for motion in move['motions']:
                 self.worked[motion] = move['way']
         # From the cast on: what it will catch is not known until it does, and A does nothing before.
-        self.tethered = TETHERS.get(D.resolve_setup(self.session.origin.setup)[0].name, ())
         for motion in self.tethered:
             self.worked[motion] = 'reel'
         # Into a wall and off it (settle): the stick held to the wall until the fighter is against it and
@@ -3048,6 +3066,8 @@ def argument_parser():
     parser.add_argument('--frozen', action='store_true',
                         help="the vocabulary is read and not written, and no kind it knows is tried whole again: the "
                              "search is the same search each time it is run, and may share the file with others")
+    parser.add_argument('--tether', action='store_true',
+                        help="with a vocabulary not yet made: Link, Young Link or Samus has the tether on Z. One already made says for itself")
     parser.add_argument('--worker-gb', type=float, default=0.0,
                         help='gigabytes of memory to each of --arena\'s workers: the search holds no more states than that comes to (0: as many as its groups take)')
     parser.add_argument('--room', type=float, default=3.0,
@@ -3091,9 +3111,8 @@ def main(argv=None):
                 require(args.from_tick <= len(pads), '--from-tick is past the end of the route')
         if args.tables is not None:
             G.keep(args.tables)
-        vocabulary, learned = Vocabulary(pads_of(origin), args.seed), None
+        vocabulary, learned = vocabulary_of(origin, args.vocabulary, args.tether, args.seed), None
         if args.vocabulary is not None and args.vocabulary.exists():
-            vocabulary.load(args.vocabulary)
             learned = hashlib.sha256(args.vocabulary.read_bytes()).hexdigest()
         vocabulary.frozen = args.frozen
         with S.World(session, ticks=args.track_ticks, calibrate=False) as world, \

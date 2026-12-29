@@ -154,12 +154,14 @@
     "startup"
    ],
    "cases": [
-    "samus-samus19-20"
+    "samus-samus19-20",
+    "samus-samus-tether-01",
+    "samus-samus-tether-02"
    ],
    "limits": [
-    "The recording grapples only in the air (AirCatch, from tick 1267 to completion); the grounded grab and its throws are native only, and throws need a grabbed fighter, which a solo course has none of."
+    "Throws need a grabbed fighter, which a solo course has none of. A reel-in that ends on a ledge is unrecorded."
    ],
-   "next": "Record a grounded grab and an aerial grapple that reaches a wall."
+   "next": "Record a grapple that ends on a ledge if a course allows one."
   },
   {
    "id": "appeal",

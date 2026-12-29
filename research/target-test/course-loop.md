@@ -29,7 +29,7 @@ can also launch and follow a loop ([from the search dashboard](#from-the-search-
   sets the run's rules: an [IBG](#searching-with-ibg) loop starts from an IBG
   calibration instead.
 - **A build with the route arena:** any `gate.py` build on this host
-  (`build/host-28/native-gate` on this devbox). The arena needs Linux 6.7 or later.
+  (`build/host-29/native-gate` on this devbox). The arena needs Linux 6.7 or later.
 - **The fighter's vocabulary.** It is learned per fighter and shared between courses. A
   new fighter has none, and its first searches build it, which is most of their cost.
   Fighters' vocabularies are kept as `local/tour/<fighter>-vocabulary.pkl`. A loop
@@ -110,6 +110,7 @@ and `--beside` and `--partial` on Yoshi's. They differ from the parser's default
 | `--cycles` | Moving targets surveyed by phase (`window_survey.py`) into the loop's vocabularies before the first round. Without it a search prices a moving target as if it stood at every place of its travel at once. On Mewtwo's course one first search came to 428 with it and 434 without (one sample) |
 | `--intercept` | Moving targets priced by where they will be. For a course most of whose targets move, with `--rank-width 3000` |
 | `--throws` | For a fighter that comes by items ([Peach](peach.md)): the ways to each item and every throw of it surveyed before the first round (`throw_survey.py`), a quarter of an hour on Luigi's course |
+| `--tether` | For Link, Young Link and Samus: Z in every survey and search, so aerial tethers, grabs and the Links' bomb throws. Off by default: over nine first searches it came sooner in six and left two of Young Link's three unfinished ([evidence](experiments/tethers.md)). It is settled when the vocabulary is made, so begin with a new one |
 | `--survey 2` | Each later search first measures up to two untaken pairs of targets on their own stretches, so an order built on them is priced by measurement rather than hope |
 | `--beside` | A round given to the best route's pass also searches orders on the other half of the arena |
 | `--partial` | A pass of a route begins a few breaks before where the pass that made it first changed it |
@@ -148,7 +149,7 @@ systemd-run --user --unit=btt-loop-NAME -p MemoryMax=27G -p MemorySwapMax=0 \
   .venv/bin/python -B research/target-test/native/frame_course.py \
   --case research/target-test/local/phase5/FIGHTER-on-COURSE-cal-01-case/case.json \
   --output research/target-test/local/tour/course-NN-FIGHTER-COURSE \
-  --build-dir build/host-28/native-gate \
+  --build-dir build/host-29/native-gate \
   --vocabulary research/target-test/local/tour/FIGHTER-vocabulary.pkl \
   SETTINGS
 ```

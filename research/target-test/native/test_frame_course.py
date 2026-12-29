@@ -599,6 +599,29 @@ def check_seeded(folder):
     return near
 
 
+def check_tether(folder):
+    """--tether: every lane's vocabulary is made with it, one made without is refused, and so is a fighter with none."""
+    import pickle
+    import frame_beam as F
+    case = lambda name: C.HERE.parent / f'local/phase5/{name}-cal-01-case/case.json'
+    if not case('samus').exists() or not case('fox').exists():
+        return None
+    begin = lambda name, out, *more: C.Course(C.parse(['--case', str(case(name)), '--output', str(folder / out), '--build-dir', str(folder), *more]), None)
+    pads = lambda course: {pickle.loads(path.read_bytes())['pads'] for path in course.vocabularies if path.exists()}
+    count = len(F.STICKS) * len(F.BUTTONS)
+    assert pads(begin('samus', 'with', '--tether')) == {count + len(F.STICKS)}
+    assert pads(begin('samus', 'without')) == set(), 'made by the first survey or search, without it'
+    F.Vocabulary(count).save(folder / 'plain.pkl')
+    for name, out, more in (('samus', 'refused', ['--vocabulary', str(folder / 'plain.pkl')]), ('fox', 'none', [])):
+        try:
+            begin(name, out, '--tether', *more)
+        except ValueError as error:
+            assert 'tether' in str(error)
+        else:
+            raise AssertionError(f'{name} began with a tether')
+    return count + len(F.STICKS)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--executable', type=Path)
@@ -632,6 +655,8 @@ def main():
         report['descents_fit'] = check_descents_fit(case(folder))
     with tempfile.TemporaryDirectory() as folder:
         report['seeded'] = check_seeded(case(folder))
+    with tempfile.TemporaryDirectory() as folder:
+        report['tether'] = check_tether(Path(folder).resolve())
     if args.report:
         args.report.write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report))

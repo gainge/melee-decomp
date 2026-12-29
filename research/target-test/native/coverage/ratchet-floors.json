@@ -4614,6 +4614,114 @@
       ],
       "ibg": true,
       "rng_codes": true
+    },
+    {
+      "id": "link-link-tether-01",
+      "case_file": "research/target-test/local/phase5/link-tether-01-case/case.json",
+      "setup": {
+        "selection": 6,
+        "fighter": 6,
+        "stage": 50,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "5a92070b134a5dacae4f144ef07ccf59c58690feab5cec88fc3290a36645cd54",
+      "reference_sha256": "27eff1a35c382564f2748a30b3c8d6dcd7a02b8178f64817c05b9223a6a1b3d8",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 377,
+        "outcome": null
+      },
+      "floor": 0,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": []
+    },
+    {
+      "id": "young-link-young-link-tether-01",
+      "case_file": "research/target-test/local/phase5/young-link-tether-01-case/case.json",
+      "setup": {
+        "selection": 21,
+        "fighter": 20,
+        "stage": 42,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "fa05bce3562712cc8102f5ca5bd80ee53b8c9e5a8500f0d0c2bd0f3742967021",
+      "reference_sha256": "fa94b7b4a963a3fe89ca6ae852d1e1e1fbfe92c0c7333c411ce8403fae249db9",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 426,
+        "outcome": null
+      },
+      "floor": 0,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": []
+    },
+    {
+      "id": "samus-samus-tether-01",
+      "case_file": "research/target-test/local/phase5/samus-tether-01-case/case.json",
+      "setup": {
+        "selection": 16,
+        "fighter": 13,
+        "stage": 59,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "f172d791a6819bfc52f1a6b8e4e9f3b67c317726258f8f26661df7840ad199d8",
+      "reference_sha256": "df84f5061b75b64c420490d78b6c1c33467ea33845cd37511e2db884e9336bc8",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 379,
+        "outcome": null
+      },
+      "floor": 0,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": []
+    },
+    {
+      "id": "samus-samus-tether-02",
+      "case_file": "research/target-test/local/phase5/samus-tether-02-case/case.json",
+      "setup": {
+        "selection": 16,
+        "fighter": 13,
+        "stage": 59,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "a9631625f967460ea738405c559f7a32774e8f315797c6a494ffeda07353447c",
+      "reference_sha256": "a494971c97d27f77b28f5df5c300504ae69781e2e80f6dc3d8abaa9ad2f190e4",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 480,
+        "outcome": null
+      },
+      "floor": 0,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": []
     }
   ]
 }

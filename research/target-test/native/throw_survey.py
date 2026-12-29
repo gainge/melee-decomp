@@ -229,9 +229,7 @@ def main(argv=None):
                 entries[hand] += [(tick + (STAND if row[2] else 1) + (HELD if row[5].startswith('held') else 0), *row) for row in found]
                 print(json.dumps({'item': hand, 'tick': tick, 'places': len(found), 'most': max((len(row[-1]) for row in found), default=0),
                                   'seconds': round(time.time() - started, 1)}), flush=True)
-    vocabulary = F.Vocabulary(F.pads_of(origin))
-    if args.vocabulary.exists():
-        vocabulary.load(args.vocabulary)
+    vocabulary = F.vocabulary_of(origin, args.vocabulary)
     vocabulary.throws[origin.id] = {'ways': ways, 'items': {hand: dict(zip(('relative', 'timed'), split(rows, track))) for hand, rows in entries.items()}}
     vocabulary.save(args.vocabulary)
     print(json.dumps({'origin': origin.id, 'seconds': round(time.time() - started, 1), 'items': {

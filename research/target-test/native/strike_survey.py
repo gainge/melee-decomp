@@ -29,7 +29,6 @@ from pathlib import Path
 import time
 
 import arena as A
-import definitions as D
 import frame_beam as F
 import route as R
 import shot_survey as SS
@@ -43,17 +42,17 @@ REACH = 40          # ticks from a press a break is the press's
 BATCH = 512
 
 
-def presses(origin):
+def presses(origin, tether=False):
     """The attacks: the aerials (on the ground, the tilts and smashes of the same sticks), the specials
-    but the neutral one, whose projectile is shot_survey's, and the tether of a fighter that has one."""
+    but the neutral one, whose projectile is shot_survey's, and the tether where the vocabulary has it."""
     out = {f'A-{name}': origin.pad(('A',), stick=T.STICKS[name]) for name in ('neutral', 'up', 'down', 'left', 'right')}
     out.update({f'B-{name}': origin.pad(('B',), stick=T.STICKS[name]) for name in ('up', 'down', 'left', 'right')})
-    if D.resolve_setup(origin.setup)[0].name in F.TETHERS:
+    if tether and F.tether_of(origin):
         out['Z'] = origin.pad(('Z',))
     return out
 
 
-def survey(session, world, arena, tick, grain, log=print):
+def survey(session, world, arena, tick, grain, log=print, tether=False):
     """({(x, y, target): ticks}, {(x, y, target): [outcome]}): for each target that stands still, the
     places an attack pressed there broke it from, and the fewest ticks from the press to the break; and
     each way such a press left the fighter, (ticks to the break, ticks to where it can act again, x, y,
@@ -62,7 +61,7 @@ def survey(session, world, arena, tick, grain, log=print):
     The way out of a break is what the next target is reached from: a down air through a floor lands
     on it with the jumps back, a down special from beside it rises past it and is held to the end."""
     origin, track = session.origin, world.track
-    neutral, pressed, followers = origin.neutral(), presses(origin), SS.following(origin)
+    neutral, pressed, followers = origin.neutral(), presses(origin, tether), SS.following(origin)
     moving = set(SS.moving(track, tick))
     ((_, base),), = arena.run([(b'K', A.ORIGIN, [(neutral,) * tick])])
     out, outcomes = {}, {}
@@ -125,12 +124,10 @@ def main(argv=None):
     parser.add_argument('--track-ticks', type=int, default=S.TRACK_TICKS)
     args = parser.parse_args(argv)
     origin, started = R.Origin(args.case), time.time()
+    vocabulary = F.vocabulary_of(origin, args.vocabulary)
     with R.RouteSession((args.build_dir / 'scene-start-probe').resolve(), args.asset_root.resolve(), origin) as session, \
             S.World(session, ticks=args.track_ticks, calibrate=False) as world, A.Arena(session, args.arena, slots=16) as arena:
-        strikes, outcomes = survey(session, world, arena, args.tick, args.grain)
-    vocabulary = F.Vocabulary(F.pads_of(origin))
-    if args.vocabulary.exists():
-        vocabulary.load(args.vocabulary)
+        strikes, outcomes = survey(session, world, arena, args.tick, args.grain, tether=vocabulary.pads == F.pads_of(origin, True))
     vocabulary.strikes[origin.id] = strikes
     vocabulary.outcomes[origin.id] = outcomes
     vocabulary.save(args.vocabulary)

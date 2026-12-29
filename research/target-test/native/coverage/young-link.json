@@ -148,7 +148,7 @@
    "id": "hookshot",
    "title": "Hookshot grab and Z-air",
    "implementation": "implemented",
-   "evidence": "native_only",
+   "evidence": "matched_cases",
    "sources": [
     {
      "path": "src/melee/ft/kinds/ftCommon/ftCo_AirCatch.c",
@@ -161,17 +161,19 @@
    ],
    "conditions": [
     "The hookshot item unit compiles whole for Link; its Ft_Kind_CLink branches choose only a sound (and a segment constant equal for both kinds).",
-    "Smoke fires the Z-air hookshot (360) and the grab hookshot."
+    "The captures fire the hookshot in the air and on the ground, hang from walls by it and reel in; a bomb in hand is thrown by the same button."
    ],
    "dependencies": [
     "startup",
     "movement"
    ],
-   "cases": [],
-   "limits": [
-    "The recording does not use the hookshot; AirCatchHit (361) is unreached."
+   "cases": [
+    "young-link-young-link-tether-01"
    ],
-   "next": "Record a Z-air that hits, a grab, and a hookshot ledge tether if the course allows one."
+   "limits": [
+    "A Z-air that breaks a target, and a reel-in that ends on a ledge, are unrecorded."
+   ],
+   "next": "Record a Z-air that breaks a target, and a hookshot ledge tether if a course allows one."
   },
   {
    "id": "appeal",

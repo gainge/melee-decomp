@@ -134,9 +134,7 @@ def main(argv=None):
             ticks *= 2
         with S.World(session, ticks=ticks, calibrate=False) as world, A.Arena(session, args.arena, slots=16) as arena:
             windows = survey(session, world, arena, args.tick, args.grain, args.follow, args.every, args.phases, log=lambda line: print(line, flush=True))
-    vocabulary = F.Vocabulary(F.pads_of(origin))
-    if args.vocabulary.exists():
-        vocabulary.load(args.vocabulary)
+    vocabulary = F.vocabulary_of(origin, args.vocabulary)
     vocabulary.windows[origin.id] = windows
     vocabulary.save(args.vocabulary)
     print(json.dumps({'origin': origin.id, 'targets': {slot: {'period': entry['period'], 'places': sum(map(len, entry['phases'].values()))}

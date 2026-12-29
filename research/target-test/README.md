@@ -29,6 +29,7 @@ state and roadmap. Current per-recording parity is in
 | [Peach's techniques](peach.md) | Pulls, throws, boost throws and the rest: what is known, how, and what a search can use |
 | [Search dashboard](search-dashboard.md) | Launch, monitor and control search jobs from the viewer or CLI |
 | [Search evidence log](experiments/navigation-history.md) | Dated experiments, settings, seeds and run locations behind the verdicts |
+| [Tethers in the search](experiments/tethers.md) | What Z does for Link, Young Link and Samus, its captures, and the searches with it and without |
 | [Run viewer](run-viewer.md) | Browsing and playing back discovered runs; the `btt.run.v1` run format and how runs are registered |
 | [Lua exports](lua-exports.md) | Verified Lua tables of runs for Dolphin, and converting the user's own DTMs |
 | [Fighter porting playbook](native/fighter-extension.md) | Onboarding and eagerly porting a fighter |

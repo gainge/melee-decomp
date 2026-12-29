@@ -119,6 +119,10 @@ class Course:
         for path in self.vocabularies:
             if source is not None and source.exists() and not path.exists():
                 tidy.publish(path, source.read_bytes())
+            if args.tether:
+                # (Made here if it is not yet: every survey and search then presses what it was made for.)
+                import frame_beam as F
+                F.vocabulary_of(F.R.Origin(args.case), path, tether=True).save(path)
 
     def save(self):
         pending = self.account.with_suffix('.tmp')
@@ -1181,6 +1185,10 @@ def argument_parser():
     parser.add_argument('--strikes', action='store_true',
                         help="survey where the fighter's attacks break each target that stands still first (strike_survey.py), "
                              "where the vocabulary has none")
+    parser.add_argument('--tether', action='store_true',
+                        help="Link, Young Link or Samus has the tether on Z in every survey and search. Off by default: of nine first searches "
+                             "it completed seven where none was missed without it, and came sooner in six of those seven. Needs a "
+                             "vocabulary made with it, or none yet")
     parser.add_argument('--drift', action='store_true', help='as frame_beam --drift, for every search and pass')
     parser.add_argument('--through-depth', type=int, default=0,
                         help="as frame_beam --through-depth, for every search and pass (0: frame_beam's own); --outcomes "

@@ -162,19 +162,20 @@
     "The hookshot item unit compiles whole; it also provides the ItemLink chain helpers Ness's Yo-Yo, the belay string and the Grapple Beam call, so their extraction is dropped (build_tick.py).",
     "MWCC inlines the chain normalize (it_802A3C98) into every later caller in the unit and contracts the inlined copies; the out-of-line symbol other units call stays unfused. Those callers use a static copy the contraction record covers (whole_units.PATCHES).",
     "it_802A4BFC_sqrtf_offset's stack-slot matching hack stores six floats past its volatile local; the host stores to the local itself.",
-    "The recording fires the Z-air hookshot twice and hits with it (360, 361); smoke fires the grab hookshot."
+    "The captures fire the hookshot in the air and on the ground, break targets with it, hang from walls by it, reel in and let go; a bomb in hand is thrown by the same button."
    ],
    "dependencies": [
     "startup",
     "movement"
    ],
    "cases": [
-    "link-link17-33"
+    "link-link17-33",
+    "link-link-tether-01"
    ],
    "limits": [
-    "The grab's hookshot runs natively only, and a grab never connects solo (CatchPull needs an opponent). A wall tether is unrecorded."
+    "A grab never connects solo (CatchPull needs an opponent). A reel-in that ends on a ledge is unrecorded."
    ],
-   "next": "Record a grab, a Z-air into a wall or ledge, and a hookshot ledge tether if the course allows one."
+   "next": "Record a hookshot ledge tether if a course allows one."
   },
   {
    "id": "appeal",

@@ -180,7 +180,19 @@ def check_cells():
     assert F.BUTTONS == F.buttons_of(argparse.Namespace(setup=D.setup_for('fox', 'luigi-targets')))
     # A fighter with a tether has it on Z, and a state whose tether is spent is another: the same press does nothing there.
     for name in F.TETHERS:
-        assert F.BUTTONS + (('Z',),) == F.buttons_of(argparse.Namespace(setup=D.setup_for(name, 'luigi-targets')))
+        has = argparse.Namespace(setup=D.setup_for(name, 'luigi-targets'))
+        assert F.BUTTONS == F.buttons_of(has) and F.BUTTONS + (('Z',),) == F.buttons_of(has, True), 'where it is asked for'
+        # A vocabulary keeps the pads it was made for: read without asking again, and never taken for one made without.
+        with tempfile.TemporaryDirectory() as folder:
+            plain, tethered = Path(folder) / 'plain.pkl', Path(folder) / 'tethered.pkl'
+            F.vocabulary_of(has).save(plain), F.vocabulary_of(has, tether=True).save(tethered)
+            assert F.vocabulary_of(has, plain).pads == F.pads_of(has) < F.vocabulary_of(has, tethered).pads == F.pads_of(has, True)
+            try:
+                F.vocabulary_of(has, plain, tether=True)
+            except ValueError as error:
+                assert 'without the tether' in str(error)
+            else:
+                raise AssertionError('a vocabulary made without the tether was taken for one with it')
     spent = dict(state, hand=0, taps=4)
     assert F.kind(spent, 0) != F.kind(empty, 0) and cell(spent) != cell(empty) and F.niche(spent) != F.niche(empty)
     # A cell keeps the child moving least to the right and the one moving most, whatever order they come in.
@@ -531,7 +543,7 @@ def check_tether(args):
             assert F.kind(states[thrown], 0) != F.kind(dict(states[thrown], taps=0), 0) and states[thrown]['motion_id'] == cast
             # (Samus's first hold in hers gives way on the next tick.)
             at = next(tick for tick, pair in enumerate(zip(states, states[1:])) if all(state['motion_id'] == hang for state in pair))
-            beam = F.Beam(session, world, (), flags, F.Vocabulary(F.pads_of(origin)), lambda row: None, list(range(10)))
+            beam = F.Beam(session, world, (), flags, F.vocabulary_of(origin, tether=True), lambda row: None, list(range(10)))
             beam.promising, beam.seen = 0.0, set()
             assert beam.plain == (len(F.BUTTONS) + 1) * len(F.STICKS) and beam.flight == F.PROMISE
             with world.root.keep(pads[:at + 1]) as held:
@@ -552,7 +564,7 @@ def check_tether(args):
             # The cast that came to hang is kept from its first tick and judged as thrown up by it; one over nothing is not kept.
             first = max(tick for tick in range(at) if states[tick]['motion_id'] != cast)
             press = F.BUTTONS.index(('A',)) + 3
-            assert F.buttons_of(origin)[press] == ('Z',)
+            assert F.buttons_of(origin, True)[press] == ('Z',) and not F.Beam(session, world, (), flags, F.vocabulary_of(origin), lambda row: None, list(range(10))).tethered
             with world.root.keep(pads[:first + 1]) as before:
                 node, z = F.Node(None, None, before, before.state), range(press * len(F.STICKS), (press + 1) * len(F.STICKS))
                 fresh = {pad: (node, pad, state, press, 0) for pad, state in zip(z, before.branches([(beam.pads[pad],) for pad in z]))
