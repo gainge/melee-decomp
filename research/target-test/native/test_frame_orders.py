@@ -56,6 +56,15 @@ def check_ranked():
     hoped = costs.leg(4, 2)
     costs.least[4, 2] = hoped + 50
     assert costs.leg(4, 2) == hoped + 50 and costs.leg(3, 1) == 400, 'a pair a search gave up on costs at least what it had spent'
+    kept, costs.offsets[4], costs.stuck[4, 2] = costs.offsets.get(4), [(18.0, 0.0)], [(17.0, 5.0)]
+    costs.fit()
+    assert costs.leg(4, 2) == hoped + 50, 'from about where it had broken the first of the two'
+    costs.offsets[4].append((-19.0, -5.0))
+    costs.fit()
+    assert costs.leg(4, 2) < hoped + 50, 'and nothing where that is known to be broken from its other side'
+    del costs.stuck[4, 2]
+    costs.offsets.pop(4) if kept is None else costs.offsets.update({4: kept})
+    costs.fit()
     del costs.least[4, 2]
     costs.took(4, 2, hoped + 30, rough=True)
     assert costs.leg(4, 2) == hoped, 'a pair measured only in a search given up is still hoped better of'

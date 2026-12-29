@@ -359,6 +359,7 @@ class Costs:
     a phase's places, the ticks from the press there to the break, and the wait until that phase comes
     if the break would fall before it; a phase with no places is no way at all."""
     ENOUGH, MARGIN, LEAST, ALIKE, APART = 8, 0.5, 5.0, 10.0, 4.0
+    ELSEWHERE = 24.0    # units between two places a target was broken from past which the way on from one says nothing of the other's
     GRID = 16.0             # the grain firing places are kept at
     KNOWN, UNDER = 3, 0.5   # pairs from a target that make a floor for the rest, and how far under it a hope must be to be raised
 
@@ -370,6 +371,7 @@ class Costs:
         self.paced = pace is None
         self.rough = {}
         self.least = {}     # for a pair a search gave up on: the ticks it had spent on it by then
+        self.stuck = {}     # and where its fighter had stood to the first of the two as it broke it, from the target: {pair: [(across, up)]} (spent)
         self.left = {}      # for a target a search gave up at without having come any nearer the next: the same, for every pair from it
         self.floors = {}    # for a target with KNOWN pairs from it measured: the least any of them has taken (fit)
         self.arrivals = {}  # the same of the pairs into a target (fit)
@@ -496,7 +498,7 @@ class Costs:
         # The least any pair from each target has been seen to take (or to have spent before it was given
         # up), once enough are known to say it of the target and not of where they went (bound).
         seen, into = {}, {}
-        for (before, after), ticks in [*self.least.items(), *((pair, least) for pair, (least, _) in known.items())]:
+        for (before, after), ticks in [*((pair, ticks) for pair, ticks in self.least.items() if self.spent(*pair) == ticks), *((pair, least) for pair, (least, _) in known.items())]:
             row, column = seen.setdefault(before, {}), into.setdefault(after, {})
             row[after] = ticks if (before, after) in known else max(row.get(after, 0.0), ticks)
             column[before] = ticks if (before, after) in known else max(column.get(before, 0.0), ticks)
@@ -669,6 +671,16 @@ class Costs:
         found = [ticks for ticks in (self.intercept.joint(one, other, x, y, int(since), self.met_pace) for x, y in starts) if ticks is not None]
         return min(found) + (0.0 if hopeful else self.short) if found else None
 
+    def spent(self, before, after):
+        """What a search spent on a pair before giving it up, where every place the first target is known to break from is about
+        where that search had broken it from; else nothing is known against it. On Kirby's course a search that broke
+        target 1 from the right of its wall gave up on the way to 8, a few steps from the ledge on its left, and an order
+        that takes 1 from that ledge was held to the ticks of the way round: given up before its first target."""
+        stuck = self.stuck.get((before, after))
+        if stuck and any(all(math.dist(offset, other) > self.ELSEWHERE for other in stuck) for offset in self.offsets.get(before, ())):
+            return self.LEAST
+        return self.least.get((before, after), self.LEAST)
+
     def bound(self, before, after, hoped):
         """The least a pair no route has taken is taken to cost, given what is hoped of it: what a search
         spent on it before giving it up, or at its first target without getting nearer; and the least
@@ -683,7 +695,7 @@ class Costs:
         course every way to the high target is one tight climb from the side, and the pairs into it
         had taken 190 ticks and more from wherever they began; untried ones were hoped at a hundred,
         and the model's picks were every order with a new way into it, 60 to 200 ticks over."""
-        least = max(self.least.get((before, after), self.LEAST), self.left.get(before, 0.0))
+        least = max(self.spent(before, after), self.left.get(before, 0.0))
         floor = max(self.floors.get(before, 0.0), self.arrivals.get(after, 0.0))
         return max(least, floor) if hoped < self.UNDER * floor else least
 
@@ -1201,6 +1213,16 @@ def main(argv=None):
         count = next((row['stage'] - 1 for row in reversed(rows) if row['event'] == 'late'), None)
         return (*found, *order[count:]) if len(found) == count and set(found) == set(order[:count]) else tuple(order)
 
+    def held(rows, order, path):
+        """Where a search given up on a pair had broken the first of the two from (Costs.spent)."""
+        stage = next((row['stage'] for row in reversed(rows) if row['event'] == 'late' and row.get('why') in ('patience', 'dead')), 0)
+        if stage < 2 or not path.exists():
+            return
+        found, breaks, places = walk(path)
+        if len(found) == stage - 1 and found[-1] == order[stage - 2]:
+            (x, y), (px, py) = costs.place(found[-1], breaks[-1]), places[breaks[-1]][:2]
+            costs.stuck.setdefault((order[stage - 2], order[stage - 1]), []).append((px - x, py - y))
+
     def confine(rows, order):
         """A target a search could not leave (stranded): the model, charged for the one pair, picked such a
         target again with each of the others after it in turn. Every pair from there is taken to cost as
@@ -1231,6 +1253,7 @@ def main(argv=None):
             pair = (order[late['stage'] - 2] if late['stage'] > 1 else None, order[late['stage'] - 1])
             spent = FIRST * (late['tick'] - max(ticks[late['stage'] - 1], moved))
             costs.least[pair] = max(costs.least.get(pair, 0.0), spent)
+            held(rows, order, args.output / f'{name}.reached.json')
             confine(rows, order)
         costs.fit()
         return late and late.get('why', 'late')
@@ -1371,7 +1394,9 @@ def main(argv=None):
                 log = Path(entry['reached'].replace('.reached.json', '.log.jsonl'))
                 if log.exists():
                     rows = [json.loads(line) for line in log.read_text().splitlines()]
-                    confine(rows, as_broken(entry['order'], Path(entry['reached']), rows))
+                    turned = as_broken(entry['order'], Path(entry['reached']), rows)
+                    held(rows, turned, Path(entry['reached']))
+                    confine(rows, turned)
             if entry.get('route') and Path(entry['route']).exists():
                 found = measured(Path(entry['route']))
                 routes.append((tuple(found[0]), found[1], Path(entry['route'])))
