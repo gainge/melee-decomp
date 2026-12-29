@@ -143,6 +143,22 @@ def check_ranked():
     assert len(O.nearby(range(10))) == 81
 
 
+def check_passing():
+    """A target the route is long in coming to is asked for on an earlier leg whose path has it in reach, or passes a few
+    steps from where it breaks: at the way there and back, and not where that is as long as what it saves."""
+    order, breaks = [0, 1, 2, 3], [100, 200, 500, 600]
+    places = [(float(tick), 0.0) for tick in range(601)]
+    hoped = lambda before, after, since=None: 100.0
+    asked = lambda reach, away=None: [(round(row[0]), row[1], row[4]) for row in O.passing(order, breaks, places, reach, hoped, away) if row[2] == 2]
+    assert asked({}) == [], 'nothing known of it, nothing asked'
+    on = asked({(40.0, 0.0, 2): (9, 0)})
+    assert on and on[0][:2] == (300 - O.PASS, (2, 0, 1, 3)), on
+    beside = lambda far: lambda slot, x, y, tick: far + abs(x - 40.0) if slot == 2 else float('inf')
+    assert asked({}, beside(50.0))[0] == (200, (2, 0, 1, 3), 40), 'the path passes it by fifty ticks at tick 40'
+    assert all(row[1] != (2, 0, 1, 3) for row in asked({}, beside(160.0))), 'a way there and back that costs all it saves'
+    assert asked({(40.0, 0.0, 2): (9, 0)}, beside(50.0))[0][0] == 300 - O.PASS, 'in reach is no detour'
+
+
 def check_stranded():
     def rows(headway, *sound, why='patience'):
         return [*({'event': 'sound', 'stage': stage, 'tick': 90} for stage in sound), {'event': 'stage', 'stage': 1, 'tick': 100},
@@ -475,6 +491,7 @@ def main():
     args = parser.parse_args()
     check_ranked()
     check_stranded()
+    check_passing()
     check_joins()
     check_known_sooner()
     check_joint()

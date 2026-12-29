@@ -839,7 +839,7 @@ class Costs:
         return out[::-1]
 
 
-def passing(order, breaks, places, reach, hoped):
+def passing(order, breaks, places, reach, hoped, away=None):
     """The moves of one target that a route's own path speaks for, most to gain first: [(ticks hoped
     saved, the order with the target moved, the target, the target it is taken on the way to, the tick
     the path first has it in reach)].
@@ -852,7 +852,12 @@ def passing(order, breaks, places, reach, hoped):
     that must be gone first)}); where the two meet on another target's leg, the target is asked for
     there. What is hoped saved is the target's own leg and the next, less the way between the two
     about it (`hoped`) and the move, so the targets a route is longest in coming to are asked about
-    first."""
+    first.
+
+    A path seldom crosses such a place by itself, and one a few steps off it says as much: with
+    `away` (the ticks from a place at a tick to where a target breaks from, by the walls, and the break),
+    a target is also had for the way there and back. On Kirby's course Bowser turns down a shaft two
+    steps short of the ledge he hits target 1 from through its wall, and went 230 ticks round for it."""
     found = {}
     for index, slot in enumerate(order):
         start = breaks[index - 1] if index else 0
@@ -863,16 +868,22 @@ def passing(order, breaks, places, reach, hoped):
             if leg in (index, index + 1):
                 continue
             gone = sum(1 << other for other in order[:leg] if other != slot)
+            cost, at = math.inf, None
             for tick in range(breaks[leg - 1] if leg else 0, breaks[leg]):
                 x, y = places[min(tick, len(places) - 1)]
                 move = reach.get((round(x / F.SHOT) * F.SHOT, round(y / F.SHOT) * F.SHOT, slot))
                 if move is not None and not move[1] & ~gone:
-                    rest = [other for other in order if other != slot]
-                    candidate = tuple(rest[:rest.index(goal)] + [slot] + rest[rest.index(goal):])
-                    saved = spent - direct - PASS
-                    if saved > found.get(candidate, (0.0,))[0]:
-                        found[candidate] = (saved, candidate, slot, goal, tick)
+                    cost, at = PASS, tick
                     break
+                aside = max(PASS, 2.0 * away(slot, x, y, tick)) if away is not None else math.inf
+                if aside < cost:
+                    cost, at = aside, tick
+            if at is not None:
+                rest = [other for other in order if other != slot]
+                candidate = tuple(rest[:rest.index(goal)] + [slot] + rest[rest.index(goal):])
+                saved = spent - direct - cost
+                if saved > found.get(candidate, (0.0,))[0]:
+                    found[candidate] = (saved, candidate, slot, goal, at)
     return sorted(found.values(), key=lambda row: -row[0])
 
 
@@ -1673,8 +1684,19 @@ def main(argv=None):
             with R.RouteSession((args.build_dir / 'scene-start-probe').resolve(), args.asset_root.resolve(), origin) as session, \
                     S.World(session, ticks=args.track_ticks, calibrate=False) as world, world.root.keep() as walker:
                 found, ticks, places, *_ = F.breaks_of(walker, R.load_route(base[2], origin).pads)
-            asked += [(saved, candidate, slot, goal, tick, base) for saved, candidate, slot, goal, tick in
-                      passing(found, ticks, places, within, costs.hoped) if candidate not in searched]
+                known = {}
+                for (x, y, slot), (took, gone) in within.items():
+                    if not gone:
+                        known.setdefault(slot, []).append((x, y, float(took)))
+                for field in {id(field): field for _, field in world.guide.samples}.values():
+                    field.shoot(known)
+
+                def away(slot, x, y, tick):
+                    distance = world.guide.distance(slot, x, y, tick) if slot in known else None
+                    return math.inf if distance is None else distance / costs.pace
+
+                asked += [(saved, candidate, slot, goal, tick, base) for saved, candidate, slot, goal, tick in
+                          passing(found, ticks, places, within, costs.hoped, away) if candidate not in searched]
         # One target's moves are all hoped alike (what is saved is its own leg), and a target once asked
         # about waits its turn behind those that have not been: the most to gain of each target first.
         # (By what the order is hoped to come to, its base's ticks less what is saved: a slow route's legs
