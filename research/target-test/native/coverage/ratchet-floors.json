@@ -4632,7 +4632,7 @@
         "tick": 377,
         "outcome": null
       },
-      "floor": 0,
+      "floor": 377,
       "stop": {
         "category": "matched_interval",
         "tick": null,
@@ -4640,7 +4640,26 @@
         "message": null,
         "action": null
       },
-      "measured_build": []
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "0928d9d4cc442078541192fff8bdc27d2fb3d996",
+            "dirty": false,
+            "diff_sha256": null,
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "0928d9d4cc442078541192fff8bdc27d2fb3d996",
+            "dirty": false,
+            "diff_sha256": null,
+            "untracked_sources": []
+          }
+        }
+      ]
     },
     {
       "id": "young-link-young-link-tether-01",
@@ -4659,7 +4678,7 @@
         "tick": 426,
         "outcome": null
       },
-      "floor": 0,
+      "floor": 426,
       "stop": {
         "category": "matched_interval",
         "tick": null,
@@ -4667,7 +4686,26 @@
         "message": null,
         "action": null
       },
-      "measured_build": []
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "0928d9d4cc442078541192fff8bdc27d2fb3d996",
+            "dirty": false,
+            "diff_sha256": null,
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "0928d9d4cc442078541192fff8bdc27d2fb3d996",
+            "dirty": false,
+            "diff_sha256": null,
+            "untracked_sources": []
+          }
+        }
+      ]
     },
     {
       "id": "samus-samus-tether-01",
@@ -4686,7 +4724,7 @@
         "tick": 379,
         "outcome": null
       },
-      "floor": 0,
+      "floor": 379,
       "stop": {
         "category": "matched_interval",
         "tick": null,
@@ -4694,7 +4732,26 @@
         "message": null,
         "action": null
       },
-      "measured_build": []
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "0928d9d4cc442078541192fff8bdc27d2fb3d996",
+            "dirty": false,
+            "diff_sha256": null,
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "0928d9d4cc442078541192fff8bdc27d2fb3d996",
+            "dirty": false,
+            "diff_sha256": null,
+            "untracked_sources": []
+          }
+        }
+      ]
     },
     {
       "id": "samus-samus-tether-02",
@@ -4713,7 +4770,7 @@
         "tick": 480,
         "outcome": null
       },
-      "floor": 0,
+      "floor": 480,
       "stop": {
         "category": "matched_interval",
         "tick": null,
@@ -4721,7 +4778,26 @@
         "message": null,
         "action": null
       },
-      "measured_build": []
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "0928d9d4cc442078541192fff8bdc27d2fb3d996",
+            "dirty": false,
+            "diff_sha256": null,
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "0928d9d4cc442078541192fff8bdc27d2fb3d996",
+            "dirty": false,
+            "diff_sha256": null,
+            "untracked_sources": []
+          }
+        }
+      ]
     }
   ]
 }
