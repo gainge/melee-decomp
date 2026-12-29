@@ -402,6 +402,13 @@ def check_seed(origin, args, whole, folder):
         assert 0 <= ([0] + breaks)[shared] - entry['from'] <= (O.BACK if shared else 0), \
             'each order from where the fighter last stood before the last break it shares with what was reached'
     assert resumed['starts'] == [[plain['order'][:3], breaks[:3], str(folder / 'gave.reached.json')]]
+    # And the target it could not leave is the last it broke, not the last it was asked for: the band may take one early.
+    first, second, third, fourth, *rest = plain['order']
+    (folder / 'gave.log.jsonl').write_text(''.join(json.dumps(row) + '\n' for row in (
+        {'event': 'stage', 'stage': 4, 'tick': breaks[3]}, {'event': 'late', 'stage': 5, 'tick': breaks[3] + 400, 'why': 'patience', 'headway': [500.0, 100.0]})))
+    (folder / 'gave.report.json').write_text(json.dumps({'searched': [
+        {'order': [first, fourth, second, third, *rest], 'gave': 'patience', 'reached': str(folder / 'gave.reached.json')}]}))
+    assert [slot for slot, _ in ask('turned', '--seed', '--tries', '0', '--resume', str(folder / 'gave.report.json'))['left']] == [fourth]
     # Beside another search: an order the other has claimed is passed over, and what this one searches it claims.
     alone = ask('alone', '--tries', '2', '--again', '0')
     claims = folder / 'claims'

@@ -1152,14 +1152,21 @@ def main(argv=None):
         prefix = path.with_suffix('.until.json')
         return (at, prefix) if at is not None and prefix.exists() else (None, None)
 
+    walked = {}     # what the inputs of a search given up broke: {path: (targets in turn, their ticks, the fighter's place by tick)}
+
+    def walk(path):
+        if path not in walked:
+            with R.RouteSession((args.build_dir / 'scene-start-probe').resolve(), args.asset_root.resolve(), origin) as session, \
+                    S.World(session, ticks=args.track_ticks, calibrate=False) as world, world.root.keep() as walker:
+                walked[path] = F.breaks_of(walker, R.load_route(path, origin).pads)[:3]
+        return walked[path]
+
     def begun(path):
         """The inputs a search given up had made when it reached its last stage: the targets broken before
         the last of them, in order, each break's tick, and the path. An order that starts the same way may
         be begun from any of those breaks (the last is the first state through its stage, which is seldom
         one to go on from; each before it did go on). What its pairs took is learned on the way."""
-        with R.RouteSession((args.build_dir / 'scene-start-probe').resolve(), args.asset_root.resolve(), origin) as session, \
-                S.World(session, ticks=args.track_ticks, calibrate=False) as world, world.root.keep() as walker:
-            found, breaks, places, *_ = F.breaks_of(walker, R.load_route(path, origin).pads)
+        found, breaks, places = walk(path)
         # Where its fighter stood to each target it broke, and what each pair took between those places:
         # what a route searched whole teaches, as a first search's. A target broken from where the
         # fighter already stood (the one beside the spawn on Samus's course, by a jab) is otherwise
@@ -1175,6 +1182,13 @@ def main(argv=None):
                 costs.took(before, after, FIRST * (tick - since), rough=True, at=(since, tick), where=(stood[before], stood[after]))
         costs.fit()
         return tuple(found[:-1]), breaks[:-1], path
+
+    def as_broken(order, path, rows):
+        """An order given up, as its search broke it: the band lets a target be taken before its turn, and what the search
+        came to a stop at is the last it broke and not the last it was asked for."""
+        found = tuple(walk(path)[0]) if path.exists() else ()
+        count = next((row['stage'] - 1 for row in reversed(rows) if row['event'] == 'late'), None)
+        return (*found, *order[count:]) if len(found) == count and set(found) == set(order[:count]) else tuple(order)
 
     def confine(rows, order):
         """A target a search could not leave (stranded): the model, charged for the one pair, picked such a
@@ -1202,6 +1216,7 @@ def main(argv=None):
         if late is not None and late['stage'] - 1 in ticks:
             # The pair it was given up on took at least the ticks spent on it: without that the model goes
             # on hoping of the pair, and picks the next order that ends the same way.
+            order = as_broken(order, args.output / f'{name}.reached.json', rows)
             pair = (order[late['stage'] - 2] if late['stage'] > 1 else None, order[late['stage'] - 1])
             spent = FIRST * (late['tick'] - max(ticks[late['stage'] - 1], moved))
             costs.least[pair] = max(costs.least.get(pair, 0.0), spent)
@@ -1344,7 +1359,8 @@ def main(argv=None):
                 ways.append(Path(entry['reached']))
                 log = Path(entry['reached'].replace('.reached.json', '.log.jsonl'))
                 if log.exists():
-                    confine([json.loads(line) for line in log.read_text().splitlines()], entry['order'])
+                    rows = [json.loads(line) for line in log.read_text().splitlines()]
+                    confine(rows, as_broken(entry['order'], Path(entry['reached']), rows))
             if entry.get('route') and Path(entry['route']).exists():
                 found = measured(Path(entry['route']))
                 routes.append((tuple(found[0]), found[1], Path(entry['route'])))
