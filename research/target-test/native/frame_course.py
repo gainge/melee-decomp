@@ -220,6 +220,10 @@ class Course:
         def start():
             while waiting and sum(process.poll() is None for process in running.values()) < jobs:
                 name = waiting.pop(0)
+                if name not in kinds and self.searched(path for path in self.reports() if path.parent.parent == folder):
+                    # (Put down for a search that gave up, and an order has been completed since.)
+                    del asked[name]
+                    continue
                 if afar:
                     # (Asked as it starts: one that waited its turn goes by what those before it met.)
                     asked[name] = afar(name[0])

@@ -447,7 +447,7 @@ def check_first_jobs(folder):
 def check_first_refill(folder):
     """A first round's search that gives up has another in its place, asked from what the round has met; none once a route is kept."""
     out = {}
-    for name, ends in (('lost', {}), ('kept', {'a': 500})):
+    for name, ends in (('lost', {}), ('kept', {'a': 500}), ('late', {'b': 500})):
         started = []
 
         def stand_in(tool, arguments, log):
@@ -461,9 +461,18 @@ def check_first_refill(folder):
             if ticks:
                 found.write_text(route(ticks))
             entry = {'order': [1, 0], 'ticks': ticks, 'route': str(found) if ticks else None, **({} if ticks else {'gave': 'patience'})}
-            (output / 'report.json').write_text(json.dumps({'searched': [entry]}))
+            (output / 'report.json').write_text(json.dumps({'searched': []}))
             started.append((output.name, arguments))
-            return Lasting({'a': 3, 'b': 6}.get(output.name, 12))
+
+            class Search(Lasting):
+                """What it came to is in its report from when it has ended."""
+                def poll(self):
+                    code = super().poll()
+                    if code is not None:
+                        (output / 'report.json').write_text(json.dumps({'searched': [entry]}))
+                    return code
+
+            return Search({'a': 3, 'b': 9}.get(output.name, 30))
 
         course = C.Course(C.parse(['--case', str(folder / 'case.json'), '--output', str(folder / f'refill-{name}'), '--build-dir', str(folder), '--poll', '0',
                                    '--no-shots', '--apart', '0.33', '--arena', '30', '--first-jobs', '2', '--refills', '2']), stand_in)
@@ -471,6 +480,8 @@ def check_first_refill(folder):
         out[name] = [search for search, _ in started]
         waited = dict(started)['c']
         assert str(folder / f'refill-{name}' / 'round-01' / 'a' / 'report.json') in waited, 'one that waited is asked from what those before it met'
+    # One put down while another is still at its order is not begun once that one is kept.
+    assert out['late'] == ['a', 'b', 'c'], out
     assert out['kept'] == ['a', 'b', 'c'] and out['lost'][:3] == ['a', 'b', 'c'] and len(out['lost']) == 5, ('two refills at most', out)
     return out['lost']
 
