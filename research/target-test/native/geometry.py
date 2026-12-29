@@ -351,7 +351,10 @@ class Field:
             levels = int((lift[0] + lift[1]) / CELL) + 1
             table = self.climbed(slot, lift)
             block = self.width * self.height * levels
-            d = table[min(used, len(table) // block - 1) * block + cell * levels + max(0, min(levels - 1, int(left / CELL)))]
+            # From where in its cell the fighter is: rounded down with its place and again with its climb, a climb that
+            # makes a floor by two units was out of reach from the tick the fighter left the ground for it.
+            within = min(CELL, max(0.0, y - self.centre(cell)[1] + CELL / 2.0))
+            d = table[min(used, len(table) // block - 1) * block + cell * levels + max(0, min(levels - 1, int((left + within) / CELL)))]
         return None if math.isinf(d) else d
 
     def headroom(self, x, y, height):

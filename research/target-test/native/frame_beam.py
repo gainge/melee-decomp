@@ -607,10 +607,10 @@ def aloft(world, attributes):
         return server, server.step((R.Place(world.origin, x, y, 1, press),))
     server, state = placed(jump)
     with server:
-        # From where the press leaves the fighter, as sim.Probes.double_jumps has it, and pressed once: some fighters'
+        # From where it is pressed, its first tick's rise with the rest: sim.Probes.double_jumps counts from the tick after,
+        # and two units and a half of Bowser's were lost to every climb that needs them. Pressed once: some fighters'
         # aerial jumps sink before they rise (Yoshi's, Peach's), and a second press at the sinking is the jump lost.
-        used, base = state['jumps_used'], state['position'][1]
-        climbed = base
+        used, climbed = state['jumps_used'], max(y, state['position'][1])
         for _ in range(200):
             state = server.step((neutral,))
             climbed = max(climbed, state['position'][1])
@@ -621,7 +621,7 @@ def aloft(world, attributes):
         server, state = placed(special)
         with server:
             lofted = max(0.0, risen(server, y))
-    return round(climbed - base, 3), used, lofted
+    return round(climbed - y, 3), used, lofted
 
 
 def climber(world, attributes):

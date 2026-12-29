@@ -71,6 +71,19 @@ class GeometryTests(unittest.TestCase):
         # In the air beside the target with the special spent, the way is down to a floor and back up.
         self.assertGreater(f.distance(0, 0, 80, 20.0, lift), f.distance(0, 0, 80, 60.0, lift) + 50)
 
+    def test_a_climb_is_counted_from_where_in_its_cell_it_begins(self):
+        # The ledge again, and a fighter in the air under its height: what it reaches is its height and its climb
+        # together, and the same wherever a cell's edge falls between the two.
+        f = field([(-60, 0, 60, 0, 1, 0, 1), (30, 70, 60, 70, 1, 0, 1)], target=(0, 100))
+        lift = (40.0, 40.0)
+        cell = f.open_cell(0, 30)
+        bottom = f.centre(cell)[1] - CELL / 2
+        whole = [f.distance(0, 0, bottom + within, 46.0 - within, lift) for within in (0.0, 1.0, 2.0, 3.0, 3.9)]
+        self.assertEqual(len(set(whole)), 1, whole)
+        self.assertGreater(f.distance(0, 0, bottom, 38.0, lift), whole[0])
+        # Standing, its body a cell over the floor's line, it has its climb and no more.
+        self.assertEqual(f.distance(0, 0, 0, 80.0, lift), f.climbed(0, lift)[f.open_cell(0, 0) * 21 + 20])
+
     def test_a_fall_reaches_only_what_its_drift_allows(self):
         # A fighter 80 over a wide floor with its jumps spent, a target on the floor 60 to its left: it
         # can fall 80 and drift 40 at a ratio of a half, so it lands short and walks the rest. A target
