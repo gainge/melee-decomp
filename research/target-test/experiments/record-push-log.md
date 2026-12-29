@@ -2530,3 +2530,6 @@ It breaks 1 8 4 6 5 3 0 2 7 9: target 1 through its wall from the ledge on its l
   - A pair given up from one side of a target was held against it from the other (da2010944): the order that won had been given 84 ticks to break its first target in.
 - Two flame places stay unexplained: at target 8 from inside the hollow left wall, where a search hovered 270 ticks and fired nothing.
 - From the first launch to the route: 13 h 45 min, more than half of it on the faults.
+
+**10.28: 742 ticks, 617 frames, 0.93 s under the record** (`beam-bowser-kirby-617-01`, `matched_terminal`, registered, Lua `local/lua-out/bowser-kirby-10-28.lua` verified): the 769 trimmed (760), the sooner of two passes (743), trimmed (742).
+Natively it ends on the same frame on the plain boot (`bowser-on-kirby-cal-01`), the flame's rolls the game's own and target 8 two ticks later. Slowest legs: 7 to 9 (165, under the block and up), 5 to 3 (123), 6 to 5 (108).
