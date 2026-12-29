@@ -346,7 +346,7 @@ bool native_route_condition(int condition, float param, const NativeRouteMark* m
      * through a platform (ftCo_MS_Pass, 244) is in free movement: ftCo_Pass_IASA
      * takes every aerial action from the tick after it lets go of the floor. */
     case ROUTE_FREE:
-        return !fp->input_disabled && ((m >= 14 && m <= 34) || (m >= 39 && m <= 42) || m == 244 ||
+        return !fp->input_disabled && ((m >= 14 && m <= 34) || (m >= 39 && m <= 42) || (m >= 244 && m <= 246) ||
                                        (m >= 44 && m <= 69 && fp->allow_interrupt));
     }
     native_fail("unknown route program condition");

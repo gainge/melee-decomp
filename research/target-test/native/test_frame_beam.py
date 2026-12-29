@@ -222,6 +222,7 @@ def check_free():
     assert not F.free(dict(state, motion_id=68)) and F.free(dict(state, motion_id=68, allow_interrupt=1)), \
         "an attack can be left in its interrupt window"
     assert F.free(dict(state, motion_id=F.PASS)), 'a drop through a platform can be acted out of'
+    assert all(F.free(dict(state, motion_id=motion)) for motion in F.TEETER), 'and so can a teeter at an edge'
     for motion in (35, 43, 236, 354):
         assert not F.free(dict(state, motion_id=motion, allow_interrupt=1)), \
             'a helpless fall, a landing, an air dodge and a special cannot, whatever the last attack left the flag at'
@@ -693,6 +694,45 @@ def check_drop_steered(args):
     return found
 
 
+def check_waits(args):
+    """A state that waits comes no nearer for it: at a floor's edge the runner and the beam both take it as free where it
+    is, and one still committed at the tick its parent was followed to is followed afresh. Of Bowser, walked to the edge
+    he starts beside on Kirby's course, and in his flame."""
+    cases = R.calibrated_cases(setup_for('bowser', 'kirby-targets'), rng_codes=True)
+    if not cases:
+        return None
+    origin = R.Origin(cases[0])
+    flags = F.argument_parser().parse_args(['--case', '-', '--output', '-', '--build-dir', '-', '--order', ','.join(map(str, range(10)))])
+    nothing, walk = origin.neutral(), origin.pad((), (40, 0))
+    with R.RouteSession(args.executable.resolve(), args.asset_root.resolve(), origin) as session, \
+            F.S.World(session, ticks=300, calibrate=False) as world:
+        path, seen = (nothing,) * 130, []
+        while not seen or seen[-1] not in F.TEETER:
+            assert len(path) < 400, seen[-5:]
+            path += (walk,)
+            with world.root.keep(path) as root:
+                seen.append(root.state['motion_id'])
+        with world.root.keep(path + (nothing,) * 100) as root:
+            assert root.state['motion_id'] == F.TEETER[1] and F.free(root.state), 'he stands there until something is pressed'
+            (end, _), = root.programs([R.Program((R.Step(nothing, 1, 1), R.Step(nothing, 0, 90, 'free')), 91, False, True)]) \
+                if hasattr(root, 'programs') else ((root.state, ()),)
+            assert end['tick'] <= root.state['tick'] + 2, 'and the runner stops at once'
+        beam = F.Beam(session, world, (), flags, F.Vocabulary(len(F.BUTTONS) * len(F.STICKS)), lambda row: None, list(range(10)))
+        beam.promising, beam.seen, beam.leaders, beam.finished = 0.0, set(), {}, None
+        root = world.root.keep((nothing,) * 130 + (origin.pad(('B',)),) + (nothing,) * 30)
+        try:
+            assert not F.free(root.state)
+            (state,), used = root.branches([(nothing,)]), {}
+            for name, tick in (('ahead', state['tick'] + 20), ('past', state['tick'])):
+                node, was = F.Node(None, None, root, root.state), dict(state, tick=tick, marks=[])
+                node.ends = {0: (0, None, was)}
+                used[name] = any(end is was for end in beam.settle({1: (node, 0, state, 0, 0)})[1])
+            assert used == {'ahead': True, 'past': False}, used
+        finally:
+            root.close()
+    return len(seen)
+
+
 def check_steered(args):
     """A steerable draw is a branch of its own on the tick it is made and on no other; a press is judged by the best
     its roll can come to; and of its outcomes one of each that comes to the same is kept. Of a needle Sheik throws
@@ -834,10 +874,11 @@ def main():
         whole = origin.recorded.pads[:result.ticks]
     sideways = check_sideways(origin, args, whole)
     steered, breath, dropped, beside = check_steered(args), check_breath(args), check_drop(args), check_drop_steered(args)
+    waits = check_waits(args)
     tethers = check_tether(args)
     with tempfile.TemporaryDirectory() as folder:
         report = check_search(origin, args, whole, Path(folder))
-    report = {**report, 'jumps': sideways, 'drop': dropped, 'drop_steered': beside, 'steered': steered, 'breath': breath, 'tethers': tethers, 'passed': True}
+    report = {**report, 'jumps': sideways, 'drop': dropped, 'drop_steered': beside, 'waits': waits, 'steered': steered, 'breath': breath, 'tethers': tethers, 'passed': True}
     print(json.dumps(report))
     if args.report:
         args.report.write_text(json.dumps(report) + '\n')

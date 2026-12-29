@@ -173,7 +173,8 @@ NOTCHES = {STICKS.index(T.STICKS[near]): T.SHIELD_DROP[name] for near, name in (
     ('down', 'shield-drop'), ('down-left', 'shield-drop-left'), ('down-right', 'shield-drop-right'))}
 # ftCo_MS_* whose animation frame changes nothing the fighter can do: standing, walking, running, jumping,
 # falling and crouching. Told apart by frame, a fighter waiting in place would be a new state every tick.
-FREE = frozenset((14, 15, 16, 17, 21, *range(25, 38), 40))
+TEETER = (245, 246)               # ftCo_MS_Ottotto, OttottoWait: at a floor's edge, free to act from the first tick of it
+FREE = frozenset((14, 15, 16, 17, 21, *range(25, 38), 40, *TEETER))
 AERIALS = range(65, 70)
 HELPLESS = range(35, 38)          # ftCo_MS_FallSpecial*: after a climbing special, no special and no jump
 PASS = 244                        # ftCo_MS_Pass: falling through a platform, free to act from the first tick of it
@@ -617,10 +618,18 @@ def free(state):
     fall after either and a landing's lag were states that could act for as long as the last attack
     had reached its window, and were judged where they were: at the top of a burst. A drop through a
     platform is free movement: a double jump or an aerial out of it is what it is made for, and judged
-    from where its animation ends it is worth only what lies some fifty units down."""
+    from where its animation ends it is worth only what lies some fifty units down. A fighter at a floor's
+    edge does all that a standing one does, and stands there for good if nothing is pressed."""
     motion = state['motion_id']
-    return not state['input_disabled'] and (14 <= motion <= 34 or 39 <= motion <= 42 or motion == PASS
+    return not state['input_disabled'] and (14 <= motion <= 34 or 39 <= motion <= 42 or motion == PASS or motion in TEETER
                                             or (44 <= motion <= 69 and bool(state['allow_interrupt'])))
+
+
+def ahead(end, state):
+    """Whether where a state's parent was followed to (None: to its death) is still to come. One that does not come free
+    within HORIZON is judged from where that leaves it; handed on past that tick, it would stand nearer by a tick for
+    each it waits, and a search fill with states that do nothing."""
+    return end is None or end['tick'] > state['tick']
 
 
 def joint(state):
@@ -1964,11 +1973,11 @@ class Beam:
                     # And what its parent was followed with an outcome held for (looked), where this is that a tick on.
                     drew = state['steer_draws'] != node.state['steer_draws']
                     for look, (begun, how, end) in [(key[1], entry) for key, entry in known.items() if type(key) is tuple and key[0] == side]:
-                        if begun == pad % self.plain and how == aerial and pad // self.plain == (look if drew else 0):
+                        if begun == pad % self.plain and how == aerial and pad // self.plain == (look if drew else 0) and ahead(end, state):
                             followed[side, look] = (first, aerial, end)
                             if end is not None:
                                 ends.setdefault(fine, []).append(end)
-                if not walled and was is not None and was[0] == pad and was[1] == aerial:
+                if not walled and was is not None and was[0] == pad and was[1] == aerial and ahead(was[2], state):
                     # Its pad is the one its parent was followed with to this side: it is where that
                     # went a tick on, and comes out where that did. Most of a climb's states are such
                     # (an air dodge, a special and the fall after take no input but the stick's), and
