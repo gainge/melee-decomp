@@ -484,9 +484,11 @@ def climbing(world):
     special climbs after them), its gravity a tick, and the engine's measurements they come from.
 
     The heights are sim.Attributes' (measured once per origin and cached); the gravity is measured here,
-    from a full hop's rise, for what a rising fighter's speed still carries it."""
+    from a full hop's rise, for what a rising fighter's speed still carries it. A roof over where the course
+    starts the fighter cuts every height and hides its aerial jumps (on Luigi's course no fighter had one),
+    so each is taken again where no roof is: the hop from the speed it leaves the ground with, the rest in
+    the open (aloft)."""
     attributes = S.Attributes.load_or_calibrate(world)
-    jumps = (attributes.full_hop or 0.0) + (attributes.double_jump or 0.0) * max(0, (attributes.jumps_max or 1) - 1)
     jump, neutral = S.Actions(world.origin, 'full').pad(('X',), (0, 0)), world.origin.neutral()
     rises = []
     with world.root.keep() as walker:
@@ -501,7 +503,14 @@ def climbing(world):
                 rises.append(state['velocity'][1])
     drops = sorted(round(before - after, 4) for before, after in zip(rises, rises[1:]) if after > 0.0)
     gravity = drops[len(drops) // 2] if drops else None
-    jumps, special = unroofed(world, jumps, max(attributes.special_rise or 0.0, landing(world, attributes)))
+    aerial, count, lofted = aloft(world, attributes)
+    if rises and gravity:
+        hop = sum(max(0.0, rises[0] - gravity * tick) for tick in range(math.ceil(rises[0] / gravity)))
+        attributes.full_hop = max(attributes.full_hop or 0.0, round(hop, 3))
+    attributes.jumps_max = max(attributes.jumps_max or 1, count)
+    attributes.double_jump = max(attributes.double_jump or 0.0, aerial)
+    jumps = (attributes.full_hop or 0.0) + attributes.double_jump * (attributes.jumps_max - 1)
+    jumps, special = unroofed(world, jumps, max(attributes.special_rise or 0.0, landing(world, attributes), lofted))
     import climb_survey
     # Every other move that carries the fighter up, asked of the engine (climb_survey): those that leave it
     # able to act higher than it began are climb like its jumps; only one move can be the last of a
@@ -564,7 +573,9 @@ def unroofed(world, jumps, special):
     The heights are measured from where a course starts the fighter, and a roof there cuts them short:
     on Kirby's course Ganondorf's aerial jump measured 4.3 units and his special 15.6, for 19.9 and 41.9
     in the open, and the guide had no way up for states with twice the climb the way took. A roof only
-    ever lowers a measurement, so the most seen on any course is the nearest to the fighter's own."""
+    ever lowers a measurement, so the most seen on any course is the nearest to the fighter's own. (What is
+    seen is kept for each build: on a new one the first course's is all there is, and aloft() is what a
+    roof over its start cannot cut.)"""
     path = S.CALIBRATION / f"climb-fighter-{world.origin.setup['fighter']}-{world.session.executable_sha256[:12]}.json"
     seen = json.loads(path.read_text()) if path.is_file() else {}
     if seen.get(world.origin.id) != [jumps, special]:
@@ -579,18 +590,69 @@ def unroofed(world, jumps, special):
 SPECIAL_STICKS = {'neutral': (0, 0), 'up': (0, 127), 'down': (0, -127), 'forward': (127, 0), 'back': (-127, 0)}
 
 
+def aloft(world, attributes):
+    """(what an aerial jump climbs, the jumps a fighter has with the one off the ground, how far above where it is
+    pressed the best climbing special can land it (landing)), each from rest in the course's most open place
+    (climb_survey), wherever the course starts the fighter; (0, 1, 0) where the course has none."""
+    import climb_survey
+    try:
+        x, y = climb_survey.open_place(world.guide.field_at(130))
+    except ValueError:
+        return 0.0, 1, 0.0
+    neutral, jump = world.origin.neutral(), S.Actions(world.origin, 'full').pad(('X',), (0, 0))
+    def placed(press):
+        server = R.RouteServer(world.session)
+        for _ in range(130):
+            server.step((neutral,))
+        return server, server.step((R.Place(world.origin, x, y, 1, press),))
+    server, state = placed(jump)
+    with server:
+        # From where the press leaves the fighter, as sim.Probes.double_jumps has it, and pressed once: some fighters'
+        # aerial jumps sink before they rise (Yoshi's, Peach's), and a second press at the sinking is the jump lost.
+        used, base = state['jumps_used'], state['position'][1]
+        climbed = base
+        for _ in range(200):
+            state = server.step((neutral,))
+            climbed = max(climbed, state['position'][1])
+            if state['terminal'] or not state['ground_or_air']:
+                break
+    special, lofted = climber(world, attributes), 0.0
+    if special is not None and world.session.supports_fighter():
+        server, state = placed(special)
+        with server:
+            lofted = max(0.0, risen(server, y))
+    return round(climbed - base, 3), used, lofted
+
+
+def climber(world, attributes):
+    """The press of the fighter's best climbing special, or None."""
+    if not attributes.specials:
+        return None
+    direction = max(attributes.specials, key=lambda name: attributes.specials[name]['rise'])
+    return S.Actions(world.origin, 'full').pad(('B',), SPECIAL_STICKS.get(direction, (0, 127)))
+
+
+def risen(server, pressed):
+    """The most the bottom of the collision box comes to over the height a move under way was pressed at."""
+    neutral, top = server.session.origin.neutral(), pressed
+    for _ in range(200):
+        state = server.step((neutral,))
+        top = max(top, state['position'][1] + server.fighter()['ecb'][3])
+        if state['terminal'] or not state['ground_or_air']:
+            break
+    return top - pressed
+
+
 def landing(world, attributes):
     """How far above where it is pressed the fighter's best climbing special can land it: the highest its
     collision box's bottom rises, at the top of a full hop. A fighter lands where its box comes down on a
     floor, and in a climbing special the box's bottom rides well above the feet: Ganondorf's up-B lands
     him on Zelda's middle platform from a top thirteen units under it, and measured at the feet (the
     calibration's rise) every way up there was out of reach. 0 where the build cannot say."""
-    if not attributes.specials or not world.session.supports_fighter():
+    special = climber(world, attributes)
+    if special is None or not world.session.supports_fighter():
         return 0.0
-    direction = max(attributes.specials, key=lambda name: attributes.specials[name]['rise'])
-    actions = S.Actions(world.origin, 'full')
-    jump, neutral = actions.pad(('X',), (0, 0)), world.origin.neutral()
-    special = actions.pad(('B',), SPECIAL_STICKS.get(direction, (0, 127)))
+    jump, neutral = S.Actions(world.origin, 'full').pad(('X',), (0, 0)), world.origin.neutral()
     with R.RouteServer(world.session) as server:
         state = server.step((neutral,))
         for _ in range(400):
@@ -601,14 +663,9 @@ def landing(world, attributes):
             state = server.step((jump if tick < 12 else neutral,))
             if state['ground_or_air'] and state['velocity'][1] <= 0.0:
                 break
-        pressed, top = state['position'][1], state['position'][1]
+        pressed = state['position'][1]
         server.step((special,))
-        for _ in range(200):
-            state = server.step((neutral,))
-            top = max(top, state['position'][1] + server.fighter()['ecb'][3])
-            if state['terminal'] or not state['ground_or_air']:
-                break
-    return top - pressed
+        return risen(server, pressed)
 
 
 def free(state):

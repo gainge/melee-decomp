@@ -694,6 +694,30 @@ def check_drop_steered(args):
     return found
 
 
+def check_climbs(args):
+    """What a fighter climbs with is its own and not its course's: from under the roofs Kirby's and Luigi's courses start
+    a fighter beneath, with nothing measured of it before, the same as from a course that starts it in the open."""
+    found, kept = {}, F.S.CALIBRATION
+    for fighter, roofed, clear in (('bowser', 'kirby-targets', 'ness-targets'), ('ice-climbers', 'luigi-targets', 'ice-climbers-targets')):
+        climbs = []
+        for course in (roofed, clear):
+            cases = R.calibrated_cases(setup_for(fighter, course), rng_codes=True) or R.origin_cases(setup_for(fighter, course))
+            if not cases:
+                return None
+            origin = R.Origin(cases[0])
+            with tempfile.TemporaryDirectory() as folder, R.RouteSession(args.executable.resolve(), args.asset_root.resolve(), origin) as session:
+                F.S.CALIBRATION = Path(folder)
+                try:
+                    with F.S.World(session, ticks=300) as world:
+                        (jumps, special), gravity, attributes = F.climbing(world)
+                finally:
+                    F.S.CALIBRATION = kept
+            climbs.append([round(value, 1) for value in (attributes.full_hop, attributes.double_jump, attributes.jumps_max, jumps, special, gravity)])
+        assert climbs[0] == climbs[1] and climbs[0][1] > 0 and climbs[0][2] == 2, (fighter, climbs)
+        found[fighter] = climbs[0]
+    return found
+
+
 def check_waits(args):
     """A state that waits comes no nearer for it: at a floor's edge the runner and the beam both take it as free where it
     is, and one still committed at the tick its parent was followed to is followed afresh. Of Bowser, walked to the edge
@@ -874,11 +898,11 @@ def main():
         whole = origin.recorded.pads[:result.ticks]
     sideways = check_sideways(origin, args, whole)
     steered, breath, dropped, beside = check_steered(args), check_breath(args), check_drop(args), check_drop_steered(args)
-    waits = check_waits(args)
+    waits, climbs = check_waits(args), check_climbs(args)
     tethers = check_tether(args)
     with tempfile.TemporaryDirectory() as folder:
         report = check_search(origin, args, whole, Path(folder))
-    report = {**report, 'jumps': sideways, 'drop': dropped, 'drop_steered': beside, 'waits': waits, 'steered': steered, 'breath': breath, 'tethers': tethers, 'passed': True}
+    report = {**report, 'jumps': sideways, 'drop': dropped, 'drop_steered': beside, 'waits': waits, 'climbs': climbs, 'steered': steered, 'breath': breath, 'tethers': tethers, 'passed': True}
     print(json.dumps(report))
     if args.report:
         args.report.write_text(json.dumps(report) + '\n')
