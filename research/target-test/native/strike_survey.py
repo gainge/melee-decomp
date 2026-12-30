@@ -114,7 +114,7 @@ def survey(session, world, arena, tick, grain, log=print, tether=False):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--case', type=Path, required=True)
+    parser.add_argument('--case', type=R.start_argument, required=True)
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--asset-root', type=Path, default=LOCAL / 'extracted/files')
     parser.add_argument('--vocabulary', type=Path, required=True, help="the fighter's vocabulary the strikes are added to (made if absent)")
@@ -123,7 +123,7 @@ def main(argv=None):
     parser.add_argument('--grain', type=float, default=F.SHOT)
     parser.add_argument('--track-ticks', type=int, default=S.TRACK_TICKS)
     args = parser.parse_args(argv)
-    origin, started = R.Origin(args.case), time.time()
+    origin, started = R.open_start(args.case), time.time()
     vocabulary = F.vocabulary_of(origin, args.vocabulary)
     with R.RouteSession((args.build_dir / 'scene-start-probe').resolve(), args.asset_root.resolve(), origin) as session, \
             S.World(session, ticks=args.track_ticks, calibrate=False) as world, A.Arena(session, args.arena, slots=16) as arena:

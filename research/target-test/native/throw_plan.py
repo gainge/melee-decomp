@@ -529,8 +529,9 @@ def plans(field, targets, volleys, dear, place, moved, count, pace=PACE, paths=N
 
 
 def main(argv=None):
+    import route as R
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--case', type=Path, required=True)
+    parser.add_argument('--case', type=R.start_argument, required=True)
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--asset-root', type=Path, default=LOCAL / 'extracted/files')
     parser.add_argument('--vocabulary', type=Path, required=True, help='with the throws of the course in it (throw_survey.py); read alone')
@@ -541,10 +542,9 @@ def main(argv=None):
     args = parser.parse_args(argv)
     import frame_beam as F
     import frame_orders as O
-    import route as R
     import sim as S
     import throw_survey as T
-    origin = R.Origin(args.case)
+    origin = R.open_start(args.case)
     kept = pickle.loads(args.vocabulary.read_bytes())
     surveyed = kept.get('throws', {}).get(origin.id)
     volleys = {item: kept.get('volleys', []) for item, kept in surveyed['items'].items()} if surveyed else {}

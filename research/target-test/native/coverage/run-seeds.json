@@ -1,0 +1,11 @@
+{
+ "schema": "btt.run-seeds.v1",
+ "seeds": {
+  "beam-game-and-watch-ganondorf-ibg-244-01": "0xdaa66d13",
+  "beam-ice-climbers-luigi-192-01": "0x8ff34739",
+  "beam-ice-climbers-luigi-251-01": "0x9e3779b1",
+  "beam-ice-climbers-luigi-ibg-176-01": "0x17156075",
+  "beam-ice-climbers-luigi-ibg-178-01": "0x17156075",
+  "beam-ice-climbers-luigi-ibg-179-01": "0x17156075"
+ }
+}

@@ -270,7 +270,7 @@ class CourseEnv:
 
     def __init__(self, config, lineages, count, seed):
         self.config, self.rng = config, random.Random(seed)
-        self.origin = R.Origin(config.case)
+        self.origin = R.open_start(config.case)
         self.session = R.RouteSession(config.executable, config.asset_root, self.origin)
         self.world = S.World(self.session, ticks=config.track_ticks, calibrate=False, geometry=False)
         self.base = self.world.root.tick

@@ -447,11 +447,11 @@ def launches(world, moves, attributes):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--case', type=Path, required=True)
+    parser.add_argument('--case', type=R.start_argument, required=True)
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--asset-root', type=Path, default=LOCAL / 'extracted/files')
     args = parser.parse_args(argv)
-    origin = R.Origin(args.case)
+    origin = R.open_start(args.case)
     with R.RouteSession((args.build_dir / 'scene-start-probe').resolve(), args.asset_root.resolve(), origin) as session:
         with S.World(session, calibrate=False) as world:
             attributes = S.Attributes.load_or_calibrate(world)

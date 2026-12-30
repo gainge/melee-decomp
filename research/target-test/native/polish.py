@@ -40,7 +40,7 @@ HERE = Path(__file__).resolve().parent
 
 def breaks(case, build, assets, path):
     """A route's targets in the order it breaks them, and the tick of each break."""
-    origin = R.Origin(case)
+    origin = R.open_start(case)
     with R.RouteSession((build / 'scene-start-probe').resolve(), assets.resolve(), origin) as session, \
             S.World(session, ticks=500, calibrate=False) as world, world.root.keep() as walker:
         order, ticks, *_ = F.breaks_of(walker, R.load_route(path, origin).pads)
@@ -60,7 +60,7 @@ def reached(log, stage):
 
 def argument_parser():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--case', type=Path, required=True)
+    parser.add_argument('--case', type=R.start_argument, required=True)
     parser.add_argument('--route', type=Path, required=True, help='a completing route, refined')
     parser.add_argument('--output', type=Path, required=True, help='a folder: each search, report.json and best.json')
     parser.add_argument('--build-dir', type=Path, required=True)
@@ -86,7 +86,7 @@ def main(argv=None):
     report = {'route': str(args.route), 'settings': settings, 'passes': []}
     best = args.output / 'best.json'
     shutil.copy(args.route, best)
-    origin = R.Origin(args.case)
+    origin = R.open_start(args.case)
     ticks_of = lambda path: len(R.load_route(path, origin).pads)
 
     def search(name, start, seed, until=None):

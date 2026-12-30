@@ -106,7 +106,7 @@ def walked(case, build, assets, path, vocabulary=None):
     """A route's own order of breaks, the tick of each, where its fighter is after each tick, and where
     each target is at each; and the orders that take a target of it by a throw on its way (thrown), of a fighter whose
     throws are in `vocabulary`."""
-    origin = R.Origin(case)
+    origin = R.open_start(case)
     pads = R.load_route(path, origin).pads
     with R.RouteSession((build / 'scene-start-probe').resolve(), assets.resolve(), origin) as session, \
             S.World(session, ticks=len(pads), calibrate=False) as world, world.root.keep() as walker, world.root.keep() as held:
@@ -267,7 +267,7 @@ def stages(log):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--case', type=Path, required=True)
+    parser.add_argument('--case', type=R.start_argument, required=True)
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--asset-root', type=Path, default=HERE.parent / 'local/extracted/files')
     parser.add_argument('--output', type=Path, required=True)

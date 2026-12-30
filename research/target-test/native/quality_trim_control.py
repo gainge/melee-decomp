@@ -122,7 +122,7 @@ def optimize(session, route, limit=2_000_000, workers=4, seconds=300):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--case', type=Path, required=True)
+    parser.add_argument('--case', type=R.start_argument, required=True)
     parser.add_argument('--route', type=Path, required=True)
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--asset-root', type=Path, required=True)
@@ -133,7 +133,7 @@ def main():
         parser.error('preserve existing output')
     args.output.mkdir(parents=True)
     started = perf_counter()
-    origin = R.Origin(args.case)
+    origin = R.open_start(args.case)
     with R.RouteSession(args.build_dir / 'scene-start-probe', args.asset_root, origin) as session:
         final, report = optimize(session, R.load_route(args.route, origin), args.ticks)
     report['total_seconds'] = perf_counter() - started

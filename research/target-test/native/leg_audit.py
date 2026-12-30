@@ -74,13 +74,13 @@ def audit(world, pads):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--case', type=Path, required=True)
+    parser.add_argument('--case', type=R.start_argument, required=True)
     parser.add_argument('--route', type=Path, required=True)
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--asset-root', type=Path, default=LOCAL / 'extracted/files')
     parser.add_argument('--json', action='store_true')
     args = parser.parse_args(argv)
-    origin = R.Origin(args.case)
+    origin = R.open_start(args.case)
     with R.RouteSession((args.build_dir / 'scene-start-probe').resolve(), args.asset_root.resolve(), origin) as session:
         with S.World(session, calibrate=False) as world:
             legs = audit(world, R.load_route(args.route, origin).pads)

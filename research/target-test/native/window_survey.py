@@ -110,7 +110,7 @@ def survey(session, world, arena, first, grain, follow=False, every=0, steps=STE
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--case', type=Path, required=True)
+    parser.add_argument('--case', type=R.start_argument, required=True)
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--asset-root', type=Path, default=LOCAL / 'extracted/files')
     parser.add_argument('--vocabulary', type=Path, required=True, help="the fighter's vocabulary the windows are added to (made if absent)")
@@ -122,7 +122,7 @@ def main(argv=None):
     parser.add_argument('--track-ticks', type=int, default=S.TRACK_TICKS)
     parser.add_argument('--follow', action='store_true', help='follow each press to where the fighter can act again (for --outcomes)')
     args = parser.parse_args(argv)
-    origin, started = R.Origin(args.case), time.time()
+    origin, started = R.open_start(args.case), time.time()
     with R.RouteSession((args.build_dir / 'scene-start-probe').resolve(), args.asset_root.resolve(), origin) as session:
         ticks = args.track_ticks
         while True:

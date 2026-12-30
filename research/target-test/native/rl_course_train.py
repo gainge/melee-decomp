@@ -273,7 +273,7 @@ def verified(session, text):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--case', type=Path, required=True, help="the origin's case.json")
+    parser.add_argument('--case', type=R.start_argument, required=True, help="where runs start: a fixed start such as mario@link, or a captured origin's case.json")
     parser.add_argument('--route', type=Path, action='append', required=True, help='a completing route; one lineage each')
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--asset-root', type=Path, default=ROOT / 'research/target-test/local/extracted/files')
@@ -297,8 +297,8 @@ def main(argv=None):
     require(not args.output.exists() or not any(args.output.iterdir()), 'preserve existing training output')
     args.output.mkdir(parents=True, exist_ok=True)
 
-    origin = R.Origin(args.case)
-    config = C.Config(case=str(args.case.resolve()), executable=str((args.build_dir / 'scene-start-probe').resolve()),
+    origin = R.open_start(args.case)
+    config = C.Config(case=str(args.case), executable=str((args.build_dir / 'scene-start-probe').resolve()),
                       asset_root=str(args.asset_root.resolve()), stretch=args.stretch, slack=args.slack,
                       spawn_share=args.spawn_share, shaping=args.shaping, goals=not args.no_goals,
                       frontier_share=args.frontier_share)

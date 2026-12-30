@@ -1031,7 +1031,7 @@ def read_report(path, origin_id):
 
 def argument_parser():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--case', type=Path, required=True, help="the origin's case.json")
+    parser.add_argument('--case', type=R.start_argument, required=True, help="where runs start: a fixed start such as mario@link, or a captured origin's case.json")
     parser.add_argument('--route', type=Path,
                         help='a completing route: its order is where the search starts. Without one the search starts '
                              'from the origin with nothing to beat, as from a seed (--seed) with no time')
@@ -1147,7 +1147,7 @@ def main(argv=None):
     require(args.route is not None or not (args.swaps or args.windows), 'swaps and windows are of a route')
     require(not args.output.exists() or not any(args.output.iterdir()), 'preserve existing output')
     args.output.mkdir(parents=True, exist_ok=True)
-    origin = R.Origin(args.case.resolve())
+    origin = R.open_start(args.case)
     previous_reports = [read_report(path, origin.id) for path in args.resume]
     shared = ['--case', str(args.case), '--build-dir', str(args.build_dir), '--asset-root', str(args.asset_root),
               '--beam', str(args.beam), '--track-ticks', str(args.track_ticks)]

@@ -129,7 +129,7 @@ def bridges(inbox, outbox, args):
     """The process that splices: states that stood where the route stands,
     sooner, come in from the workers all through a window, and each is a
     few hundred replays that would hold the sweep up."""
-    origin = R.Origin(args.case)
+    origin = R.open_start(args.case)
     with R.RouteSession(args.executable, args.asset_root, origin) as session:
         while True:
             job = inbox.get()
@@ -267,7 +267,7 @@ def work(index, pipe, args, course):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--case', type=Path, required=True)
+    parser.add_argument('--case', type=R.start_argument, required=True)
     parser.add_argument('--policy', type=Path, required=True, help="a tour run's policy.pt")
     parser.add_argument('--course', required=True, help="the course's name in the policy's run")
     parser.add_argument('--route', type=Path, required=True, help='the route to refine (btt.route.v1)')
@@ -296,10 +296,10 @@ def main(argv=None):
     parser.add_argument('--sync', type=float, default=15.0, help="seconds between a worker's trades of cells with the rest")
     parser.add_argument('--seed', type=int, default=1)
     args = parser.parse_args(argv)
-    args.case, args.policy = args.case.resolve(), args.policy.resolve()
+    args.policy = args.policy.resolve()
     args.executable = (args.build_dir / 'scene-start-probe').resolve()
     args.asset_root = args.asset_root.resolve()
-    origin = R.Origin(args.case)
+    origin = R.open_start(args.case)
     names = torch.load(args.policy, weights_only=False)['courses']
     require(args.course in names, f'the policy has no course {args.course!r}: {names}')
     session = R.RouteSession(args.executable, args.asset_root, origin)
