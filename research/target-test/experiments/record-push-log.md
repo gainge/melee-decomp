@@ -2548,3 +2548,18 @@ Two orders at 726 and three neighbours given up: about the floor of this shape b
 
 **9.99: 724 ticks, 599 frames** (`beam-bowser-kirby-599-01`, `matched_terminal`, registered, Lua `local/lua-out/bowser-kirby-9-99.lua` verified), the unattended best: the same order from the origin with ranking noise, seed 1 724 and seed 2 726
 (round 10, 3 h 17 min with a refinement that gained nothing). `course-80` ended there by its count of rounds. His vocabulary from it is `local/tour/bowser-vocabulary.pkl`.
+
+### The same from nothing and untouched (`course-81`, 2026-12-30): stopped at 863, undecided
+
+`course-80` had a hand on it: restarts, records mended, faults fixed between its rounds. `course-81` was its check: a new folder, the vocabulary from before Kirby's course, `course-80`'s last settings with the attack survey on, code
+committed before it began (61943bb30), and nothing done to it. Stopped by the user after 6 h of 16, in its fourth round, to go on to another pairing.
+
+| Round | Best | Orders |
+|---|---:|---|
+| 1 | 942 | 8 4 6 5 1 2 0 3 7 9 at 1025, two given up with 9 in their middle |
+| 2 | 867 | the same passed; 8 4 6 1 5 2 0 3 7 9 at 1016 |
+| 3 | **863** | the same |
+| 4, stopped | | **1 8 4 6 5 2 0 3 7 9**, target 1 broken at 166, and 8 4 5 6 1 2 0 3 7 9 |
+
+It did not beat the record in that time, and whether it would have is not known. It did come unaided to taking target 1 first, by its own fourth round, which was what the question had led to in `course-80`. The folder can be
+resumed with its script (`course-81-bowser-kirby-clean.sh`).
