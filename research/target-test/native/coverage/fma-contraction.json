@@ -358,1030 +358,1375 @@
  ],
  "digests": {
   "src/melee/ef/efasync.c:efAsync_Dispatch": [
+   "da5ec27358a70695",
    "f65c75db6c78b2dd"
   ],
   "src/melee/ft/fighter.c:Fighter_UnkInitReset_80067C98": [
+   "d2ab6a19c60d7e0b",
    "fce18a78b39a5f95"
   ],
   "src/melee/ft/fighter.c:Fighter_procCollResolve": [
    "0bb0a0e5f34a098d",
+   "115972b43da19272",
+   "b9612882ddf48e5a",
    "bd4efbabcdef8c35"
   ],
   "src/melee/ft/fighter.c:Fighter_procUpdate": [
-   "3066819b4a584490"
+   "3066819b4a584490",
+   "7818b96269d1a65a"
   ],
   "src/melee/ft/ftCo_800C7590.c:ftCo_800C7590": [
-   "233421b9c8e85eba"
+   "233421b9c8e85eba",
+   "7e27a28e7eb8c05a"
   ],
   "src/melee/ft/ftCo_800C7CA0.c:fn_800C7DC4": [
-   "4a13fd38fea15f66"
+   "4a13fd38fea15f66",
+   "6734e209121b43b8"
   ],
   "src/melee/ft/ft_0763.c:comboCount_Push": [
+   "c056f2ea694fbd2a",
    "f799d2ddfdd2b8c8"
   ],
   "src/melee/ft/ft_07C1.c:ft_8007C2E0": [
+   "5fe58e6bf588e62d",
    "a8e711b010c837fc"
   ],
   "src/melee/ft/ft_084E.c:ft_80085030": [
+   "135df6bb018f2ecd",
    "fee15657d65d56e2"
   ],
   "src/melee/ft/ft_084E.c:ft_80085154": [
+   "12a06ac1dc441bb0",
    "4e34a4a0c78d1eb0"
   ],
   "src/melee/ft/ft_0899.c:ft_80089B08": [
-   "0ff3dd1bd6ad46f1"
+   "0ff3dd1bd6ad46f1",
+   "4c65af9b4e493597"
   ],
   "src/melee/ft/ft_0C31.c:fn_800C69F4": [
-   "0a77d1bcf034a5fe"
+   "0a77d1bcf034a5fe",
+   "352b410c7687e7f6"
   ],
   "src/melee/ft/ft_0C31.c:fn_800C6F34": [
+   "182e92f5eb7d2776",
    "b08814635fd5a14f"
   ],
   "src/melee/ft/ft_0C31.c:ftCo_800C6408": [
-   "0de7bb0f49d92cbc"
+   "0de7bb0f49d92cbc",
+   "c6796c0d49713109"
   ],
   "src/melee/ft/ft_0C31.c:ftCo_EntryStart_Phys": [
+   "7fe304a147a5a01e",
    "d8f0c8ae8c51800d"
   ],
   "src/melee/ft/ft_0D31.c:ftCo_DeadUpStar_Anim": [
+   "1dc1528114ffbd06",
    "cd958f87cb67dbe2"
   ],
   "src/melee/ft/ft_0D4D.c:fn_800D54A4": [
+   "8007214f757bbcf3",
    "c255ce146c848b4c"
   ],
   "src/melee/ft/ft_0D4D.c:ftCo_800D4FF4": [
-   "a8641505ede40d55"
+   "a8641505ede40d55",
+   "a90421f41326585c"
   ],
   "src/melee/ft/ft_0D4D.c:ftCo_RebirthWait_Phys": [
-   "af65e615d06d7ec6"
+   "af65e615d06d7ec6",
+   "fe5a827fdcee3e9e"
   ],
   "src/melee/ft/ft_0D4D.c:ftCo_Rebirth_Phys": [
+   "4e9cbb7ac95ebc74",
    "8f7adb5a218eb4df"
   ],
   "src/melee/ft/ft_0DF0.c:ftCo_800DEEB8": [
-   "30e22c5287fbd63f"
+   "30e22c5287fbd63f",
+   "abea1a358152b7aa"
   ],
   "src/melee/ft/ftchangeparam.c:ftCo_CalcYScaledKnockback": [
+   "a79918741df53b16",
    "f66b965e12b356bd"
   ],
   "src/melee/ft/ftcliffcommon.c:ftCo_CliffCatch_Phys": [
+   "2489f6a759fc60da",
    "4366c492916c8f15"
   ],
   "src/melee/ft/ftcoll.c:ftColl_80079AB0": [
+   "1967c2b5f2b966b4",
    "c33b9f10cff9b62b"
   ],
   "src/melee/ft/ftcoll.c:ftColl_80079EA8": [
+   "5ba437d501aebe0e",
    "ad02a8dcd622be47"
   ],
   "src/melee/ft/ftcoll.c:ftColl_8007A06C": [
+   "5a9c1638fae6e17a",
    "5ac466bb10308ad1"
   ],
   "src/melee/ft/ftcoll.c:updateClankDamage": [
+   "5a2e253168479da7",
    "f7793f452e60d97e"
   ],
   "src/melee/ft/ftcommon.c:ftCommon_8007E3EC": [
+   "2fa74e3c5e106d8f",
    "6efe867091c404c6"
   ],
   "src/melee/ft/ftcommon.c:ftCommon_8007ED50": [
+   "0bf9665f6eb7659a",
    "1ed6fbfeb6a68234"
   ],
   "src/melee/ft/ftcommon.c:ftCommon_8007EE0C": [
-   "ba2293c596d4dc6a"
+   "ba2293c596d4dc6a",
+   "f9c4730051b46532"
   ],
   "src/melee/ft/ftcommon.c:ftCommon_8007FDA0": [
+   "918e69e4a55a6a8e",
    "92cec7da4910f16c"
   ],
   "src/melee/ft/ftcommon.c:ftCommon_80080174": [
-   "1f401df42206d4dc"
+   "1f401df42206d4dc",
+   "34b2aef020801a6a"
   ],
   "src/melee/ft/ftcommon.c:ftCommon_CalcHitlag": [
+   "1699f8dc5e78f9e2",
+   "27a2b49a0f957c3a",
    "38522b2861be0985",
    "f2785623def1b22a"
   ],
   "src/melee/ft/ftcpuattack.c:ftCo_800B9704": [
+   "cef8691b3911880b",
    "ff8a18dce9d89b2b"
   ],
   "src/melee/ft/ftlib.c:ftLib_FindNearestOpponent": [
-   "621c41881e79d298"
+   "621c41881e79d298",
+   "848c4a1c72e1065a"
   ],
   "src/melee/ft/ftlib.c:ftLib_FindNearestOpponentInDir": [
-   "f5f8fa7075b1fa5c"
+   "f5f8fa7075b1fa5c",
+   "f84368e56c0fdf6c"
   ],
   "src/melee/ft/ftwalkcommon.c:ftWalkCommon_800DFEC8": [
-   "4efaa7c9233411e0"
+   "4efaa7c9233411e0",
+   "a5271b6e1dd405c1"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_09F7.c:ftCo_8009F834": [
+   "94f3de7ee85a9ce4",
    "cad612b4def68f7d"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_0D8E.c:fn_800D8EC8": [
-   "23b0fd49c2adcb09"
+   "23b0fd49c2adcb09",
+   "92f07dc2317d591e"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_0D95.c:fn_800D9558": [
+   "8d548eb827ef127f",
    "ff5a87bb0265a7d3"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_0D95.c:fn_800D9930": [
+   "171c2d89eb156cca",
    "3bdbfd1c47913d57"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_AirCatch.c:ftCo_AirCatch_Anim": [
-   "ceeadd684dfabfc2"
+   "ceeadd684dfabfc2",
+   "e1663679a7981eab"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_CaptureCut.c:ftCo_800DC920": [
+   "a980ea7fbd3c77b8",
    "b7dd48cdbc6453c7"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_CapturePulled.c:fn_800DA8E4": [
+   "37f80739ff25af8c",
    "ce30c6a9a4ad94f2"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_CapturePulled.c:ftCo_800DA824": [
+   "406da45d2fb918c1",
    "f35298f789f450ba"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_CapturePulled.c:ftCo_800DB464": [
-   "5f7ebde1d5d920d6"
+   "5f7ebde1d5d920d6",
+   "a8ca33000d50cedd"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_CliffClimb.c:ftCo_CliffClimb_Phys": [
-   "2840c3e2ef45a8e1"
+   "2840c3e2ef45a8e1",
+   "4c1e4c4e872d06c0"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_CliffJump.c:ftCo_8009B2F8": [
-   "17e6e1f257842c59"
+   "17e6e1f257842c59",
+   "c67d4d59bb5002dc"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_Damage.c:calcAngle": [
-   "3759b3cf66697ef2"
+   "3759b3cf66697ef2",
+   "c9d3104b4cdf0bc6"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_Damage.c:ftCo_8008E5A4": [
+   "435a769fa57ee9a0",
    "c8c05fe6e63a68ca"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_Damage.c:ftCo_Damage_CalcAngle": [
+   "0fdcef8fd2dae954",
    "65b087518944036b"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_DamageFall.c:calcShift": [
+   "342abc974e26a9ac",
    "38852b6c29a38bdf"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_DamageFall.c:ftCo_80090690": [
+   "c67e098170d49e29",
    "de1c64bf20cbfd69"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_DamageIce.c:ftCo_DamageIce_Collide": [
-   "14dd25c14f938eaf"
+   "14dd25c14f938eaf",
+   "f53a5882fbff4c12"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_DamageIce.c:ftCo_DamageIce_HitWhileFrozen": [
+   "3ee7cc813865c928",
    "8cfe56352c70dba4"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_DamageIce.c:ftCo_DamageIce_Init": [
-   "93f9efbf3247dda4"
+   "93f9efbf3247dda4",
+   "bd76a029c41d2b3e"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_DamageIce.c:ftCo_DamageIce_OnHit2": [
-   "0f05f53bb8a6b8fd"
+   "0f05f53bb8a6b8fd",
+   "cd8556595f80e74e"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_Dash.c:ftCo_Dash_IASA": [
-   "6b826110b3191508"
+   "6b826110b3191508",
+   "dfc8da37cc3700ad"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_DownBound.c:ftCo_800976A4": [
+   "18caaa5e0305fda9",
    "59a7d1bfeb213a2e"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_Fall.c:ftCo_Fall_Anim_Inner": [
-   "041182bd0835367e"
+   "041182bd0835367e",
+   "cb961cb6cfce9a06"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_FlyReflect.c:ftCo_800C18A8": [
+   "45d644a7f22503ee",
    "d12ab26e22e5f982"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_Guard.c:ftCo_80091BC4": [
-   "ba0c110c673706c1"
+   "ba0c110c673706c1",
+   "d71860364593f339"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_Guard.c:ftCo_800925A4": [
-   "373b2348f4989c90"
+   "373b2348f4989c90",
+   "eb0e8b170bee5f8b"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_Guard.c:ftCo_80092ED8": [
-   "a14a3f508cd0c835"
+   "a14a3f508cd0c835",
+   "aa482e8a294bdccd"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_Guard.c:ftCo_80092F2C": [
-   "30c18eb5908e4372"
+   "30c18eb5908e4372",
+   "de854fef1965aa36"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_Guard.c:ftCo_80093240": [
+   "053a5459f2120c7e",
    "ed686725e604669a"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_Guard.c:ftCo_800932DC": [
-   "85b3f0c9660dcfd4"
+   "85b3f0c9660dcfd4",
+   "cb0557d40db61c4a"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_Guard.c:inlineB0": [
+   "760ee619d68db61a",
    "77ac00dc57e0346a"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_ItemThrow.c:ftCo_80095EFC": [
-   "a04e9f86d28e60db"
+   "a04e9f86d28e60db",
+   "e63462cb27db1d87"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_JumpAerial.c:ftNs_JumpAerial_Phys_Cb": [
-   "9aedbb7671be294d"
+   "9aedbb7671be294d",
+   "c2203027c77357c4"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_PassiveWall.c:ftCo_800C1E64": [
+   "5a2a5848af72209f",
    "9d0500e47331a909"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_Rebound.c:ftCo_80099D9C": [
+   "2fd1b488e9094015",
    "5a192927ca5e0254"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_SpecialS.c:doEnter": [
+   "230fcafc714ef2fe",
    "2718fb23f0620ca0"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_StopWall.c:ftCo_8009EE30": [
-   "5b66cde4e86c85cc"
+   "5b66cde4e86c85cc",
+   "8004826b1c509a85"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_Throw.c:ftCo_800DDDE4": [
-   "0eb958e6c391a9df"
+   "0eb958e6c391a9df",
+   "7ed792df45c7e712"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_TurnRun.c:ftCo_TurnRun_Phys": [
-   "056fb9beddcdf412"
+   "056fb9beddcdf412",
+   "563a3422862e66f6"
   ],
   "src/melee/ft/kinds/ftCommon/ftpickupitem.c:ftpickupitem_80094150": [
+   "1e68ffe2d67bc95b",
    "b06d591b3be09384"
   ],
   "src/melee/ft/kinds/ftCommon/ftpickupitem.c:ftpickupitem_800942A0": [
+   "a279e4f8202d11b3",
    "f90a5784cc088f7e"
   ],
   "src/melee/ft/kinds/ftDonkey/ftdonkey.c:ftDk_Init_8010DB3C": [
+   "1be6c9b191a71bea",
    "9ac8cd42d615fd1f"
   ],
   "src/melee/ft/kinds/ftFox/ftfoxspecialhi.c:ftFx_SpecialAirHi_Phys": [
-   "10a8a095c342a024"
+   "10a8a095c342a024",
+   "93a0bbc582d457f4"
   ],
   "src/melee/ft/kinds/ftFox/ftfoxspeciallw.c:ftFx_SpecialLw_Turn": [
-   "e67a22aec07ba3e7"
+   "e67a22aec07ba3e7",
+   "ec1ba27011d83ebf"
   ],
   "src/melee/ft/kinds/ftGameWatch/ftgamewatchspecialhi.c:ftGw_SpecialHi_ItemRescueSetup": [
-   "0fe2fc5e49df970a"
+   "0fe2fc5e49df970a",
+   "402822b287b8e07f"
   ],
   "src/melee/ft/kinds/ftKirby/ftkirbyspeciallw.c:ftKb_SpecialHi_800F3570": [
+   "15395fa464748839",
    "4f2414bf4eb7975c"
   ],
   "src/melee/ft/kinds/ftKirby/ftkirbyspecialn.c:ftKb_SpecialN_800F5B5C": [
-   "278dac62ea60cfd4"
+   "278dac62ea60cfd4",
+   "311f350416e726ff"
   ],
   "src/melee/ft/kinds/ftKoopa/ftkoopaspecialn.c:ftKp_SpecialLw_80134ACC": [
-   "5eccf8017fc08c6c"
+   "5eccf8017fc08c6c",
+   "dfb0f3556d382a70"
   ],
   "src/melee/ft/kinds/ftLuigi/ftluigispecials.c:ftLg_SpecialAirSMisfire_Anim": [
-   "8887c6490d4333e9"
+   "8887c6490d4333e9",
+   "93ef3face8c2a116"
   ],
   "src/melee/ft/kinds/ftLuigi/ftluigispecials.c:ftLg_SpecialAirS_Anim": [
+   "cad7bbb2a3b3d88d",
    "e11362204ae08250"
   ],
   "src/melee/ft/kinds/ftLuigi/ftluigispecials.c:ftLg_SpecialSFly_Enter": [
+   "a18866e068ae2095",
    "cbe36d7895f033b9"
   ],
   "src/melee/ft/kinds/ftLuigi/ftluigispecials.c:ftLg_SpecialSMisfire_Anim": [
-   "2b3efb4807f55047"
+   "2b3efb4807f55047",
+   "94fa560ae8e6c39c"
   ],
   "src/melee/ft/kinds/ftLuigi/ftluigispecials.c:ftLg_SpecialS_Anim": [
-   "bc765ee1274dadd0"
+   "bc765ee1274dadd0",
+   "f28bfecc82e85929"
   ],
   "src/melee/ft/kinds/ftMario/ftmariospecials.c:ftMr_SpecialAirS_Phys": [
-   "a96a9e62adc4c7f9"
+   "a96a9e62adc4c7f9",
+   "b9ba87e915959b2f"
   ],
   "src/melee/ft/kinds/ftMario/ftmariospecials.c:ftMr_SpecialS_Phys": [
+   "04ed60f94f7ecafd",
    "6eb7349b98e3c0b5"
   ],
   "src/melee/ft/kinds/ftMewtwo/ftmewtwospecialhi.c:ftMt_SpecialAirHi_Enter": [
+   "5fcf6990bd41eacb",
    "c81fea077b69a2a2"
   ],
   "src/melee/ft/kinds/ftMewtwo/ftmewtwospecialhi.c:ftMt_SpecialHi_Enter": [
-   "a7ea34920626db22"
+   "a7ea34920626db22",
+   "fa147003162628e4"
   ],
   "src/melee/ft/kinds/ftMewtwo/ftmewtwospeciallw.c:ftMt_SpecialLw_CreateDisable": [
+   "11b5ee3c07dffde0",
    "a4d7718723fcece5"
   ],
   "src/melee/ft/kinds/ftNana/ftnanaspecialhi.c:ftNn_Init_801237F8": [
+   "85175522fa3d85d9",
    "857c556011bc0194"
   ],
   "src/melee/ft/kinds/ftNana/ftnanaspecialhi.c:ftPp_SpecialHi_0_Phys": [
-   "8ee5de6efa3bac3a"
+   "8ee5de6efa3bac3a",
+   "f5c68ea40b37eff9"
   ],
   "src/melee/ft/kinds/ftNana/ftnanaspecials.c:ftPp_SpecialS_0_Coll_inline4": [
+   "14f1f271b582e248",
    "e4fc34547cc43152"
   ],
   "src/melee/ft/kinds/ftNana/ftnanaspecials.c:ftPp_SpecialS_1_Coll_inline4": [
-   "66d9218eeb09b907"
+   "66d9218eeb09b907",
+   "91202df4f75f58c2"
   ],
   "src/melee/ft/kinds/ftNess/ftnessattackhi4.c:ftNs_AttackHi4_Anim": [
-   "704969f1820ae791"
+   "704969f1820ae791",
+   "dd2ee5c9d5725cee"
   ],
   "src/melee/ft/kinds/ftNess/ftnessattackhi4.c:ftNs_AttackHi4_YoyoApplyDamage": [
+   "5f50629135c54eb8",
    "99e2d874da477923"
   ],
   "src/melee/ft/kinds/ftNess/ftnessattackhi4.c:ftNs_AttackHi4_YoyoCheckNoObstruct": [
-   "3244fbbbdc316196"
+   "3244fbbbdc316196",
+   "451b3f45e0c70c5a"
   ],
   "src/melee/ft/kinds/ftNess/ftnessattackhi4.c:ftNs_AttackHi4_YoyoSetHitPosUnk": [
+   "44d9916eb9c8c40d",
    "d27e3171b565d4a1"
   ],
   "src/melee/ft/kinds/ftNess/ftnessattackhi4.c:lerpYoyoHitPos": [
-   "90799523d0ea7163"
+   "90799523d0ea7163",
+   "b90b84b9ea18a6b5"
   ],
   "src/melee/ft/kinds/ftNess/ftnessspecialhi.c:NessFloatMath_PKThunder2": [
+   "0fad28b5cec3b89d",
    "4d8114c296fe410c"
   ],
   "src/melee/ft/kinds/ftNess/ftnessspecialhi.c:ftNess_atan2": [
+   "9b71cf2aed5439ef",
    "dc1f3430bfbc5f7c"
   ],
   "src/melee/ft/kinds/ftNess/ftnessspecialhi.c:ftNs_SpecialAirHiHold_Anim": [
-   "4d2a6fac9af2311c"
+   "4d2a6fac9af2311c",
+   "54e3a446256afa42"
   ],
   "src/melee/ft/kinds/ftNess/ftnessspecialhi.c:ftNs_SpecialAirHi_Enter": [
+   "e987b56264c463b6",
    "fa47eea9d0685a7c"
   ],
   "src/melee/ft/kinds/ftNess/ftnessspecialhi.c:ftNs_SpecialHi_Enter": [
-   "2e97f64a4f6aaffa"
+   "2e97f64a4f6aaffa",
+   "ece7fe75fa0ad10d"
   ],
   "src/melee/ft/kinds/ftNess/ftnessspecialhi.c:ftNs_SpecialHi_ItemPKThunder_CheckNessCollide": [
+   "93c4f3ff7d9c1e77",
    "a19660d2ed1f6562"
   ],
   "src/melee/ft/kinds/ftNess/ftnessspecialhi.c:ftNs_SpecialHi_Phys": [
+   "9e2c2623c52e15c6",
    "c30e6191e089b7fd"
   ],
   "src/melee/ft/kinds/ftNess/ftnessspeciallw.c:getAttrStuff": [
+   "272641ec68d6ccc0",
    "9cd1c286b547c3b8"
   ],
   "src/melee/ft/kinds/ftNess/ftnessspecialn.c:ftNs_PKFlash_Init": [
-   "985136a60c81d6e7"
+   "985136a60c81d6e7",
+   "f9cd61054244acc2"
   ],
   "src/melee/ft/kinds/ftNess/ftnessspecials.c:ftNs_SpecialS_ItemPKFireSpawn": [
+   "01cf6740ec5e3a09",
    "803046519f4772b1"
   ],
   "src/melee/ft/kinds/ftPeach/ftpeachspecials.c:ftPe_SpecialSStart_Anim": [
+   "0988418b965bb6d0",
    "9a2279c447ed76b9"
   ],
   "src/melee/ft/kinds/ftPikachu/ftpikachuspecialn.c:ftPk_SpecialN_Anim": [
-   "48cd0e3d48498edd"
+   "48cd0e3d48498edd",
+   "daa347ded2e5628b"
   ],
   "src/melee/ft/kinds/ftPopo/ftpopospecialhi.c:ftPp_SpecialS_80120E68": [
-   "69db23b33b3b9e18"
+   "69db23b33b3b9e18",
+   "da3c1dd09eebdf54"
   ],
   "src/melee/ft/kinds/ftPopo/ftpopospecialhi.c:my_sqrtf": [
-   "30752dbc4605ce33"
+   "30752dbc4605ce33",
+   "c89760d17c44d2d5"
   ],
   "src/melee/ft/kinds/ftPopo/ftpopospeciallw.c:fn_80122D2C": [
+   "24b44d3b0b01c3bf",
    "9dc56b5b4c50931e"
   ],
   "src/melee/ft/kinds/ftPopo/ftpopospecialn.c:ftPp_SpecialN_8011F500": [
+   "7e3c0c04affd0cee",
    "f0b3525896c573ac"
   ],
   "src/melee/ft/kinds/ftPopo/ftpopospecials.c:ftPp_SpecialS1_Phys": [
+   "752acbcb1b8fd38f",
    "ef907b34f5e79632"
   ],
   "src/melee/ft/kinds/ftPopo/ftpopospecials.c:ftPp_SpecialS2_Phys": [
-   "42ae5ab22fc19d92"
+   "42ae5ab22fc19d92",
+   "889531efe8a3d1de"
   ],
   "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:ftPr_SpecialAirNChargeFull_Anim": [
+   "08af4bbc7547720a",
    "79a2777d5d93b466"
   ],
   "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:ftPr_SpecialAirNChargeLoop_Anim": [
-   "9adfe8aa1c233279"
+   "9adfe8aa1c233279",
+   "f4c358d4ac5d7446"
   ],
   "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:ftPr_SpecialAirNStartTurn_Anim": [
-   "33f40643bc089b91"
+   "33f40643bc089b91",
+   "c86b669a6f4ec489"
   ],
   "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:ftPr_SpecialNFull_Anim": [
+   "3d81fb5e87ab829d",
    "95a7e6543173ab7a"
   ],
   "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:ftPr_SpecialNHit_Anim": [
-   "8e020f004ebdd9e7"
+   "8e020f004ebdd9e7",
+   "cf84f5297af9f9f3"
   ],
   "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:ftPr_SpecialNLoop_Anim": [
-   "15abe1c6b8b8449b"
+   "15abe1c6b8b8449b",
+   "f626e0ccf81236cb"
   ],
   "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:ftPr_SpecialNTurn_Anim": [
+   "35b88fad54ccd934",
    "7056e8737e368ad2"
   ],
   "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:ftPr_SpecialNTurn_Phys": [
+   "487a2568f0dcbffe",
    "9799500273654a61"
   ],
   "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:wallBounceEffect": [
+   "0640e5b845c442c9",
    "8f64e680fe3af6c2"
   ],
   "src/melee/ft/kinds/ftSamus/ftsamusspeciallw0.c:ftSs_Init_80128AC8": [
+   "2d171d10c52bdda7",
    "9e360a17d254289e"
   ],
   "src/melee/ft/kinds/ftSamus/ftsamusspeciallw1.c:ftSs_SpecialLw_8012ADF0": [
-   "2c94696b7eaa9a17"
+   "2c94696b7eaa9a17",
+   "4f04c6acc4e3d2b3"
   ],
   "src/melee/ft/kinds/ftSamus/ftsamusspecialn.c:ftSs_SpecialS_8012A074": [
-   "411c8e4e2598066f"
+   "411c8e4e2598066f",
+   "83302aa46744960a"
   ],
   "src/melee/ft/kinds/ftSeak/ftseakspecialhi.c:ftSk_SpecialHi_80113838": [
-   "7084966b64924166"
+   "7084966b64924166",
+   "885f17afa8738cec"
   ],
   "src/melee/ft/kinds/ftSeak/ftseakspecialhi.c:ftSk_SpecialHi_80113A30": [
-   "b95c6002cbb3d67a"
+   "b95c6002cbb3d67a",
+   "dce60f55f5737c3f"
   ],
   "src/melee/ft/kinds/ftSeak/ftseakspecialhi.c:my_sqrtf": [
+   "47cbd41ab968e3b9",
    "d1d9f571dd559b07"
   ],
   "src/melee/ft/kinds/ftSeak/ftseakspecialn.c:ftSk_SpecialN_80111FBC": [
+   "0bf8315b1de50e38",
    "1c1b58e0a12a26b5"
   ],
   "src/melee/ft/kinds/ftSeak/ftseakspecialn.c:shootNeedles": [
-   "b87a2fddacd92d78"
+   "b87a2fddacd92d78",
+   "f6c12629ccd1c84b"
   ],
   "src/melee/ft/kinds/ftSeak/ftseakspecials.c:ftSk_SpecialS_80110490": [
+   "5dca280a2663b2af",
    "b999cfc6030c6c14"
   ],
   "src/melee/ft/kinds/ftSeak/ftseakspecials.c:ftSk_SpecialS_80110610": [
-   "bb921f277773cbbd"
+   "bb921f277773cbbd",
+   "db350175b4eda0d0"
   ],
   "src/melee/ft/kinds/ftYoshi/ftyoshiguard.c:ftYs_Shield_8012C600": [
-   "310a92cc0cbcb595"
+   "310a92cc0cbcb595",
+   "b04bcc4a996afdd0"
   ],
   "src/melee/ft/kinds/ftYoshi/ftyoshispecialhi.c:fn_8012E110": [
+   "b6a80808f42fc1cf",
    "f25b5582905e0f80"
   ],
   "src/melee/ft/kinds/ftYoshi/ftyoshispecialhi.c:ftYs_SpecialS_8012DF8C": [
+   "3d5560bdc961ad87",
    "7b32b67aa69d4c93"
   ],
   "src/melee/ft/kinds/ftYoshi/ftyoshispeciallw.c:fn_8012E644": [
-   "11d8c4e1f9f8d7d9"
+   "11d8c4e1f9f8d7d9",
+   "3cf80097fa37fb3f"
   ],
   "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialAirSLoop_0_Anim": [
+   "4e92f3a304d6f056",
    "6cdad25eab78e798"
   ],
   "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialAirSLoop_0_Phys": [
-   "3117c446797c4342"
+   "3117c446797c4342",
+   "90c69168121bee55"
   ],
   "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialAirSLoop_1_Anim": [
-   "87bd088a40364da0"
+   "87bd088a40364da0",
+   "9e2bdcb81c578710"
   ],
   "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialAirSLoop_1_Phys": [
+   "2b75c84a7161302e",
    "40bf0150f60d00cb"
   ],
   "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialAirSLoop_2_Anim": [
-   "331732a973cce5e2"
+   "331732a973cce5e2",
+   "b53e1071e5762411"
   ],
   "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialAirSLoop_3_Anim": [
+   "683c36fa8368807d",
    "cd8185e40a376b70"
   ],
   "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialAirSLoop_3_Coll": [
-   "14b2b86a5d3d43b0"
+   "14b2b86a5d3d43b0",
+   "9b1c908fef59dd65"
   ],
   "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialS_SpawnWallBounceEffect": [
+   "849a6f7e92a9855a",
    "d564ed482a35cf11"
   ],
   "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialS_UpdateLoop1Rotation": [
-   "6e585ace9552c867"
+   "6e585ace9552c867",
+   "afb744fba12f10b4"
   ],
   "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialS_UpdateLoop1Rotation2": [
-   "74e5f2b410eb6f44"
+   "74e5f2b410eb6f44",
+   "ed57d40ba4cd03fd"
   ],
   "src/melee/ft/kinds/ftZelda/ftzeldaspecialhi.c:ftZd_SpecialHi_8013A058": [
+   "67fbbfadb553cac5",
    "cc443b10d51fc569"
   ],
   "src/melee/ft/kinds/ftZelda/ftzeldaspecialhi.c:ftZd_SpecialHi_8013A244": [
-   "47cb2c9b07db5e5d"
+   "47cb2c9b07db5e5d",
+   "4b2a84f5c9db560b"
   ],
   "src/melee/ft/kinds/ftZelda/ftzeldaspecials.c:ftZd_SpecialAirSLoop_Anim": [
-   "a66577beabd3a3c5"
+   "a66577beabd3a3c5",
+   "ae594f23870fdcb8"
   ],
   "src/melee/ft/kinds/ftZelda/ftzeldaspecials.c:ftZd_SpecialAirSStart_Anim": [
+   "9e8a689c2ce0a635",
    "a88c74c5761d4537"
   ],
   "src/melee/ft/kinds/ftZelda/ftzeldaspecials.c:ftZd_SpecialSLoop_Anim": [
-   "77998635b0a65495"
+   "77998635b0a65495",
+   "f49d7cbe12d8584b"
   ],
   "src/melee/ft/kinds/ftZelda/ftzeldaspecials.c:ftZd_SpecialSStart_Anim": [
+   "8744ec84231d3994",
    "a20eb7e94e186622"
   ],
   "src/melee/gr/grzakogenerator.c:grZakoGenerator_801CA43C_inline": [
-   "4ebc05b0db072069"
+   "4ebc05b0db072069",
+   "e7f579eb7738dd7c"
   ],
   "src/melee/if/ifstatus.c:ifStatus_PercentOnDeathAnimationThink": [
+   "18d0623d4ada5ab2",
    "6271a6c6f6a5f515"
   ],
   "src/melee/it/it_26B1.c:it_8026B1D4": [
+   "b7590bc4bc4e5538",
    "fecf4f635df3726b"
   ],
   "src/melee/it/it_26B1.c:it_8026B344": [
-   "2090827f18a7863e"
+   "2090827f18a7863e",
+   "7964ed7fcc92e78c"
   ],
   "src/melee/it/it_26B1.c:it_8026B424": [
+   "15f8831a52988b2a",
    "e83a472a99f3f1bc"
   ],
   "src/melee/it/it_26B1.c:it_8026C258": [
-   "506c4dd11f8e7b55"
+   "506c4dd11f8e7b55",
+   "f9fa53a2ba775104"
   ],
   "src/melee/it/it_2725.c:itColl_BounceOffVictim": [
+   "bb3ad05fafb863fe",
    "bc857a4fecb80fc1"
   ],
   "src/melee/it/itcoll.c:it_80270CD8": [
-   "946c81646cb26556"
+   "946c81646cb26556",
+   "c0804804b208c991"
   ],
   "src/melee/it/itcoll.c:it_80270E30": [
-   "59a70185d977048f"
+   "59a70185d977048f",
+   "e4c2953d50da332b"
   ],
   "src/melee/it/iteffect.c:it_80278800_rand_vec": [
-   "27a125d6a9c4051b"
+   "27a125d6a9c4051b",
+   "cfc6d4967307503b"
   ],
   "src/melee/it/item.c:Item_80269F14": [
+   "3184cc0bc871dc51",
    "7f1c65264f70c1fa"
   ],
   "src/melee/it/itmaplib.c:it_8027770C": [
+   "4289747d14070eef",
    "ca25c9cff814f006"
   ],
   "src/melee/it/itmaplib.c:sqrtf_accurate_local": [
+   "b51c760589f87d4c",
    "e27f3c95fda9afa2"
   ],
   "src/melee/it/itmaplib.c:sqrtf_accurate_sp18": [
-   "3d6b16918abc6cb1"
+   "3d6b16918abc6cb1",
+   "942c1297300d085f"
   ],
   "src/melee/it/itmaplib.c:sqrtf_accurate_store": [
+   "d30cb94a0f304324",
    "e845c3d5777d89cc"
   ],
   "src/melee/it/itspawn.c:it_8026C88C_inline": [
+   "186d6a908707fee6",
    "74cbf76557348a56"
   ],
   "src/melee/it/itspawn.c:it_8026CA4C": [
-   "002924857cf41f5c"
+   "002924857cf41f5c",
+   "35e5160a5d6b202e"
   ],
   "src/melee/it/itspawn.c:it_8026CB9C": [
-   "4e5bbe71a7d9670e"
+   "4e5bbe71a7d9670e",
+   "86af31e869f9ee88"
   ],
   "src/melee/it/itspawn.c:it_8026CD50": [
-   "12b8f28e9d8d31d7"
+   "12b8f28e9d8d31d7",
+   "47b9f77386695d9e"
   ],
   "src/melee/it/itspawn.c:it_8026D018_inline3": [
+   "460ed9bb18033bbc",
    "46275b2d2081dc44"
   ],
   "src/melee/it/itzako.c:it_8027B798_CalcAngle": [
-   "9a12e507fb9e5c20"
+   "9a12e507fb9e5c20",
+   "c568313e0465981c"
   ],
   "src/melee/it/itzako.c:it_8027BA54": [
-   "60156ebdd53987fb"
+   "60156ebdd53987fb",
+   "d02e03eeeec5e671"
   ],
   "src/melee/it/itzako.c:it_8027BB1C": [
-   "aa7bf7664b2e2cd3"
+   "aa7bf7664b2e2cd3",
+   "b92ed96e253b519f"
   ],
   "src/melee/it/itzako.c:it_8027BBF4": [
+   "079686b9da1dc445",
    "33e5969f1b2ea927"
   ],
   "src/melee/it/itzako.c:it_8027C0F0": [
+   "2085a63c1a109df2",
    "d86f0653a3fd014a"
   ],
   "src/melee/it/itzako.c:it_8027C8D0": [
-   "2bed0586d12cabb6"
+   "2bed0586d12cabb6",
+   "710545f0cdea8d61"
   ],
   "src/melee/it/itzako.c:itzako_sqrtf": [
-   "403619329f4cd8a9"
+   "403619329f4cd8a9",
+   "a6c073a52baacab3"
   ],
   "src/melee/it/kinds/itclimbersblizzard.c:itClimbersBlizzard_802C2248": [
+   "3171532199d75cb4",
    "4c3b0b199f08600a"
   ],
   "src/melee/it/kinds/itclimbersstring.c:it_802C2CA8": [
-   "05f1bd02be443c9a"
+   "05f1bd02be443c9a",
+   "8b261da100b268e6"
   ],
   "src/melee/it/kinds/itclimbersstring.c:it_802C2DB0": [
+   "18fe6f9f8f76bc83",
    "517eeeadd4e7860a"
   ],
   "src/melee/it/kinds/itclimbersstring.c:it_802C2EC4": [
+   "1072993be3cd4f39",
    "8554f5372a1e9f16"
   ],
   "src/melee/it/kinds/itclimbersstring.c:it_802C30E8": [
-   "09c609bfc2f8c72a"
+   "09c609bfc2f8c72a",
+   "332861078fe5274e"
   ],
   "src/melee/it/kinds/itdosei.c:itDosei_FacingAngle": [
-   "047508de58b0a3d5"
+   "047508de58b0a3d5",
+   "6ac32d8cba9dc20e"
   ],
   "src/melee/it/kinds/itdosei.c:itDosei_UnkMotion1_Anim": [
+   "34af9dfeb78a6865",
    "f994b741b1026c7f"
   ],
   "src/melee/it/kinds/itflipper.c:bounce": [
+   "91c863b72329436a",
    "cc9a795462707101"
   ],
   "src/melee/it/kinds/itkirbycutterbeam.c:itKirbycutterbeam_UnkMotion0_Phys": [
+   "b69e2e1b40c9dc5c",
    "c45c4d68ba0e0ba4"
   ],
   "src/melee/it/kinds/itkoopaflame.c:itKoopaFlame_Spawn": [
+   "3bbb3a97bbb174da",
    "ee7b6029786a92ae"
   ],
   "src/melee/it/kinds/itlinkarrow.c:itLinkArrow_802A850C": [
+   "375c77c0fe0a1b19",
    "a92f37040ddc7f1c"
   ],
   "src/melee/it/kinds/itlinkarrow.c:itLinkArrow_Logic98_HitShield": [
-   "5a9d1ff82c94abdc"
+   "5a9d1ff82c94abdc",
+   "9b4ea55040345253"
   ],
   "src/melee/it/kinds/itlinkarrow.c:itLinkarrow_UnkMotion2_Phys": [
+   "31f89edfe973d246",
    "5d0ba99ac13a11ae"
   ],
   "src/melee/it/kinds/itlinkbomb.c:itLinkbomb_UnkMotion4_Phys": [
-   "5147ee27b888b1fe"
+   "5147ee27b888b1fe",
+   "7cda21921b4aee04"
   ],
   "src/melee/it/kinds/itlinkboomerang.c:it_802A13EC": [
-   "06b01cbdd6a8a552"
+   "06b01cbdd6a8a552",
+   "fec378365a12f9f1"
   ],
   "src/melee/it/kinds/itlinkhookshot.c:itLinkhookshot_UnkMotion8_Anim": [
+   "94c8535a59de6dbb",
    "a8ed175fcefe51a5"
   ],
   "src/melee/it/kinds/itlinkhookshot.c:it_802A3C98_inline": [
-   "abd2bab7d308514b"
+   "abd2bab7d308514b",
+   "ae6a7ea3f47882d6"
   ],
   "src/melee/it/kinds/itlinkhookshot.c:it_802A44CC": [
-   "16268d7170d13bc3"
+   "16268d7170d13bc3",
+   "75d4cdb45068b6f5"
   ],
   "src/melee/it/kinds/itlinkhookshot.c:it_802A49B0": [
-   "1b0a58b12eeb12d1"
+   "1b0a58b12eeb12d1",
+   "9547f96449a4323d"
   ],
   "src/melee/it/kinds/itlinkhookshot.c:it_802A4BFC": [
+   "19519eeec2bd53e5",
    "a98848723e834870"
   ],
   "src/melee/it/kinds/itlinkhookshot.c:it_802A4BFC_normalize_diff": [
+   "366c5d1065970707",
    "b9e6837e4895380d"
   ],
   "src/melee/it/kinds/itlinkhookshot.c:it_802A4BFC_sqrtf_offset": [
-   "342f0c7d47a2b33a"
+   "342f0c7d47a2b33a",
+   "4b678e7cfbccd8b7"
   ],
   "src/melee/it/kinds/itlinkhookshot.c:it_802A5320": [
+   "c52e9fa7b390bc36",
    "ee1fdb8021f664e7"
   ],
   "src/melee/it/kinds/itlinkhookshot.c:it_802A5770": [
-   "56b3e94cdfafdf28"
+   "56b3e94cdfafdf28",
+   "ca905ff2e60b0b8e"
   ],
   "src/melee/it/kinds/itlinkhookshot.c:it_802A5AE0": [
+   "a641c7038fbf16f7",
    "caaa1b8a1df9aa09"
   ],
   "src/melee/it/kinds/itlinkhookshot.c:it_802A5FE0": [
-   "13f632d2787a5403"
+   "13f632d2787a5403",
+   "522c1f31d716a2c5"
   ],
   "src/melee/it/kinds/itlinkhookshot.c:it_802A6474": [
+   "2b2677a6835a0de9",
    "9a617492d3db29d7"
   ],
   "src/melee/it/kinds/itlinkhookshot.c:it_802A6A78": [
+   "130413ef596ceb0f",
    "7060b16994a9bbc4"
   ],
   "src/melee/it/kinds/itlinkhookshot.c:it_802A6A78_normalize_diff": [
-   "32313c29e65346a9"
+   "32313c29e65346a9",
+   "9835dddfa197ee9a"
   ],
   "src/melee/it/kinds/itlinkhookshot.c:it_802A6A78_normalize_diff_rev": [
+   "1a5112c96decad96",
    "aa27d18f0d354abc"
   ],
   "src/melee/it/kinds/itlinkhookshot.c:it_link_lerp": [
+   "109bd20730f89755",
    "7c60ed7aa5e3a0cc"
   ],
   "src/melee/it/kinds/itlinkhookshot.c:test_comp": [
+   "821cb637d387b99e",
    "ae626ae9ab3bbf56"
   ],
   "src/melee/it/kinds/itmewtwoshadowball.c:itMewtwoshadowball_UnkMotion0_Anim": [
+   "b02800999aaa1616",
    "fbf3ffe3bc933771"
   ],
   "src/melee/it/kinds/itmewtwoshadowball.c:it_802C4D10": [
+   "20a3e012bbdcf769",
    "6dcea0765f9d59a6"
   ],
   "src/melee/it/kinds/itmewtwoshadowball.c:it_802C519C": [
-   "1683235bbc8382b6"
+   "1683235bbc8382b6",
+   "71034f9142ab915e"
   ],
   "src/melee/it/kinds/itmewtwoshadowball.c:it_802C53F0": [
+   "ae9781a5ca197fca",
    "d639ec0ed5e76f0d"
   ],
   "src/melee/it/kinds/itmewtwoshadowball.c:it_802C5B18": [
+   "5f59f16767b79d03",
    "a9f1a4f1bc33603f"
   ],
   "src/melee/it/kinds/itnesspkfirepillar.c:itNesspkfirepillar_Logic24_DmgReceived": [
-   "40bbd7d032907eaf"
+   "40bbd7d032907eaf",
+   "4c8b1a1335245f9f"
   ],
   "src/melee/it/kinds/itnesspkflash.c:itNesspkflash_SetScale": [
+   "5fb9ff3b2cf265d8",
    "af972493572fab0a"
   ],
   "src/melee/it/kinds/itnesspkflash.c:itNesspkflash_UnkMotion0_Phys": [
-   "4575f5666dafe842"
+   "4575f5666dafe842",
+   "8149ca7387060b8d"
   ],
   "src/melee/it/kinds/itnesspkflash.c:it_802AAA80": [
+   "6b282f9c594be543",
    "b8dfe977ad12852f"
   ],
   "src/melee/it/kinds/itnesspkflashexplode.c:itNessPKFlashExplode_UnkMotion0_Anim": [
-   "355dceacfc567a8a"
+   "355dceacfc567a8a",
+   "7070f44dc3fa9b38"
   ],
   "src/melee/it/kinds/itnesspkthunderball.c:itNesspkthunderball_UnkMotion0_Phys": [
-   "9239bddc4ad60312"
+   "9239bddc4ad60312",
+   "a25b6e3b3efce6f8"
   ],
   "src/melee/it/kinds/itnessyoyo.c:it_802BF180": [
+   "0ece8285ed94f951",
    "331c6cae36403ec4"
   ],
   "src/melee/it/kinds/itnessyoyo.c:it_802BF28C": [
+   "11f4aab44712ca5d",
    "ee851b6b8e2484a6"
   ],
   "src/melee/it/kinds/itnessyoyo.c:it_802BF4A0": [
+   "2adb1ebc7471c795",
    "cb77dee1a50c82c2"
   ],
   "src/melee/it/kinds/itnessyoyo.c:it_802BF4A0_adjust_tail": [
+   "0248faa654535d36",
    "b86660d4762ced9f"
   ],
   "src/melee/it/kinds/itnessyoyo.c:my_sqrtf": [
+   "a27516217b6d8a6c",
    "e46b3cb3c2d632e4"
   ],
   "src/melee/it/kinds/itpeachtoadspore.c:it_802BE2E8": [
-   "10cbbc55c8e11106"
+   "10cbbc55c8e11106",
+   "a25bcb3a3a5bf49c"
   ],
   "src/melee/it/kinds/itsamusbomb.c:my_sqrtf": [
-   "96bcd93fa5a26c8e"
+   "96bcd93fa5a26c8e",
+   "b51028425b467c45"
   ],
   "src/melee/it/kinds/itsamuschargeshot.c:itSamuschargeshot_UnkMotion0_Anim": [
+   "b23b84a998393ae8",
    "d9fb205cbd997f82"
   ],
   "src/melee/it/kinds/itsamuschargeshot.c:it_802B56E4": [
+   "65c199e5515fe957",
    "d919a8ee01a92708"
   ],
   "src/melee/it/kinds/itsamusgrapple.c:it_802B75FC": [
-   "40fbd13b393cc003"
+   "40fbd13b393cc003",
+   "7e632c5b2d1604ca"
   ],
   "src/melee/it/kinds/itsamusgrapple.c:it_802B900C": [
+   "0c03db49fac29cf4",
    "24b1d9f64739c79a"
   ],
   "src/melee/it/kinds/itsamusgrapple.c:it_802B91C4": [
+   "2952ae5ab2966381",
    "35228c8ec4e4e9db"
   ],
   "src/melee/it/kinds/itsamusgrapple.c:it_802B9328": [
-   "907afc7517793de1"
+   "907afc7517793de1",
+   "c037ddb89aae64f7"
   ],
   "src/melee/it/kinds/itsamusgrapple.c:it_802B9328_grav": [
+   "67e77ea01b89000b",
    "edf6a4d24d56b2ea"
   ],
   "src/melee/it/kinds/itsamusgrapple.c:it_802B99A0": [
-   "093d28e7e66c113f"
+   "093d28e7e66c113f",
+   "0e2d29df2d0a7e2e"
   ],
   "src/melee/it/kinds/itsamusgrapple.c:it_802B9CE8": [
-   "a6ffd3f1463c3106"
+   "a6ffd3f1463c3106",
+   "bb848cd08f5c7534"
   ],
   "src/melee/it/kinds/itsamusgrapple.c:it_802B9FD4": [
+   "41b82ed9d1cb0385",
    "8a23234b44b5b6d4"
   ],
   "src/melee/it/kinds/itsamusgrapple.c:it_802BA194": [
-   "f8320044ad0cd322"
+   "f8320044ad0cd322",
+   "f9c21a821d141330"
   ],
   "src/melee/it/kinds/itsamusgrapple.c:it_802BA3BC": [
-   "6846a496d7e77948"
+   "6846a496d7e77948",
+   "c4323cfe0c7bf53d"
   ],
   "src/melee/it/kinds/itsamusgrapple.c:it_802BA5DC": [
-   "441c06404e4b3a12"
+   "441c06404e4b3a12",
+   "55e6eab300a26080"
   ],
   "src/melee/it/kinds/itsamusgrapple.c:it_802BA760": [
-   "14ba3b1fe9928fbc"
+   "14ba3b1fe9928fbc",
+   "75210eb218436dd0"
   ],
   "src/melee/it/kinds/itsamusgrapple.c:samus_grapple_calc_grav": [
-   "b7b275f655c9e7ff"
+   "b7b275f655c9e7ff",
+   "b990aa8ff0fd8ae4"
   ],
   "src/melee/it/kinds/itsamusmissile.c:itSamusmissile_UnkMotion1_Phys": [
-   "5755d174dab8a96c"
+   "5755d174dab8a96c",
+   "e376f63a5935a8d9"
   ],
   "src/melee/it/kinds/itseakchain.c:it_802BBB0C": [
+   "26e0f4c0547ba750",
    "63717a41ae70c4ad"
   ],
   "src/melee/it/kinds/itseakchain.c:it_802BBC38": [
-   "2cb5bcf382fb68d3"
+   "2cb5bcf382fb68d3",
+   "fcce9998895c892b"
   ],
   "src/melee/it/kinds/itseakchain.c:it_802BBD64": [
+   "07cadc5e9ce62b9e",
    "3bad4dfeeb7d4810"
   ],
   "src/melee/it/kinds/itseakchain.c:it_802BBED0": [
-   "83e7f80246d7ee25"
+   "83e7f80246d7ee25",
+   "d71bd1085a13d7f4"
   ],
   "src/melee/it/kinds/itseakchain.c:it_802BC080": [
+   "65617fade822becd",
    "7d363291c63e22de"
   ],
   "src/melee/it/kinds/itseakneedlethrown.c:it_802AFF08": [
-   "50726758070ba8fa"
+   "50726758070ba8fa",
+   "9148d47279dc900b"
   ],
   "src/melee/it/kinds/itsword.c:it_80284E30": [
-   "7979f6525415b335"
+   "7979f6525415b335",
+   "c4b6476ba7c71f70"
   ],
   "src/melee/it/kinds/ityoshiegglay.c:it_27CF_Logic114_DmgReceived": [
-   "55b4ae238c7bea3f"
+   "55b4ae238c7bea3f",
+   "d778923eff21ac52"
   ],
   "src/melee/it/kinds/ityoshistar.c:itYoshistar_UnkMotion0_Phys": [
+   "9c5400f11e733761",
    "9fb78a4d7a5df702"
   ],
   "src/melee/it/kinds/itzeldadinfire.c:itZeldadinfire_UnkMotion0_Anim": [
+   "2c5c0cda3f3a7f89",
    "39059cde701eab63"
   ],
   "src/melee/it/kinds/itzeldadinfire.c:itZeldadinfire_UnkMotion0_Phys": [
+   "3e4a2e021352df4f",
    "838cf638fe4569dc"
   ],
   "src/melee/it/kinds/itzeldadinfire.c:itZeldadinfire_UnkMotion1_Anim": [
-   "747b98fec654271e"
+   "747b98fec654271e",
+   "ea840a7101b8d5e9"
   ],
   "src/melee/it/kinds/itzeldadinfireexplode.c:itZeldadinfireexplode_UnkMotion0_Anim": [
-   "29abf9bb1e74d41a"
+   "29abf9bb1e74d41a",
+   "6fab300237634646"
   ],
   "src/melee/lb/lb_00B0.c:lb_8000C490": [
+   "6a19a743291234ab",
    "ea54d64f7a8b7fef"
   ],
   "src/melee/lb/lb_00B0.c:lb_8000C868": [
-   "0e976f902a626a1e"
+   "0e976f902a626a1e",
+   "4a41c55ed662324a"
   ],
   "src/melee/lb/lb_00F9.c:lb_8000FD48": [
-   "24b623a755d37441"
+   "24b623a755d37441",
+   "7b8742ec3f391722"
   ],
   "src/melee/lb/lb_00F9.c:lb_800101C8": [
+   "18dd782e9cfbde3d",
    "d7694b35ca5e2ec4"
   ],
   "src/melee/lb/lb_00F9.c:lb_800103D8": [
-   "2de099188198958f"
+   "2de099188198958f",
+   "77c19a2bbba806a8"
   ],
   "src/melee/lb/lb_00F9.c:lb_8001044C": [
-   "386fc57081874f33"
+   "386fc57081874f33",
+   "4a1431b869ce3745"
   ],
   "src/melee/lb/lb_020A.c:fn_80020AEC": [
+   "263a757fecf4d572",
    "87f6dda3917e91d8"
   ],
   "src/melee/lb/lb_020A.c:lbBgFlash_80020E38": [
-   "2fbcdf964ef1f751"
+   "2fbcdf964ef1f751",
+   "653c23961570d090"
   ],
   "src/melee/lb/lb_020A.c:lbBgFlash_80021410": [
+   "9d59e614f56a2e97",
    "c58174d4d4a0eed4"
   ],
   "src/melee/lb/lb_020A.c:sqrtf_store": [
+   "93bfbcaceca419ee",
    "e2963b7d1cd0671a"
   ],
   "src/melee/lb/lbcollision.c:end": [
-   "300f77ddb1c8ab8d"
+   "300f77ddb1c8ab8d",
+   "b738bd414db1c233"
   ],
   "src/melee/lb/lbcollision.c:lbColl_80005C44": [
+   "8efcd009ec32d09c",
    "b4f3735edb1609ce"
   ],
   "src/melee/lb/lbcollision.c:lbColl_80005EBC": [
+   "5d0879b9d147383d",
    "d7e6fbcc1242bf10"
   ],
   "src/melee/lb/lbcollision.c:lbColl_80005FC0": [
-   "1b4a89f15bdd65a0"
+   "1b4a89f15bdd65a0",
+   "31098ba4af17406c"
   ],
   "src/melee/lb/lbcollision.c:lbColl_80006094": [
+   "2b6aeb74c87f37ec",
    "c06930346913ff19"
   ],
   "src/melee/lb/lbcollision.c:lbColl_800067F8": [
-   "9ab13257f864040a"
+   "9ab13257f864040a",
+   "ecdf4f52bc5ee52a"
   ],
   "src/melee/lb/lbcollision.c:lbColl_80006E58": [
+   "110394ae5cb9227c",
    "a489bc6bf46e1c2a"
   ],
   "src/melee/lb/lbcollision.c:lbColl_800077A0": [
+   "3e3a4c3628e6f2c6",
    "828fbbf67b5d6171"
   ],
   "src/melee/lb/lbcollision.c:sqrDistance": [
+   "177fb58e1c4c3c5a",
    "afea9d8338f40fae"
   ],
   "src/melee/lb/lbcollision.c:sqrtf_store": [
+   "0d07a66971a5545d",
    "ec338b0f215557c1"
   ],
   "src/melee/lb/lbvector.c:lbVector_8000DE38": [
+   "d30b8df5e58e717a",
    "f68b3e413bad0f98"
   ],
   "src/melee/lb/lbvector.c:lbVector_8000E838": [
-   "1bf0600af3efbac3"
+   "1bf0600af3efbac3",
+   "766d0386ff454c8e"
   ],
   "src/melee/lb/lbvector.c:lbVector_CreateEulerMatrix": [
-   "8bc1fd39eacdaf27"
+   "8bc1fd39eacdaf27",
+   "ac3956d72668825a"
   ],
   "src/melee/lb/lbvector.c:lbVector_Mirror": [
-   "2d92844b45a66cba"
+   "2d92844b45a66cba",
+   "470c4aacbe3d90a7"
   ],
   "src/melee/lb/lbvector.c:lbVector_Rotate": [
+   "67be958992262b51",
    "f2f9ceb9762533d0"
   ],
   "src/melee/lb/lbvector.c:lbVector_RotateAboutUnitAxis": [
-   "93673ab191b88a6a"
+   "93673ab191b88a6a",
+   "d3a90975e4def13d"
   ],
   "src/melee/lb/lbvector.c:lbVector_WorldToScreen": [
-   "916b2bc521408276"
+   "916b2bc521408276",
+   "de007cdc185aa569"
   ],
   "src/melee/lb/lbvector.c:lbvector_cos": [
+   "2826ce4ffa044476",
    "5aff9e9b4d8ed113"
   ],
   "src/melee/lb/lbvector.c:lbvector_sin": [
-   "18a4d1e010063638"
+   "18a4d1e010063638",
+   "452220cef4302614"
   ],
   "src/melee/mp/mpcoll.c:Vec2_Interpolate": [
-   "722d3880d6e9ee79"
+   "722d3880d6e9ee79",
+   "a06015dcc68685ba"
   ],
   "src/melee/mp/mpcoll.c:mpColl_800439FC": [
+   "92308674b4645fe9",
    "e3902d3a819e790b"
   ],
   "src/melee/mp/mpcoll.c:mpColl_80043ADC": [
+   "a9f35c11479aca98",
    "b4802318b7a4a26c"
   ],
   "src/melee/mp/mpcoll.c:mpColl_80043C6C": [
-   "19c15a0f15d029a9"
+   "19c15a0f15d029a9",
+   "6fc176c7b354883f"
   ],
   "src/melee/mp/mpcoll.c:mpColl_80043F40": [
+   "065e6ef02f7787aa",
    "e6b40d08dfccca84"
   ],
   "src/melee/mp/mpcoll.c:mpColl_800454A4_RightWall": [
+   "5c1f49332d55e0a6",
    "8c3897a3ba93157c"
   ],
   "src/melee/mp/mpcoll.c:mpColl_80046224_LeftWall": [
+   "95fe83a1afbf2b64",
    "96b5826b86ec6537"
   ],
   "src/melee/mp/mpcoll.c:mpColl_800491C8_RightWall": [
-   "64f04c04d73c2d8e"
+   "64f04c04d73c2d8e",
+   "d511fcc20fa75c1c"
   ],
   "src/melee/mp/mpcoll.c:mpColl_80049EAC_LeftWall": [
+   "1273017263bf52b9",
    "21a9e8181e3a57f9"
   ],
   "src/melee/mp/mpcoll.c:mpColl_8004A908_Floor": [
+   "25baee1715391e6f",
    "fc18f7440c2095c4"
   ],
   "src/melee/mp/mpcoll.c:mpColl_LoadECB_Fixed": [
+   "28d10e1db9210e99",
    "5937aa7f6ca37462"
   ],
   "src/melee/mp/mplib.c:mpCheckCeilingRemap": [
+   "09eb81a4feb8f458",
    "ca83477aa3473811"
   ],
   "src/melee/mp/mplib.c:mpCheckFloorRemap": [
-   "4f043bb12f38ff9c"
+   "4f043bb12f38ff9c",
+   "de00e2d23351b8a5"
   ],
   "src/melee/mp/mplib.c:mpCheckLeftWallRemap": [
+   "5966e71ef1e2d4a6",
    "9b047e2c60048526"
   ],
   "src/melee/mp/mplib.c:mpCheckRightWallRemap": [
-   "0d72f99fc12dc733"
+   "0d72f99fc12dc733",
+   "c8e7bfcba9fe0acd"
   ],
   "src/melee/mp/mplib.c:mpLib_8005199C_Floor": [
-   "59b9f08611d54c03"
+   "59b9f08611d54c03",
+   "cc4eca574586644b"
   ],
   "src/melee/mp/mplib.c:mpLib_80055E9C": [
-   "3224ef0143ecb373"
+   "3224ef0143ecb373",
+   "aead0a0089a6950c"
   ],
   "src/melee/mp/mplib.c:mpLib_80056C54": [
-   "1ec4fc6696d60e20"
+   "1ec4fc6696d60e20",
+   "abfadbe3eb26eba4"
   ],
   "src/melee/mp/mplib.c:mpLineIntersection": [
-   "4bec981b0bafb78e"
+   "4bec981b0bafb78e",
+   "c244e065aba79128"
   ],
   "src/melee/mp/mplib.c:mpLineIntersectionH": [
-   "09f12ad277159c86"
+   "09f12ad277159c86",
+   "61883de05cf69463"
   ],
   "src/melee/mp/mplib.c:mpLineIntersectionV": [
+   "d99c8bd66d34f2ac",
    "e73cae528417df0b"
   ],
   "src/melee/mp/mplib.c:mpRemap2d": [
-   "42569203f546271b"
+   "42569203f546271b",
+   "db5d37c1ba4a6e5d"
   ],
   "src/melee/mp/mplib.c:sqrtf_store": [
-   "9f5f5f0bf5fe9a8f"
+   "9f5f5f0bf5fe9a8f",
+   "b98c32e38f25b2c3"
   ],
   "src/sysdolphin/baselib/controller.c:vec2DSqDist": [
+   "41661d8d74d464fa",
    "f02d725372b3c878"
   ],
   "src/sysdolphin/baselib/fobj.c:FObjUpdateAnim": [
    "1e23ebc26bf29754",
-   "ba223f635cd02826"
+   "95409570c6f21b37",
+   "ba223f635cd02826",
+   "bc012bc06da75bd2"
   ],
   "src/sysdolphin/baselib/generator.c:hsd_8039D71C": [
+   "7447929e508a227a",
    "a599f42814598bcb"
   ],
   "src/sysdolphin/baselib/generator.c:native_original_hsd_8039EE24": [
+   "1bdf1a28e017df71",
    "ea46be3d6a013022"
   ],
   "src/sysdolphin/baselib/jobj.c:resolveIKJoint1": [
+   "0f7721b7f4f5ca94",
    "4e9199ba4d2e1904"
   ],
   "src/sysdolphin/baselib/mtx.c:HSD_CalcDeterminantMatrix3x4": [
-   "49dbc57b9a64e3ec"
+   "49dbc57b9a64e3ec",
+   "bbfffcceff11234a"
   ],
   "src/sysdolphin/baselib/mtx.c:HSD_MkRotationMtx": [
+   "16a8a8fe4f455a0a",
    "3e3c0defdf2b3b5a"
   ],
   "src/sysdolphin/baselib/mtx.c:HSD_MtxInverse": [
+   "5f14662c0c4466e1",
    "d0901d2768532d9e"
   ],
   "src/sysdolphin/baselib/mtx.c:HSD_MtxInverseConcat": [
+   "a28ce4553d2dfd3c",
    "dee050f994c012c1"
   ],
   "src/sysdolphin/baselib/mtx.c:HSD_MtxInverseTranspose": [
+   "ca84b0e6245f9f77",
    "d5580a2871bb1467"
   ],
   "src/sysdolphin/baselib/mtx.c:HSD_MtxScaledAdd": [
-   "aa5febbe375dd982"
+   "aa5febbe375dd982",
+   "b0b8fc063ba7fdc1"
   ],
   "src/sysdolphin/baselib/particle.c:hsd_80398F8C": [
+   "308ee9d7cf2f8194",
    "bba0913b066d61b4"
   ],
   "src/sysdolphin/baselib/particle.c:hsd_803991D8": [
+   "a3f756dcddbba096",
    "b639e9389359e358"
   ],
   "src/sysdolphin/baselib/quatlib.c:EulerToQuat": [
-   "12ebde8e0ddf2071"
+   "12ebde8e0ddf2071",
+   "226ccb64a73d5877"
   ],
   "src/sysdolphin/baselib/quatlib.c:HSD_QuatLib_8037EC4C": [
-   "3445f740f1a105aa"
+   "3445f740f1a105aa",
+   "74a315461079a36c"
   ],
   "src/sysdolphin/baselib/quatlib.c:HSD_QuatLib_8037EF28": [
+   "0fb71806cf17a5f0",
    "e8c08ecc6af72fbc"
   ],
   "src/sysdolphin/baselib/spline.c:splArcLengthPolynomial": [
-   "109612ee051c1e57"
+   "109612ee051c1e57",
+   "8a8540b459dd83e9"
   ],
   "src/sysdolphin/baselib/spline.c:splGetBezierPoint": [
-   "07961736d6444a1c"
+   "07961736d6444a1c",
+   "f4a89a410bb3a0d2"
   ],
   "src/sysdolphin/baselib/spline.c:splGetCardinalPoint": [
-   "97de8619e02c8e79"
+   "97de8619e02c8e79",
+   "b05f0dc60cba01e1"
   ],
   "src/sysdolphin/baselib/spline.c:splGetHelmite": [
    "0625900dd886665c",
+   "54ec2ed9f76d795c",
+   "826fe75e4d8480f6",
    "eb8ec8e94da902da"
   ],
   "src/sysdolphin/baselib/spline.c:splGetSplinePoint": [
-   "0299cb2ff00e1c72"
+   "0299cb2ff00e1c72",
+   "354f86c8869fc896"
   ],
   "src/sysdolphin/baselib/spline.c:spl_IterateSimpsonsMiddle": [
+   "8a598f4d1760bc36",
    "a95471092ad3efde"
   ]
  },

@@ -50,6 +50,14 @@
  *     u8 stop (0 complete, 1 terminal, 2 budget, 3 timeout), u16le marks, then
  *     per mark u32le tick, u32le targets broken: the program's checkpoints.
  */
+#ifndef __linux__
+#include "host.h"
+
+void native_route_arena(void)
+{
+    native_fail("unsupported route arena on this host");
+}
+#else
 #define _GNU_SOURCE
 #include "host.h"
 #include <errno.h>
@@ -727,3 +735,4 @@ void native_route_arena(void)
     setcontext(&a->context);
     native_fail("route arena context switch");
 }
+#endif

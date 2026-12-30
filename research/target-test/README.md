@@ -23,6 +23,7 @@ state and roadmap. Current per-recording parity is in
 | Document | Use it for |
 |---|---|
 | [Native plan](native-plan.md) | Goals, scope and HUD/dependency boundaries, implementation rules, roadmap |
+| [Portable simulator plan](portable-plan.md) | Experimental branch: macOS support, starts without Dolphin, an open search foundation |
 | [Native simulator](native/README.md) | Architecture, build, behavioral gate, replay/search API, evidence |
 | [Route search](navigation-search.md) | Route-search architecture and rationale, status by pairing, lessons, how results are judged, earlier mechanisms, open problems and next work |
 | [Course loop](course-loop.md) | Running the unattended route loop on a pairing: prerequisites, watching, stopping, capture, plateaus, another fighter |

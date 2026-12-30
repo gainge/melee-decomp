@@ -30,7 +30,14 @@ def main():
                                  capture_output=True, text=True, cwd=Path(__file__).parent, check=True)
         child = int(started.stdout)
         time.sleep(0.5)
-        assert not tidy.alive(child) or Path(f'/proc/{child}/stat').read_text().split()[2] == 'Z', 'ended with its parent'
+        state = subprocess.run(['ps', '-o', 'stat=', '-p', str(child)], capture_output=True, text=True).stdout
+        assert not tidy.alive(child) or state.startswith('Z'), 'ended with its parent'
+        # One whose starter lives on runs to its own end, and the starter is not kept waiting past it.
+        kept = subprocess.run([sys.executable, '-c', 'import subprocess, tidy; '
+                               'print(subprocess.run(["sleep", "0.3"], preexec_fn=tidy.tethered).returncode)'],
+                              capture_output=True, text=True, cwd=Path(__file__).parent, check=True, timeout=20)
+        assert kept.stdout.strip() == '0', kept
+        assert tidy.boot() == tidy.boot() != ''
         # A helper forked inside its parent's folder and told to end leaves the folder; the parent told to end takes it along.
         started = subprocess.run([sys.executable, '-c', """if True:
             import os, signal, tempfile, time, tidy

@@ -30,6 +30,7 @@ from build_setup import _original_row  # noqa: E402
 from definitions import FIGHTER_RUNTIME, FIGHTERS  # noqa: E402
 from sdk_math import definition  # noqa: E402
 from test_command_decode import kinds  # noqa: E402
+import toolchain  # noqa: E402
 
 REGISTRATION = re.compile(r'it_8026B3F8\(\s*(\w+)\[(\d+)\],\s*([^;]+?)\);')
 
@@ -111,7 +112,7 @@ def _offset(struct, member, headers):
     import fma_contraction
     ci = fma_contraction.clang()
     source = ''.join(f'#include <{h}>\n' for h in headers) + f'{struct} native_offset_probe;\n'
-    pre = subprocess.run(['gcc', *attribute_layout.FLAGS, '-x', 'c', '-', '-E'], cwd=ROOT,
+    pre = subprocess.run([toolchain.DEFAULT_CC, *attribute_layout.FLAGS, '-x', 'c', '-', '-E'], cwd=ROOT,
                          input=source.encode(), capture_output=True)
     if pre.returncode:
         return None

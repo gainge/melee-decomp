@@ -5,12 +5,12 @@ from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 from pathlib import Path
-import re
 import shutil
 import subprocess
 
 import fma_contraction
 import math_runtime
+import toolchain
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -29,12 +29,9 @@ def compile_flags(out, sanitize=False):
              '-Isrc', '-Ilibs/dolphin/include', '-Ilibs/doldecomp/include', '-O1' if sanitize else '-O2',
              '-g', '-fno-fast-math', '-ffp-contract=off', '-fno-strict-aliasing',
              '-ffunction-sections', '-fdata-sections', '-Werror=implicit-function-declaration',
-             # GCC 14 made these errors; the decomp's callback tables mix
-             # bool and int parameters, which GCC 11 only warned about.
-             '-Wno-error=incompatible-pointer-types']
+             *toolchain.dialect(toolchain.DEFAULT_CC)]
     if sanitize:
-        flags += ['-fsanitize=address,undefined', '-fno-sanitize-recover=all',
-                  '-fno-omit-frame-pointer', '-fno-pie', '-no-pie']
+        flags += toolchain.sanitizers()
     return flags + math_runtime.fused(sanitize)
 
 
@@ -44,7 +41,7 @@ def compile_commands(out, sanitize=False):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     flags = compile_flags(out, sanitize)
-    return [fma_contraction.prepare(['gcc', *flags, '-c', source, '-o', str(out / (Path(source).stem + '.o'))], out)
+    return [fma_contraction.prepare([toolchain.DEFAULT_CC, *flags, '-c', source, '-o', str(out / (Path(source).stem + '.o'))], out)
             for source in ENGINE + math_runtime.sources(out) + PROBES]
 
 
@@ -57,7 +54,7 @@ def run(command):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--cc', default='gcc')
+    parser.add_argument('--cc', default=toolchain.DEFAULT_CC)
     parser.add_argument('--out', type=Path, default=ROOT / 'build/native-target-test')
     parser.add_argument('--sanitize', action='store_true')
     args = parser.parse_args()
@@ -86,18 +83,16 @@ def main():
     }
     executable = out / 'animation'
     if all(compilation[s]['returncode'] == 0 for s in engine + LOCAL):
-        report['link'] = run([cc, *flags, '-Wl,--gc-sections',
+        report['link'] = run([cc, *flags, *toolchain.drop_unreached(),
                               *[objects[s] for s in engine + LOCAL], '-lm', '-o', executable])
         # This is intentionally a link-boundary probe, not a fake initializer.
         # Force the real entry point reachable and retain all diagnostics.
         if all(compilation[s]['returncode'] == 0 for s in PROBES):
             report['fighter_link_probe'] = run([
-                cc, *flags, '-Wl,--gc-sections', '-Wl,--undefined=Fighter_Create',
+                cc, *flags, *toolchain.drop_unreached(), *toolchain.require_symbols('Fighter_Create'),
                 *[objects[s] for s in engine + LOCAL + PROBES], '-lm',
                 '-o', out / 'fighter-link-probe'])
-            report['fighter_unresolved_symbols'] = sorted(set(re.findall(
-                r"undefined reference to [`‘]([^'’]+)['’]",
-                report['fighter_link_probe']['stderr'])))
+            report['fighter_unresolved_symbols'] = toolchain.undefined(report['fighter_link_probe']['stderr'])
     (out / 'build-report.json').write_text(json.dumps(report, indent=2) + '\n')
     if report.get('link', {}).get('returncode') != 0:
         for source, result in compilation.items():

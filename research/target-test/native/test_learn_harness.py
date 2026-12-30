@@ -522,7 +522,7 @@ def main():
     parser.add_argument('--asset-root', type=Path)
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        tmp = Path(tmp)
+        tmp = Path(tmp).resolve()
         report = {'statistics': statistics_exact(), 'comparison': comparison(tmp), 'emitter': emitter(tmp),
                   'generator': generator(), 'deferred_seeds': deferred_seeds(tmp),
                   'relabelled': relabelled(tmp), 'improved': improved(tmp), 'referenced': referenced(tmp),

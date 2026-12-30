@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import struct
 import subprocess
+import toolchain
 import tempfile
 
 from prepare_assets import Archive
@@ -169,7 +170,7 @@ def main():
         'exit_code':result.returncode,'stderr':result.stderr.strip(),
         'build':{'sanitized':build['sanitized'],
                  'scene_probe_link_exit_code':build['scene_probe_link']['returncode'],
-                 'compiler_flags':build['scene_probe_link']['command'][:build['scene_probe_link']['command'].index('-Wl,--gc-sections')+1]},
+                 'compiler_flags':build['scene_probe_link']['command'][:build['scene_probe_link']['command'].index(toolchain.drop_unreached()[0])+1]},
         'verification_commands':[
             '.venv/bin/python research/target-test/native/build_skeleton.py',
             '.venv/bin/python research/target-test/native/build_skeleton.py --sanitize --out build/native-skeleton-sanitize',

@@ -12,6 +12,7 @@ from unittest.mock import patch
 import iteration_cache
 from iteration_cache import package, compiler_cache
 from stream_validation import run_stream, PROTOCOL
+import toolchain
 from trace_core import GROUP_KEYS
 from test_validation_contracts import documents
 from validation_compare import IncrementalComparison
@@ -52,11 +53,11 @@ def compile_commands(out, sanitized=False):
     source += '#line 1 "rotation_main.c"\n' + ROTATION_MAIN
     code = out / 'rotation.c'
     code.write_text(source)
-    command = ['gcc', '-std=gnu11', '-DMELEE_NATIVE', '-include', str(ROOT / 'research/target-test/native/host.h'),
+    command = [toolchain.DEFAULT_CC, '-std=gnu11', '-DMELEE_NATIVE', '-include', str(ROOT / 'research/target-test/native/host.h'),
                *math_runtime.flags(out), '-I' + str(ROOT / 'src'), '-I' + str(ROOT / 'libs/dolphin/include'),
                '-I' + str(ROOT / 'libs/doldecomp/include'), '-O1' if sanitized else '-O2']
     if sanitized:
-        command += ['-fsanitize=address,undefined', '-fno-sanitize-recover=all', '-fno-pie', '-no-pie']
+        command += [*toolchain.sanitizers()]
     return [fma_contraction.prepare(command + [str(code), '-o', str(out / 'rotation')], out)]
 
 
@@ -155,7 +156,7 @@ for tick in (1,2):
     def test_incremental_compiler_invalidates_headers_and_flags(self):
         import shutil
         from build import run
-        compiler=shutil.which('gcc')
+        compiler=shutil.which(toolchain.DEFAULT_CC)
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);source=root/'unit.c';header=root/'value.h';obj=root/'unit.o'
             source.write_text('#include "value.h"\nint value(void){return VALUE;}\n')
@@ -211,9 +212,9 @@ for tick in (1,2):
     def test_shared_object_store_reuses_objects_across_build_directories(self):
         import shutil
         from build import run
-        compiler=shutil.which('gcc')
+        compiler=shutil.which(toolchain.DEFAULT_CC)
         with tempfile.TemporaryDirectory() as tmp:
-            root=Path(tmp);source=root/'unit.c';source.write_text('int value(void){return 1;}\n')
+            root=Path(tmp).resolve();source=root/'unit.c';source.write_text('int value(void){return 1;}\n')
             results=[]
             for name in ('a','b'):
                 out=root/name;out.mkdir()

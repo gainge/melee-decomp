@@ -16,6 +16,7 @@ from build_tick import generate_tick
 from build_setup import _original_row, fighter_units
 from definitions import COURSES, FIGHTER_RUNTIME, LOADED_FIGHTERS
 import rng_steer
+import toolchain
 
 EXTRA = [f'src/sysdolphin/baselib/{name}.c' for name in
          ('aobj', 'jobj', 'class', 'object', 'id', 'hash', 'mtx', 'random',
@@ -90,10 +91,16 @@ def unit_extracts_source(entries):
             body, line = definition(text, name)
             parts.append(f'#line {line} "{path}"\n{body}')
     return '\n'.join(parts) + '\n'
-# The distribution's compiler hardens every function by default. A simulator that reads only its own
-# converted assets has no use for the checks, and pays for them on every call.
-OPTIMIZED = ['-O3', '-U_FORTIFY_SOURCE', '-D_FORTIFY_SOURCE=0', '-fno-stack-protector',
-             '-fno-stack-clash-protection', '-fcf-protection=none']
+# Calls the scene executable takes over (scene_plco.c, course.c), the last four for the dynamics chains
+# and body extents (chains_native.c).
+SCENE_INTERPOSED = ('ftAnim_80070654', 'ftAnim_800704F0', 'ftAnim_80070308', 'ft_80081B38',
+                    'ft_80082A68', 'Fighter_ChangeMotionState', 'ftCo_8009E7B4', 'ftData_80085CD8',
+                    'ftAction_80073240', 'Fighter_Create', 'ftCo_8009E0A8', 'lb_8001044C',
+                    'lb_8000B1CC', 'ftCo_800A0DA4')
+# What the host layer declares weak: the component executables link without the units that define them.
+OPTIONAL = ('HSD_PadGameStatus', 'hsd_804D0908', 'hsd_804D78FC', 'native_quiet_output', 'native_generator_cursor',
+            'native_place_fighter', 'native_scene_wait_animation_request', 'native_scene_wait_animation_handoff',
+            'native_original_landing_effect_flush', 'native_original_empty_overlay')
 LOCAL = [str((HERE / name).relative_to(ROOT)) for name in
          ('host.c', 'skeleton_services.c', 'wait_boundary.c', 'skeleton.c')]
 
@@ -121,7 +128,7 @@ def main():
     global run
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out', type=Path, default=ROOT / 'build/native-skeleton')
-    parser.add_argument('--cc', default='gcc')
+    parser.add_argument('--cc', default=toolchain.DEFAULT_CC)
     parser.add_argument('--sanitize', action='store_true')
     args = parser.parse_args()
     import iteration_cache
@@ -131,7 +138,7 @@ def main():
         parser.error('compiler unavailable')
     from iteration_cache import CACHE_ROOT, compiler_cache, source_ledger, digest
     initial_sources = source_ledger()
-    initial_sources[cc]=digest(cc)
+    initial_sources[toolchain.binary(cc)]=digest(toolchain.binary(cc))
     out = args.out.resolve()
     run = compiler_cache(run, cc, out=out, cache_root=CACHE_ROOT)
     out.mkdir(parents=True, exist_ok=True)
@@ -1634,15 +1641,12 @@ def main():
              *math_runtime.flags(out), '-Isrc', '-Isrc/melee/gm', '-Isrc/melee/mp',
              '-Isrc/melee/ft/kinds/ftCommon',
              '-Ilibs/dolphin/include', '-Ilibs/doldecomp/include',
-             *(['-O1'] if args.sanitize else OPTIMIZED), '-g',
+             *(['-O1'] if args.sanitize else toolchain.optimized(cc)), '-g',
              '-fno-fast-math', '-ffp-contract=off', '-fno-strict-aliasing',
              '-ffunction-sections', '-fdata-sections', '-Werror=implicit-function-declaration',
-             # GCC 14 made these errors; the decomp's callback tables mix
-             # bool and int parameters, which GCC 11 only warned about.
-             '-Wno-error=incompatible-pointer-types']
+             *toolchain.dialect(cc)]
     if args.sanitize:
-        flags += ['-fsanitize=address,undefined', '-fno-sanitize-recover=all',
-                  '-fno-omit-frame-pointer', '-fno-pie', '-no-pie']
+        flags += toolchain.sanitizers(cc)
     flags += math_runtime.fused(args.sanitize)
     rng_source='src/sysdolphin/baselib/random.c'
     rng_text=(ROOT/rng_source).read_text()
@@ -1768,7 +1772,7 @@ def main():
               'whole_units': {'units': whole_units.UNITS, 'removed_extractions': whole_removals},
               'compilation': {s: result for s, _, result in compiled}}
     if all(r['returncode'] == 0 for _, _, r in compiled):
-        command = [cc, *flags, '-Wl,--gc-sections']
+        command = [cc, *flags, *toolchain.drop_unreached(), *toolchain.optional_symbols(OPTIONAL)]
         table_test_main = out / 'fighter_table_test_main.c'
         table_test_main.write_text(
             '#include <stdio.h>\n#include <stdlib.h>\n'
@@ -1809,24 +1813,17 @@ def main():
         # The Wait component executable runs only Wait paths; callees of the
         # whole units it links (kept alive by sanitizer data registration)
         # become explicit traps, never silent stubs.
-        component_unresolved = sorted(set(re.findall(
-            r"undefined reference to [`‘]([^'’]+)['’]", report['link']['stderr'])))
+        component_unresolved = toolchain.undefined(report['link']['stderr'])
         report['component_unresolved_symbols'] = component_unresolved
         if component_unresolved and all(re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*', n) for n in component_unresolved):
             data_kinds = original_data_symbols()
             component_data = sorted(n for n in component_unresolved if data_kinds and n in data_kinds)
             if component_data:
                 raise SystemExit('component link needs original data symbols: ' + ', '.join(component_data))
-            component_traps = out / 'unsupported_component.S'
-            lines = ['.section .note.GNU-stack,"",@progbits']
-            for index, name in enumerate(component_unresolved):
-                lines += ['.section .rodata', f'.Lcomponent_message{index}:',
-                          f'.asciz "unsupported component service: {name}"',
-                          '.text', f'.globl {name}', f'.type {name},@function', f'{name}:',
-                          f'lea .Lcomponent_message{index}(%rip), %rdi', 'jmp native_fail@PLT']
-            component_traps.write_text('\n'.join(lines) + '\n')
+            component_traps = out / 'unsupported_component.c'
+            component_traps.write_text(toolchain.traps('component', component_unresolved))
             component_trap_obj = out / 'unsupported_component.o'
-            report['component_trap_compilation'] = run([cc, '-c', component_traps, '-o', component_trap_obj])
+            report['component_trap_compilation'] = run([cc, *toolchain.TRAP_FLAGS, '-c', component_traps, '-o', component_trap_obj])
             if report['component_trap_compilation']['returncode'] == 0:
                 report['link'] = run([*command, *runtime, component_trap_obj, '-lm', '-o', out / 'skeleton'])
         # The cast-wide decode test drives the simulator's own decoder.
@@ -1839,47 +1836,30 @@ def main():
         report['article_survey_test_link'] = run([
             cc, *flags, '-DNATIVE_ARTICLE_SURVEY', str(HERE / 'article_survey_main.c'),
             str(HERE / 'article_generic.c'), *command_objects, '-lm', '-o', out / 'article-survey-test'])
-        report['fighter_link_probe'] = run([*command, *probe, '-lm', '-Wl,--undefined=Fighter_Create',
+        report['fighter_link_probe'] = run([*command, *probe, '-lm', *toolchain.require_symbols('Fighter_Create'),
                                             '-o', out / 'fighter-link-probe'])
-        report['fighter_unresolved_symbols'] = sorted(set(re.findall(
-            r"undefined reference to [`‘]([^'’]+)['’]", report['fighter_link_probe']['stderr'])))
+        report['fighter_unresolved_symbols'] = toolchain.undefined(report['fighter_link_probe']['stderr'])
         report['wait_transition_link_probe'] = run([
             *command, *transition_runtime, '-lm',
-            '-Wl,--undefined=Fighter_ChangeMotionState',
-            '-Wl,--undefined=Fighter_procAnim',
-            '-Wl,--undefined=Fighter_procInput',
-            '-Wl,--undefined=Fighter_procUpdate',
-            '-Wl,--undefined=Fighter_procMap',
-            '-Wl,--undefined=ftCo_Wait_IASA',
-            '-Wl,--undefined=ftCo_Wait_Phys',
-            '-Wl,--undefined=ftCo_Wait_Coll',
+            *toolchain.require_symbols('Fighter_ChangeMotionState', 'Fighter_procAnim', 'Fighter_procInput', 'Fighter_procUpdate',
+                                       'Fighter_procMap', 'ftCo_Wait_IASA', 'ftCo_Wait_Phys', 'ftCo_Wait_Coll'),
             '-o', out / 'wait-transition-link-probe'])
-        report['wait_transition_unresolved_symbols'] = sorted(set(re.findall(
-            r"undefined reference to [`‘]([^'’]+)['’]",
-            report['wait_transition_link_probe']['stderr'])))
+        report['wait_transition_unresolved_symbols'] = toolchain.undefined(report['wait_transition_link_probe']['stderr'])
         unresolved = sorted(set(report['wait_transition_unresolved_symbols']) |
                             {'ftCamera_UpdateCameraBox'})
         report['transition_trap_symbols'] = unresolved
         if unresolved and all(re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*', name)
                               for name in unresolved):
-            traps = out / 'unsupported_transition.S'
-            lines = ['.section .note.GNU-stack,"",@progbits']
-            for index, name in enumerate(unresolved):
-                if name == 'ftData_UnkCallbackPairs0':
-                    lines += ['.bss', f'.globl {name}', '.align 8', f'{name}:', '.zero 4096']
-                    continue
-                lines += ['.section .rodata', f'.Lmessage{index}:',
-                          f'.asciz "unsupported transition service: {name}"',
-                          '.text', f'.globl {name}', f'.type {name},@function',
-                          f'{name}:', f'lea .Lmessage{index}(%rip), %rdi',
-                          'jmp native_fail@PLT']
-            traps.write_text('\n'.join(lines) + '\n')
+            traps = out / 'unsupported_transition.c'
+            tables = {'ftData_UnkCallbackPairs0': 4096}
+            traps.write_text(toolchain.traps('transition', [n for n in unresolved if n not in tables],
+                                             {n: size for n, size in tables.items() if n in unresolved}))
             probe_main = out / 'transition_main.o'
             trap_obj = out / 'unsupported_transition.o'
             report['transition_probe_compilation'] = [
                 run([cc, *flags, '-DNATIVE_TRANSITION_PROBE', '-c',
                      str(HERE / 'skeleton.c'), '-o', probe_main]),
-                run([cc, '-c', traps, '-o', trap_obj])]
+                run([cc, *toolchain.TRAP_FLAGS, '-c', traps, '-o', trap_obj])]
             if all(result['returncode'] == 0 for result in report['transition_probe_compilation']):
                 probe_runtime = [probe_main if source == str((HERE / 'skeleton.c').relative_to(ROOT))
                                  else obj for source, obj, _ in compiled
@@ -1888,9 +1868,10 @@ def main():
                                                    str(scene_ftdata), str(scene_motion_tables),
                                                    str(scene_stage), str(scene_course), course_host, *course_stage_sources,
                                                    scene_plco, *item_sources)]
+                interposed = toolchain.interpose(run, probe_runtime, ('ftAnim_8006EBE8', 'ftAnim_800704F0'),
+                                                 out / 'interposed-transition')
                 report['transition_probe_link'] = run([
-                    *command, '-Wl,--wrap=ftAnim_8006EBE8',
-                    '-Wl,--wrap=ftAnim_800704F0', *probe_runtime,
+                    *command, *interposed.flags, *interposed.objects,
                     trap_obj, '-lm',
                     '-o', out / 'wait-transition-probe'])
         scene_main = out / 'scene_main.o'
@@ -1904,9 +1885,7 @@ def main():
             report['scene_link_probe'] = run([
                 *command, *scene_runtime, '-lm',
                 '-o', out / 'scene-start-link-probe'])
-            report['scene_unresolved_symbols'] = sorted(set(re.findall(
-                r"undefined reference to [`‘]([^'’]+)['’]",
-                report['scene_link_probe']['stderr'])))
+            report['scene_unresolved_symbols'] = toolchain.undefined(report['scene_link_probe']['stderr'])
             scene_data = {
                 'CostumeListsForeachCharacter', 'HSD_GObj_JObjKind',
                 'ftData_CharacterStateTables', 'ftData_MotionStateList',
@@ -1928,40 +1907,21 @@ def main():
                 raise SystemExit('unresolved original data symbols would link to traps: ' + ', '.join(new_data))
             if all(re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*', name)
                    for name in report['scene_unresolved_symbols']):
-                scene_traps = out / 'unsupported_scene.S'
-                lines = ['.section .note.GNU-stack,"",@progbits']
-                for index, name in enumerate(report['scene_unresolved_symbols']):
-                    if name in scene_data:
-                        lines += ['.bss', f'.globl {name}', '.align 8',
-                                  f'{name}:', '.zero 65536']
-                    else:
-                        lines += ['.section .rodata', f'.Lscene_message{index}:',
-                                  f'.asciz "unsupported scene service: {name}"',
-                                  '.text', f'.globl {name}',
-                                  f'.type {name},@function', f'{name}:',
-                                  f'lea .Lscene_message{index}(%rip), %rdi',
-                                  'jmp native_fail@PLT']
-                scene_traps.write_text('\n'.join(lines) + '\n')
+                scene_traps = out / 'unsupported_scene.c'
+                scene_traps.write_text(toolchain.traps(
+                    'scene', [n for n in report['scene_unresolved_symbols'] if n not in scene_data],
+                    {n: 65536 for n in report['scene_unresolved_symbols'] if n in scene_data}))
                 scene_trap_obj = out / 'unsupported_scene.o'
                 report['scene_trap_compilation'] = run([
-                    cc, '-c', scene_traps, '-o', scene_trap_obj])
+                    cc, *toolchain.TRAP_FLAGS, '-c', scene_traps, '-o', scene_trap_obj])
                 if report['scene_trap_compilation']['returncode'] == 0:
+                    interposed = toolchain.interpose(run, scene_runtime, SCENE_INTERPOSED, out / 'interposed-scene')
                     report['scene_probe_link'] = run([
-                        *command, '-Wl,--wrap=ftAnim_80070654', '-Wl,--wrap=ftAnim_800704F0', '-Wl,--wrap=ftAnim_80070308',
-                        '-Wl,--wrap=ft_80081B38',
-                        '-Wl,--wrap=ft_80082A68',
-                        '-Wl,--wrap=Fighter_ChangeMotionState',
-                        '-Wl,--wrap=ftCo_8009E7B4',
-                        '-Wl,--wrap=ftData_80085CD8',
-                        '-Wl,--wrap=ftAction_80073240',
-                        '-Wl,--wrap=Fighter_Create',
-                        # Dynamics chains and body extents (chains_native.c).
-                        '-Wl,--wrap=ftCo_8009E0A8', '-Wl,--wrap=lb_8001044C', '-Wl,--wrap=lb_8000B1CC',
-                        '-Wl,--wrap=ftCo_800A0DA4',
-                        *scene_runtime, scene_trap_obj, '-lm',
+                        *command, *interposed.flags,
+                        *interposed.objects, scene_trap_obj, '-lm',
                         '-o', out / 'scene-start-probe'])
     final_sources=source_ledger()
-    final_sources[cc]=digest(cc)
+    final_sources[toolchain.binary(cc)]=digest(toolchain.binary(cc))
     if initial_sources!=final_sources:
         raise ValueError('sources changed during build; rerun against a stable tree')
     report['iteration_sources'] = initial_sources

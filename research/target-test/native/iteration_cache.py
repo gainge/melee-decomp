@@ -250,7 +250,8 @@ def compiler_cache(run, compiler, out=None, cache_root=None):
     command with the build directory and checkout root normalized, so a fresh
     build directory reuses objects compiled from identical inputs anywhere.
     """
-    compiler_identity = digest(compiler)
+    from toolchain import binary
+    compiler_identity = digest(binary(compiler))
     out = Path(out).resolve() if out else None
     store = Path(cache_root) / 'objects' if cache_root else None
 
