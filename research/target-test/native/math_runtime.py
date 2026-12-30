@@ -37,7 +37,7 @@ def fused(sanitize=False):
     """The flag that compiles the fused multiply-adds the contraction writes out
     (fma_contraction.py) as the one instruction each is, on a host that has it: called in
     libm they were a sixth of a tick. Either rounds once, and -ffp-contract=off still keeps
-    the compiler from fusing anything on its own."""
+    the compiler from fusing anything on its own. ARM needs no flag: the instruction is in its base set."""
     try:
         cpu = Path('/proc/cpuinfo').read_text().splitlines()
     except OSError:

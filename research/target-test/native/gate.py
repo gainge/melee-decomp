@@ -22,6 +22,7 @@ import sys
 import time
 
 import iteration_cache
+import toolchain
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -242,7 +243,7 @@ def main():
     parser.add_argument('--jobs', type=int, default=os.cpu_count() or 1,
                         help='parallel tests (default: cpu count)')
     parser.add_argument('--no-sanitize', action='store_true', help='skip the sanitized tier')
-    parser.add_argument('--cc', default='gcc')
+    parser.add_argument('--cc', default=toolchain.DEFAULT_CC)
     args = parser.parse_args()
 
     if args.list:

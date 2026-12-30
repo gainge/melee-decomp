@@ -34,6 +34,9 @@ ROOT = HERE.parents[2]
 LIST = HERE / 'coverage/fma-contraction.json'
 _MARKER = re.compile(rb'^# (\d+) "([^"]+)"', re.M)
 
+_TOKEN = re.compile(rb'''"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\.?\d(?:[eEpP][+-]|[\w.])*|\w+'''
+                    rb'''|->|\+\+|--|<<=|>>=|[-+*/%&|^!=<>]=|&&|\|\||<<|>>|[^\s\w]''')
+
 _ci = None
 
 
@@ -180,6 +183,18 @@ class Unit:
         import hashlib
         start, end = self._span(self.functions[key][0])
         return hashlib.sha256(re.sub(rb'\s+', b' ', self.data[start:end])).hexdigest()[:16]
+
+    def token_digest(self, key):
+        """Digest of one function's preprocessed definition as tokens. Preprocessors differ in the spaces and
+        line markers they leave around an expanded macro, and in nothing else the definition is made of."""
+        start, end = self._span(self.functions[key][0])
+        text = re.sub(rb'^#[^\n]*$', b'', self.data[start:end], flags=re.M)
+        return hashlib.sha256(b' '.join(_TOKEN.findall(text))).hexdigest()[:16]
+
+    def attested(self, key, digests):
+        """Whether the evidence list was derived from this definition: by its tokens, or by its text for
+        entries from before tokens were recorded."""
+        return self.token_digest(key) in digests or self.digest(key) in digests
 
     # -- operand trees for site-level verification (fma_sites.py) --
     KIND = {'left+': 'madd', 'right+': 'madd', 'assign+': 'madd', 'left-': 'msub',
@@ -511,7 +526,7 @@ def _contract(out, source, data, keys, unit=None, unfused=None):
     if not wanted:
         return None
     if isinstance(keys, dict):
-        stale = [':'.join(k) for k in wanted if unit.digest(k) not in keys[k]]
+        stale = [':'.join(k) for k in wanted if not unit.attested(k, keys[k])]
         if stale:
             raise RuntimeError(f'{source}: contraction evidence is stale for {stale}; '
                                'rerun `fma_contraction.py derive` and the numeric audit')
@@ -750,7 +765,7 @@ def derive(build_dir, jobs=8, rounds=12, accept_ambiguous=False):
         for unit in units.values():
             for key in unit.functions:
                 if key in chosen:
-                    digests[key].add(unit.digest(key))
+                    digests[key].add(unit.token_digest(key))
         unfused = {key: sorted(skip[key]) for key in chosen if skip.get(key)}
         return candidates, chosen, evidence, reasons, problems, digests, rule_check, contradictions, unfused
 
@@ -778,9 +793,27 @@ def main():
     parser.add_argument('--output', type=Path, default=LIST)
     parser.add_argument('--accept-ambiguous', action='store_true',
                         help='also rewrite two-product sites both contractions fit (evidence class rule-inferred)')
+    parser.add_argument('--extend', action='store_true',
+                        help="add this host's digests to the list, which must otherwise come out the same: "
+                             'for a compiler or system headers the list has not met')
     args = parser.parse_args()
     candidates, chosen, evidence, reasons, problems, digests, rule_check, contradictions, unfused = derive(
         args.build_dir, accept_ambiguous=args.accept_ambiguous)
+    if args.extend:
+        held = json.loads(args.output.read_text())
+        ours = dict(functions=sorted(':'.join(k) for k in chosen),
+                    unfused={':'.join(k): v for k, v in sorted(unfused.items())})
+        for name, value in ours.items():
+            if held[name] != value:
+                changed = (sorted(set(value) ^ set(held[name])) or
+                           [k for k in value if value[k] != held[name][k]])
+                raise SystemExit(f'this host derives other {name}: {changed}')
+        for k in chosen:
+            name = ':'.join(k)
+            held['digests'][name] = sorted(digests[k].union(held['digests'][name]))
+        args.output.write_text(json.dumps(held, indent=1) + '\n')
+        print(json.dumps(dict(chosen=len(chosen), extended=True)))
+        return
     # Native helper sources are named by absolute path; tokenize the checkout so
     # the committed list does not change with the host it was derived on.
     from iteration_cache import normalize_text

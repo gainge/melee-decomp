@@ -1,0 +1,4 @@
+# Original code clang's sanitizers object to and the machine does not. GCC's do not object.
+# atanf enters its table one place early and reads it 7 to 39 places on: every read is inside it.
+[array-bounds]
+fun:native_lb_atanf

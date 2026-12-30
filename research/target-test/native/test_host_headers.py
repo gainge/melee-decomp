@@ -20,6 +20,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(HERE))
 import build_host_headers as hh  # noqa: E402
+import toolchain  # noqa: E402
 
 PATTERNS = (0x00000000, 0xFFFFFFFF, 0x00340414, 0x13800000, 0x12345678, 0x80000001, 0xA5C3F00F)
 
@@ -65,7 +66,7 @@ def check_struct(header, struct, failures):
     with tempfile.TemporaryDirectory() as tmp:
         source, binary = Path(tmp) / 'check.c', Path(tmp) / 'check'
         source.write_text(program)
-        subprocess.run(['gcc', '-std=gnu11', '-Wall', '-Werror', str(source), '-o', str(binary)],
+        subprocess.run([toolchain.DEFAULT_CC, '-std=gnu11', '-Wall', '-Werror', str(source), '-o', str(binary)],
                        check=True, capture_output=True, text=True)
         rows = subprocess.run([str(binary)], check=True, capture_output=True, text=True).stdout.splitlines()
     for value, row in zip(values, rows):

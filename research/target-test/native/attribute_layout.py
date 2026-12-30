@@ -10,6 +10,7 @@ import re
 import subprocess
 
 from build import HERE, ROOT
+import toolchain
 
 class NotWordTyped(ValueError):
     """A struct whose host layout differs from its archive words (pointers, doubles)."""
@@ -84,7 +85,7 @@ def layout(struct, headers, declaration=''):
     ci = fma_contraction.clang()
     source = ''.join(f'#include <{header}>\n' for header in headers) + declaration + '\n'
     source += f'{struct} native_attribute_layout_probe;\n'
-    result = subprocess.run(['gcc', '-I' + _host_include(), *FLAGS, '-x', 'c', '-', '-E'], cwd=ROOT, input=source.encode(),
+    result = subprocess.run([toolchain.DEFAULT_CC, '-I' + _host_include(), *FLAGS, '-x', 'c', '-', '-E'], cwd=ROOT, input=source.encode(),
                             capture_output=True)
     if result.returncode:
         raise RuntimeError(f'preprocessing {struct} failed: {result.stderr.decode()[-1500:]}')
@@ -121,7 +122,7 @@ def _parse(struct, headers, declaration, target=None):
     ci = fma_contraction.clang()
     source = ''.join(f'#include <{header}>\n' for header in headers) + declaration + '\n'
     source += f'{struct} native_attribute_layout_probe;\n'
-    result = subprocess.run(['gcc', '-I' + _host_include(), *FLAGS, '-x', 'c', '-', '-E'], cwd=ROOT,
+    result = subprocess.run([toolchain.DEFAULT_CC, '-I' + _host_include(), *FLAGS, '-x', 'c', '-', '-E'], cwd=ROOT,
                             input=source.encode(), capture_output=True)
     if result.returncode:
         raise RuntimeError(f'preprocessing {struct} failed: {result.stderr.decode()[-1500:]}')

@@ -10,6 +10,7 @@ import struct
 import subprocess
 
 from dtm_intake import ROOT, artifact, read_json, write_bundle, require
+import toolchain
 
 
 def compile_commands(output, sanitize=False):
@@ -21,15 +22,14 @@ def compile_commands(output, sanitize=False):
     output.mkdir(parents=True, exist_ok=True)
     sources = [ROOT / 'src/sysdolphin/baselib/controller.c', native / 'controller_raw_probe.c',
                native / 'controller_raw.c', *math_runtime.sources(output)]
-    command = ['gcc', '-std=gnu11', '-DMELEE_NATIVE', '-include', str(native/'host.h'),
+    command = [toolchain.DEFAULT_CC, '-std=gnu11', '-DMELEE_NATIVE', '-include', str(native/'host.h'),
                *math_runtime.flags(output),
                '-Isrc', '-Ilibs/dolphin/include', '-Ilibs/doldecomp/include', '-O1' if sanitize else '-O2',
                '-fno-fast-math', '-ffp-contract=off', '-fno-strict-aliasing',
                '-ffunction-sections', '-fdata-sections', *map(str, sources),
-               '-Wl,--gc-sections', '-lm', '-o', str(output / 'controller-probe')]
+               *toolchain.dialect(toolchain.DEFAULT_CC), *toolchain.drop_unreached(), '-lm', '-o', str(output / 'controller-probe')]
     if sanitize:
-        command += ['-fsanitize=address,undefined', '-fno-sanitize-recover=all',
-                    '-fno-omit-frame-pointer', '-fno-pie', '-no-pie']
+        command += toolchain.sanitizers()
     return [fma_contraction.prepare(command, output)]
 
 

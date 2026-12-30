@@ -21,7 +21,7 @@ import run_view as V
 ROOT = L.DEFAULT_ROOT
 ACTIVE = ('starting', 'running', 'stopping')
 TERMINAL = ('completed', 'failed', 'stopped', 'interrupted', 'cancelled')
-BOOT = Path('/proc/sys/kernel/random/boot_id').read_text().strip()
+BOOT = tidy.boot()
 EXTERNAL = set(L.TOOLS) | {'portfolio', 'tour', 'rl_tour', 'rl_tour_dig', 'benchmark', 'rl_tour_train', 'rl_course_train'}
 require = L.require
 

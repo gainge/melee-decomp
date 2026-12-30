@@ -8,6 +8,7 @@ for the process that owns it, and any search that starts removes those whose own
 """
 import ctypes
 import os
+import select
 import shutil
 import signal
 import sys
@@ -44,7 +45,36 @@ def mortal():
 def tethered():
     """For a tool started from a loop's main thread (as Popen's preexec_fn): it is asked to end when
     the loop is gone, however that went. A loop killed outright left its searches holding the host."""
-    ctypes.CDLL(None, use_errno=True).prctl(1, signal.SIGTERM)      # PR_SET_PDEATHSIG
+    if sys.platform == 'linux':
+        ctypes.CDLL(None, use_errno=True).prctl(1, signal.SIGTERM)      # PR_SET_PDEATHSIG
+    else:
+        _watched(os.getppid())
+
+
+def _watched(parent):
+    """What the parent-death signal does on Linux, by a process beside this one that sleeps until the
+    parent or this one ends."""
+    child = os.getpid()
+    if os.fork():
+        return
+    try:
+        # The caller waits for its pipes to close, so none may stay open here.
+        os.closerange(0, os.sysconf('SC_OPEN_MAX'))
+        os.setsid()
+        queue = select.kqueue()
+        gone = None
+        for pid in (child, parent):
+            try:
+                queue.control([select.kevent(pid, select.KQ_FILTER_PROC, select.KQ_EV_ADD, select.KQ_NOTE_EXIT)], 0)
+            except ProcessLookupError:
+                gone = pid
+                break
+        if gone is None:
+            gone = queue.control(None, 1)[0].ident
+        if gone == parent:
+            os.kill(child, signal.SIGTERM)
+    finally:
+        os._exit(0)
 
 
 def alive(pid):
@@ -80,14 +110,40 @@ def sweep(root=None):
     return removed
 
 
+def _sysctl(name):
+    """A macOS kernel value, as the bytes it is."""
+    libc, size = ctypes.CDLL(None, use_errno=True), ctypes.c_size_t(0)
+    libc.sysctlbyname(name.encode(), None, ctypes.byref(size), None, 0)
+    value = ctypes.create_string_buffer(size.value)
+    if not size.value or libc.sysctlbyname(name.encode(), value, ctypes.byref(size), None, 0):
+        raise OSError(ctypes.get_errno(), f'cannot read {name}')
+    return value.raw[:size.value]
+
+
+def boot():
+    """A name for this run of the host: a process id means nothing once it has restarted."""
+    if sys.platform == 'darwin':
+        return _sysctl('kern.bootsessionuuid').rstrip(b'\0').decode()
+    return Path('/proc/sys/kernel/random/boot_id').read_text().strip()
+
+
+def available():
+    """Bytes of memory the host could still give."""
+    if sys.platform == 'darwin':
+        # The kernel's own measure of what is left, in percent: it weighs what it can compress or drop.
+        level = int.from_bytes(_sysctl('kern.memorystatus_level'), sys.byteorder)
+        return int.from_bytes(_sysctl('hw.memsize'), sys.byteorder) * level // 100
+    for line in Path('/proc/meminfo').read_text().splitlines():
+        if line.startswith('MemAvailable:'):
+            return int(line.split()[1]) * 1024
+    raise OSError('this host does not say how much memory is available')
+
+
 def room():
     """Gigabytes of memory this process could still be given: what the host has free, or less under a
     ceiling on its control group (a search holding states until the host runs short never sees a
     ceiling set below the host's memory, and is killed at it)."""
-    free = float('inf')
-    for line in Path('/proc/meminfo').read_text().splitlines():
-        if line.startswith('MemAvailable:'):
-            free = int(line.split()[1]) / (1 << 20)
+    free = available() / (1 << 30)
     try:
         group = Path('/sys/fs/cgroup') / Path('/proc/self/cgroup').read_text().split('::', 1)[1].strip().lstrip('/')
     except (OSError, IndexError):

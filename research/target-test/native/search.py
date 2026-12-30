@@ -63,6 +63,7 @@ import features as X
 import navigation
 import families as F
 import mined as M
+import tidy
 from geometry import CELL as GUIDE_CELL, Guide, UPWARD as CLIMB, floor_points, floor_under
 from trim import trim
 
@@ -305,14 +306,11 @@ class Cell:
 
 
 def available_memory():
-    """MemAvailable in bytes (Linux), or unlimited where it cannot be read."""
+    """Bytes the host could still give, or unlimited where it does not say."""
     try:
-        for line in Path('/proc/meminfo').read_text().splitlines():
-            if line.startswith('MemAvailable:'):
-                return int(line.split()[1]) * 1024
+        return tidy.available()
     except OSError:
-        pass
-    return math.inf
+        return math.inf
 
 
 # Common motion IDs (ftCo_MS_*, shared by every fighter) that change what a state

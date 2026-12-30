@@ -251,7 +251,11 @@ written, while the rest are rewritten. A site that fits an instruction another s
 claimed rejects the definition, because the trace does not track base pointers and
 cannot tell which of the two was fused; such definitions take explicit `fmaf`
 patches in `whole_units.py`, which the pairing assigns before rule sites. Listed
-definitions carry body digests; a changed body fails the build until re-derived.
+definitions carry body digests; a changed body fails the build until re-derived. A
+digest is of the body's tokens, which every preprocessor agrees on, or in older entries
+of its text, which only the compiler that wrote it reproduces. System headers can still
+expand a macro their own way: on a host the list has not met, `derive --extend` adds its
+digests, and refuses if the host derives any other list.
 
 `msl_math.h` routes `sqrtf` to MSL's inline estimate-plus-three-Newton-steps sequence
 (four steps for `sqrtf_accurate`), maps `__frsqrte` to the Gekko estimate, routes

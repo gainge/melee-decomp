@@ -16,6 +16,11 @@
 #include <stdbool.h>
 #include <stdio.h>
 
+#ifdef __APPLE__
+/* The component executables link units that name this without the unit that defines it. ELF forgets such a
+ * reference with the unreached function that made it; Mach-O wants it weak wherever it appears. */
+__attribute__((weak))
+#endif
 extern bool native_quiet_output;
 
 #pragma GCC diagnostic ignored "-Wunused-value"
