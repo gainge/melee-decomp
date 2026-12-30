@@ -24,6 +24,7 @@ import signal
 import subprocess
 import sys
 import time
+import traceback
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -354,7 +355,7 @@ def search(args, rest):
     settings.output, settings.rest, settings.minutes = output, rest, args.minutes
     report = {'schema': 'btt.lab-search.v1', 'start': start.id, 'strategy': path.stem, 'minutes': args.minutes,
               'settings': {key: str(value) for key, value in vars(settings).items() if key != 'output'}, 'found': []}
-    best, began = None, time.monotonic()
+    best, failed, began = None, False, time.monotonic()
 
     def consider(lab, pads):
         nonlocal best
@@ -389,6 +390,10 @@ def search(args, rest):
                             consider(lab, pads)
             except Stop:
                 pass
+            except Exception:
+                # A mistake in the strategy: whoever writes it needs to see where. What it found stands.
+                traceback.print_exc()
+                failed = True
         finally:
             limit.stop()
             if ideas is not None and hasattr(ideas, 'close'):
@@ -396,7 +401,8 @@ def search(args, rest):
         moves = lab.moves
     report.update(moves=moves, seconds=round(time.monotonic() - began, 1))
     publish(output / 'report.json', json.dumps(report, indent=1) + '\n')
-    print(f'\n{moves:,} moves tried in {report["seconds"]:.0f} s')
+    if moves:
+        print(f'\n{moves:,} moves tried in {report["seconds"]:.0f} s')
     if best is None:
         print('No route came of it.')
         return 1
@@ -405,6 +411,7 @@ def search(args, rest):
           f'  ./btt replay {where}\n  ./btt view            (it is in the list)')
     if not best.remaining_targets:
         print(f'  ./btt search {args.start} --strategy tweak --route {where}')
+    return int(failed)
 
 
 def view(args):

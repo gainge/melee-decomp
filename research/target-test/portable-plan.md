@@ -29,9 +29,9 @@ Nothing here relaxes them: the simulated game is the same game, bit for bit.
 | 1 | Mac build | Both hosts build from the same source with no bypasses | Built and checked on macOS; the Linux gate has yet to run on this branch |
 | 2 | Starts without Dolphin | Any registered fighter starts on any of the 25 courses with only an ISO | Done: gate test `fixed_start` plays all 725 pairings, and every tool's `--case` takes one |
 | 3 | Full-speed branching | The arena matches cold replays exactly on both hosts, with throughput measured on real routes | Done on macOS; Linux's half was moved to its own file unchanged and only compiled |
-| 4 | Open search foundation | A small API (start, step, branch, keep, restore, batch) carries the course loop and short example strategies | Not started |
-| 5 | Newcomer experience | One command sets up, checks, replays, searches and views, without systemd | Not started |
-| 6 | Optional evidence | Dolphin capture is an add-on, and `AGENTS.md` says so | Not started |
+| 4 | Open search foundation | A small API (start, step, branch, keep, restore, batch) carries the course loop and short example strategies | Done: [`lab.py`](native/lab.py) and three [strategies](strategies/README.md), gate test `lab`. The course loop runs as a strategy but keeps its own machinery under it |
+| 5 | Newcomer experience | One command sets up, checks, replays, searches and views, without systemd | Done on macOS: [`./btt`](quick-start.md), a `route-search` skill, an unverified Lua export. A fresh clone was ready in 87 seconds. Not yet tried on Linux |
+| 6 | Optional evidence | Dolphin capture is an add-on, and `AGENTS.md` says so | Done: nothing in `btt` needs it. Capture itself still runs on Linux only |
 
 ## How correctness is shown without captures
 
@@ -60,6 +60,13 @@ four slow), 2026-12-30. "Forked" is the route server's branch, which the arena r
 
 Twelve workers did no more than eight, so an arena has as many as there are fast cores.
 Loading another state costs 0.1 to 0.4 ms, nearly all of it copying memory.
+
+## What the examples do
+
+From nothing, on the same Mac with other searches running beside them (2026-12-30, three
+workers each): `beam` cleared Mario on Link's course in 13.82 after 2.2 minutes and Luigi's own in
+10.53 after 1.9. A minute of `tweak` with four workers brought Mario's to 12.90. The registered best on that pairing is
+6.40, so the examples are places to begin and no rival to the course loop.
 
 ## What a fixed start is
 

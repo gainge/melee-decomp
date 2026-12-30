@@ -101,6 +101,24 @@ IBG times do. Peach's pull keeps its control-stick code; other codes use C-stick
 
 Requested by the user on 2026-10-12; IBG admitted on 2026-11-26; steered RNG on 2026-12-21.
 
+## Portable simulator (experimental)
+
+The simulator builds and searches on Linux x86-64 and macOS on Apple silicon (Windows
+through WSL) with nothing from outside but the user's own disc image; see the
+[portable plan](research/target-test/portable-plan.md). `./btt` is the way in for people
+and agents ([quick start](research/target-test/quick-start.md), skill `route-search`).
+
+- Keep both hosts building with no bypassed check. Host differences go in
+  `native/toolchain.py`, `native/tidy.py` and the arena's per-host files, not the engine.
+- A search or tool must not require Dolphin, a calibration or another host's files. A
+  fixed start (`FIGHTER@COURSE`, a chosen seed) serves wherever a captured origin does.
+- Dolphin capture is an optional check of a result, on Linux hosts. A route without one
+  is a prediction and is reported as one; this does not change how evidence is recorded.
+- Ways of searching are strategies (`research/target-test/strategies/`) on the search API
+  (`native/lab.py`), which itself holds no opinion of how to search. The course loop is one.
+
+Requested by the user on 2026-12-30.
+
 ## Run viewer and run registration
 
 Discovered runs are browsed and played back in the run viewer

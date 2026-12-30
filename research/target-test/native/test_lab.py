@@ -80,6 +80,11 @@ def command(build):
         assert report['settings']['width'] == '40' and report['found'] and report['moves']
         again = btt('replay', folder)
         assert f"{10 - report['final']['remaining_targets']} of 10 targets" in again.stdout, again.stdout + again.stderr
+        broken = Path(folder) / 'broken.py'
+        broken.write_text('def search(lab, args, best):\n    yield [lab.neutral] * 130\n    raise ValueError("mine")\n')
+        kept = Path(folder) / 'kept'
+        done = btt('search', START, '--strategy', str(broken), '--output', str(kept))
+        assert done.returncode == 1 and 'broken.py", line 3' in done.stderr and (kept / 'best.json').is_file(), done.stderr
         out = Path(folder) / 'run.lua'
         assert not btt('export', START, '--out', str(out)).returncode
         text = out.read_text()
