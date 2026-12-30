@@ -5,10 +5,12 @@ behind it chases it at its pace; a place it never comes near is
 priced by the soonest it does; a shot's relative place meets it sooner than walking to it, when the
 shot is fired early enough to arrive with it; two targets that pass each other are taken together where they
 pass, and two that never do, never."""
+import argparse
 import math
 
 import geometry as G
 import intercept as I
+import throw_survey as T
 
 
 def main():
@@ -55,6 +57,17 @@ def main():
     assert I.merged(empty) == [(-20.0, 5.0, 53)] and late == {0: [(150, 190.0, 20.0, 59)]}
     assert I.throws_of(surveyed, 7) == ((), {}), 'an item no survey knows is thrown nowhere'
     assert I.moving(track, 0, 50) == [0] and I.moving([{0: (1.0, 1.0)}] * 10, 0, 9) == []
+    # What a throw survey keeps of a target that stands still: the soonest break from each place, whatever it was thrown with,
+    # and nothing of one that moves.
+    rows = [(240, 8.0, 0.0, True, 1, 0.0, 'A', {0: 30, 1: 50}), (240, 8.4, 0.0, True, 1, 0.0, 'Z', {0: 24}), (240, 90.0, 0.0, True, 1, 0.0, 'A', {1: 9})]
+    assert T.still(rows, {1}) == {0: [(8.4, 0.0, 24)]} and set(T.still(rows, set())[1]) == {(8.0, 0.0, 50), (90.0, 0.0, 9)}
+    # On the ground a throw is pressed once the fighter has landed, however long the drop to the floor.
+    pads = argparse.Namespace(neutral=lambda: 'rest')
+    place, T.R.Place = T.R.Place, lambda origin, *rest: 'place'
+    try:
+        assert T.lead_in(pads, 0.0, 0.0, 1, 0.0, True, None, 'throw', 25)[1] == 25 and T.lead_in(pads, 0.0, 0.0, 1, 0.0, False, None, 'throw', 25)[1] == 1
+    finally:
+        T.R.Place = place
     # Two targets running at each other a unit a tick, meeting at x 0 at tick 150: within 24 of each other from
     # tick 138. A fighter 100 to the right at tick 100, at 2 a tick, is between them as they pass, about 47
     # ticks on; two that never pass are never taken together.

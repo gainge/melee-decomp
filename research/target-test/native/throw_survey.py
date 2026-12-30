@@ -15,7 +15,8 @@ A course's targets may all move, and an item that bounces goes where the floors 
 kept as it was: the tick and place of the press, and the ticks to each target it broke. What of it holds
 elsewhere is read from the entries (split): a break found again at the same offset from the target's place,
 as many ticks on, from places apart is the item's own flight, good wherever the target is. The rest is good
-from there, then.
+from there, then. A target that stands still breaks from a place at any time, walls and bounces and all, so its
+places are kept as found (still); where no target moves, one tick says what every tick would.
 
 Placing is guidance and never evidence, as in shot_survey.py.
 """
@@ -28,6 +29,7 @@ import time
 
 import arena as A
 import frame_beam as F
+import intercept as I
 import rng_steer as RS
 import route as R
 import shot_survey as SS
@@ -90,16 +92,18 @@ def holding(arena, origin, spot, land, way, tick):
     return arena.keep((neutral,) * before + (R.Place(origin, *spot, 1, neutral),) + (neutral,) * land + (press,) + (neutral,) * (ticks - 1))
 
 
-def lead_in(origin, x, y, facing, drift, grounded, before, press):
-    """The pads from a placing to a throw's press, and the ticks before the press."""
-    neutral, wait = origin.neutral(), STAND if grounded else 1
+def lead_in(origin, x, y, facing, drift, grounded, before, press, land=STAND):
+    """The pads from a placing to a throw's press, and the ticks before the press: `land` of them to come to stand."""
+    neutral, wait = origin.neutral(), land if grounded else 1
     pads = (R.Place(origin, x, y, facing, neutral, drift, 0.0),) + (neutral,) * (wait - 1) + (before,) * (HELD if before is not None else 0)
     return pads + (press,), len(pads)
 
 
-def throws(arena, base, origin, spot, open_place):
+def throws(arena, base, origin, spot, open_place, land):
     """{(grounded, facing): [(name, before, press, release, held)]}: each throw there is from standing and from the
-    air: a press that empties the hand, the fewest ticks of holding first, one to each motion it comes out as."""
+    air: a press that empties the hand, the fewest ticks of holding first, one to each motion it comes out as.
+    `land`: the ticks from being put at `spot` to standing, which is as high over its floor as the course has it. Pressed
+    sooner, the throws a fresh stick gives on the ground are made in the air, and only the held ones are found."""
     neutral, found = origin.neutral(), {}
     for grounded in (True, False):
         x, y = spot if grounded else open_place
@@ -107,7 +111,7 @@ def throws(arena, base, origin, spot, open_place):
             asked = [(before, button, stick) for before in (None, True) for button in BUTTONS for stick in F.STICKS if before is None or stick != (0, 0)]
             built = []
             for before, button, stick in asked:
-                pads, wait = lead_in(origin, x, y, facing, 0.0, grounded, origin.pad((), stick) if before else None, origin.pad((button,), stick))
+                pads, wait = lead_in(origin, x, y, facing, 0.0, grounded, origin.pad((), stick) if before else None, origin.pad((button,), stick), land)
                 built.append((pads, wait))
             out = arena.run([(b'B', base.slot, [pads + (neutral,) * after for after in range(RELEASE)]) for pads, _ in built])
             kept = {}
@@ -164,6 +168,20 @@ def thrown(arena, base, origin, field, known, spot, grain, track):
     return out
 
 
+def still(entries, moved):
+    """{target: [(x, y, ticks)]} of the same entries, for each target not in `moved`: the soonest break from each place."""
+    soonest = {}
+    for _, x, y, *_, breaks in entries:
+        for slot, ticks in breaks.items():
+            key = (slot, round(x / S.CELL), round(y / S.CELL))
+            if slot not in moved and ticks < soonest.get(key, (0, 0, math.inf))[2]:
+                soonest[key] = (x, y, ticks)
+    kept = collections.defaultdict(list)
+    for (slot, _, _), place in sorted(soonest.items()):
+        kept[slot].append(place)
+    return dict(kept)
+
+
 def split(entries, track):
     """(relative, timed) of [(tick of the press, x, y, ..., breaks)]: `relative` [(dx, dy, ticks)], the place less the
     target's at the break, where the same offset broke a target as many ticks on from places APART or more
@@ -207,6 +225,8 @@ def main(argv=None):
     with R.RouteSession((args.build_dir / 'scene-start-probe').resolve(), args.asset_root.resolve(), origin) as session, \
             S.World(session, ticks=args.track_ticks, calibrate=False) as world, A.Arena(session, args.arena, slots=16) as arena:
         track, entries = world.track, collections.defaultdict(list)
+        moved = set(I.moving(track, args.first, args.last + FLIGHT))
+        ticks = range(args.first, args.last + 1, args.every) if moved else (args.first,)
         with arena.keep((origin.neutral(),) * args.first) as base:
             field = world.guide.field_at(args.first)
             spot, land = floor(arena, base, origin, field)
@@ -214,14 +234,14 @@ def main(argv=None):
         print(json.dumps({'stands': spot, 'land': land, 'items': ways}), flush=True)
         for hand, way in ways.items():
             known = None
-            for tick in range(args.first, args.last + 1, args.every):
+            for tick in ticks:
                 with holding(arena, origin, spot, land, way, tick) as base:
                     if base.state['hand'] != hand or not standing(base.state):
                         # (The course has its own say at some ticks: a flipper strikes the fighter off its pull.)
                         print(json.dumps({'item': hand, 'tick': tick, 'held': base.state['hand']}), flush=True)
                         continue
                     if known is None:
-                        known = throws(arena, base, origin, spot, field.open(SS.ROOM))
+                        known = throws(arena, base, origin, spot, field.open(SS.ROOM), land)
                         print(json.dumps({'item': hand, 'throws': {f"{'ground' if grounded else 'air'} {facing:+d}": [option[0] for option in options]
                                                                    for (grounded, facing), options in known.items()}}), flush=True)
                     found = thrown(arena, base, origin, world.guide.field_at(tick), known, spot, args.grain, track)
@@ -230,10 +250,12 @@ def main(argv=None):
                 print(json.dumps({'item': hand, 'tick': tick, 'places': len(found), 'most': max((len(row[-1]) for row in found), default=0),
                                   'seconds': round(time.time() - started, 1)}), flush=True)
     vocabulary = F.vocabulary_of(origin, args.vocabulary)
-    vocabulary.throws[origin.id] = {'ways': ways, 'items': {hand: dict(zip(('relative', 'timed'), split(rows, track))) for hand, rows in entries.items()}}
+    vocabulary.throws[origin.id] = {'ways': ways, 'items': {
+        hand: {**dict(zip(('relative', 'timed'), split(rows, track))), 'still': still(rows, moved)} for hand, rows in entries.items()}}
     vocabulary.save(args.vocabulary)
     print(json.dumps({'origin': origin.id, 'seconds': round(time.time() - started, 1), 'items': {
         hand: {'entries': len(entries[hand]), 'relative': len(kept['relative']), 'timed': sum(map(len, kept['timed'].values())),
+               'still': {slot: len(places) for slot, places in kept['still'].items()},
                'breaks': dict(sorted(collections.Counter(len(row[-1]) for row in entries[hand]).items()))}
         for hand, kept in vocabulary.throws[origin.id]['items'].items()}}))
 

@@ -397,7 +397,7 @@ TALLY, TALLIED = ({}, {}) if os.environ.get('BTT_TRACE_SETTLE') else (None, {})
 SCORING = None      # the beam a search's scorers score for: theirs from the fork that made them
 POOLED = 1500       # children of a tick below which scoring them here is quicker than sending them
 SCORED = ('tick', 'terminal', 'broken_targets', 'position', 'velocity', 'jumps_used', 'marks', 'ground_or_air', 'motion_id',
-          'spent', 'wall_jumps_used')    # what score() reads of an end
+          'spent', 'wall_jumps_used', 'hand')    # what score() reads of an end
 
 
 def let_go(shots, volleys, moved):
@@ -753,6 +753,7 @@ def like(state):
 class Beam:
     clocks = {}     # {item in hand: intercept.Intercept by its throws}, of a fighter whose throws were surveyed
     dear = {}       # {item: the ticks coming by it takes}, of the same
+    slings = {}     # {(item in hand or 0, target that stands still): the ticks to its break by a throw from each cell}, of the same
 
     def __init__(self, session, world, pads, args, vocabulary, log, order=None, ways=(), arena=None):
         """`pads`: the route followed. With `order`, that order is searched instead, from the origin or from
@@ -928,17 +929,17 @@ class Beam:
         # Each target that moves, sought where it will be (--intercept): the ticks to meet it from anywhere at any
         # tick, by its track, in place of its phases' goals and of the guide's distance to its whole track.
         self.intercept, self.clocks = None, {}
+        surveyed = self.vocabulary.throws.get(self.session.origin.id)
+        self.dear = {hand: way[0] for hand, way in surveyed['ways'].items()} if surveyed else {}
         if getattr(args, 'intercept', False):
             first, slots = args.from_tick or 0, sorted(self.sought)
             if slots:
                 hits = [(across, up, HIT) for across, up in sorted(self.hits)]
                 shots, speed = list(self.vocabulary.relative.get(self.session.origin.id, {}).values()), I.speed(self.world)
-                surveyed = self.vocabulary.throws.get(self.session.origin.id)
 
                 self.intercept = I.Intercept(self.guide, self.world.track, slots, first, first + args.intercept_span, args.intercept_step,
                                              speed, hits, I.merged(*shots), self.log)
                 # And by the fighter's throws alone, a clock for each item in hand and one for an empty hand (met).
-                self.dear = {hand: way[0] for hand, way in surveyed['ways'].items()} if surveyed else {}
                 for hand in (0, *surveyed['items']) if surveyed and surveyed['items'] else ():
                     thrown, timed = I.throws_of(surveyed, hand)
                     self.clocks[hand] = I.Intercept(self.guide, self.world.track, slots, first, first + args.intercept_span, args.intercept_step,
@@ -1006,6 +1007,7 @@ class Beam:
             for field in {id(field): field for _, field in self.guide.samples}.values():
                 field.leap([(x0, y0, x1, y1, ticks * pace) for x0, y0, x1, y1, ticks in launches])
             self.log({'event': 'launches', 'count': len(launches), 'pace': round(pace, 2)})
+        self.slings = self.slinging(surveyed['items']) if surveyed else {}
         self.guide.prepare(self.order + [goal for _, _, goals in self.phases.values() for goal in goals.values()])
         # What a state that cannot act is followed with (settle): the stick held to a side, or let go, and
         # out of an aerial the shield pressed on alternate ticks as expand() presses it, for the landing it halves.
@@ -1251,6 +1253,42 @@ class Beam:
                 return tick - state['tick']
         return end['tick'] - state['tick']
 
+    def slinging(self, items):
+        """slings: for each target that stands still, the ticks to its break by a throw of each item (throw_survey's
+        `still`), from every cell: the way to a place it breaks from, at the pace the guide prices walking at, and the
+        flight. With nothing in hand, the way to a floor first and the ticks of coming by an item there.
+
+        The guide's own places (shoot) will not do for it: they are as near their target for a fighter with nothing to throw."""
+        self.sling = field = self.guide.field_at(self.args.from_tick or 0)
+        made, floors = {}, [cell for cell, stands in enumerate(field.stands()) if stands]
+
+        def spread(seeds, pace):
+            distance, queue = [math.inf] * (field.width * field.height), []
+            for cell, ticks in seeds:
+                if cell is not None and ticks * pace < distance[cell]:
+                    distance[cell] = ticks * pace
+                    queue.append((ticks * pace, cell))
+            return [far / pace for far in field._flood(distance, queue, math.inf)] if queue else None
+
+        for slot in self.order:
+            if slot in self.floors or slot in self.sought or slot in self.phases:
+                continue
+            thrown = {item: spread([(field.open_cell(x, y), ticks) for x, y, ticks in kept.get('still', {}).get(slot, ())], self.pace[slot])
+                      for item, kept in items.items()}
+            thrown = {item: table for item, table in thrown.items() if table is not None}
+            if thrown:
+                made.update({(item, slot): table for item, table in thrown.items()})
+                made[0, slot] = spread([(cell, min(self.dear[item] + table[cell] for item, table in thrown.items())) for cell in floors], self.pace[slot])
+        self.log({'event': 'slings', 'targets': {slot: sorted(item for item, other in made if other == slot) for slot in sorted({slot for _, slot in made})}})
+        return {key: table for key, table in made.items() if table is not None}
+
+    def slung(self, slot, x, y, hand):
+        """The ticks from about (x, y) to the break of a target that stands still by a throw, of what is in hand or of
+        an item yet to come by; math.inf where none is known to."""
+        table = self.slings.get((hand if hand in self.dear else 0, slot))
+        cell = self.sling.open_cell(x, y) if table is not None else None
+        return math.inf if cell is None else table[cell]
+
     def merits(self, state, end, aim):
         """A state's two merits as one making for the target `aim`, each an estimate of the ticks to its
         break (less is better), judged from `end`: the state itself if it can act, else where it will
@@ -1285,6 +1323,8 @@ class Beam:
             if after is not None:
                 distance += self.args.onward * self.toward(after, end)
         by_guide = wait + distance / self.pace[aim]
+        if self.slings:
+            by_guide = min(by_guide, wait + self.slung(aim, *end['position'], end.get('hand', 0)))
         return by_guide, wait + self.trail(end, aim) if aim in self.ways else by_guide
 
     def thrown(self, slot, x, y, tick, hand):
@@ -1357,15 +1397,16 @@ class Beam:
         scale = min(1.0, reach / far) if far else 0.0
         return tx + across * scale, ty + up * scale
 
-    def after(self, end, slot):
+    def after(self, end, slot, hand=0):
         """About the ticks from where a state is to the break of the target `slot`, by a known way to it,
-        or by the guide where none is known.
+        or by the guide where none is known, or by a throw with `hand` in its hand.
 
         By the way where there is one, and not by the lesser of the two: the guide's figure is the hopeful
         one wherever its short way round is not the fighter's, and the lesser of the two is then always it."""
         if slot in self.ways:
             return self.trail(end, slot)
-        return self.toward(slot, end) / self.pace[slot]
+        going = self.toward(slot, end) / self.pace[slot]
+        return min(going, self.slung(slot, *end['position'], hand)) if self.slings else going
 
     def onward(self, end, aim, slot):
         """(About the ticks from where a state is through its break of `aim` to the break of `slot`, the
@@ -1530,7 +1571,9 @@ class Beam:
         known = self.legs.get((before, slot))
         if known is not None:
             return known
-        return self.reach(slot, *self.world.track[min(tick, len(self.world.track) - 1)][before], 0.0, 0.0, tick) / self.pace[slot]
+        place = self.world.track[min(tick, len(self.world.track) - 1)][before]
+        going = self.reach(slot, *place, 0.0, 0.0, tick) / self.pace[slot]
+        return min(going, self.slung(slot, *place, 0)) if self.slings else going
 
     def side(self, end, before, slot, tick):
         """What the leg from one target to the next costs a state over the known leg's figure, for the side
@@ -1597,6 +1640,11 @@ class Beam:
         chaining = getattr(self.args, 'chained', False) and self.outcomes and need and not hopeful \
             and not mask >> aim & 1 and ticks == merit[1] and aim not in self.phases
 
+        # What is in its hand for the target after: what it holds, unless its own target is to be taken by throwing that.
+        hand = end.get('hand', 0) if self.slings and not hopeful else 0
+        if hand and not mask >> aim & 1 and self.slung(aim, *end['position'], hand) < self.toward(aim, end) / self.pace[aim]:
+            hand = 0
+
         def rest(left):
             if clocked:
                 # On a clock: each target is met where it will be when the one before it is down.
@@ -1625,7 +1673,7 @@ class Beam:
             for index, (before, slot) in enumerate(zip([aim] + left, left)):
                 if before == aim and not hopeful:
                     # From where it is, or comes out; or, by the way it will break its target.
-                    total += via[slot] if slot in via else self.after(end, slot)
+                    total += via[slot] if slot in via else self.after(end, slot, hand)
                 elif before != aim or not self.near(before, slot, tick):
                     total += self.leg(before, slot, tick)
                     if index == 1 and self.args.through_depth > 2 and not hopeful:
@@ -2226,7 +2274,8 @@ class Beam:
                 # each way, since where it appears is where the fighter has drifted to. From then on what it
                 # breaks is no doing of the fighter's, which is set aside (self.aside): a fall after a shot
                 # may be one no stick survives, and the break is owed all the same.
-                state['fired'] = risen
+                # (A throw is no shot of the place it was made from: nothing leaves there without an item in hand.)
+                state['fired'] = risen and before.get('hand') not in self.dear
                 # What articles already out were to break before this one was pressed for: theirs, and no
                 # part of what this one is known to break from here (None: not known, at a search's start).
                 state['held'] = before.get('held') if before.get('coming') else frozenset(before['promise']) if 'promise' in before else None
@@ -2336,7 +2385,7 @@ class Beam:
             # Through every target left, on the clock: where the targets come round, a state a few ticks later
             # to its own can finish no later, or sooner, and only the whole order shows it.
             whole = min(self.chain(state, merit, end, aim, total, sided=sided) for merit, end in zip(merits, ends)) \
-                if getattr(self.args, 'whole', 0.0) and self.intercept is not None else math.inf
+                if getattr(self.args, 'whole', 0.0) and (self.intercept is not None or self.slings) else math.inf
             out.append((window, aim, min(merit[0] for merit in merits), min(merit[1] for merit in merits), through, both, own, least, whole))
         return out
 
@@ -2429,7 +2478,7 @@ class Beam:
             beam = self.args.beam if stage == total or (not window and aim == self.order[stage]) else int(self.args.beam * self.args.side)
             shares = [(along, int(beam * self.args.follow) if known else 0),
                       (onward, int(beam * self.args.through)),
-                      (entire, int(beam * getattr(self.args, 'whole', 0.0)) if self.intercept is not None else 0),
+                      (entire, int(beam * getattr(self.args, 'whole', 0.0)) if self.intercept is not None or self.slings else 0),
                       (seldom, int(beam * (self.args.wander if known else self.args.roam)))]
             picked = set()
             for members in niches.values():
@@ -3053,7 +3102,7 @@ def argument_parser():
     parser.add_argument('--intercept-step', type=int, default=3, help='ticks between the samples of each track --intercept floods from')
     parser.add_argument('--whole', type=float, default=0.0,
                         help="share of the beam ranked by a state's ticks through every target left in the order, each met "
-                             "on --intercept's clock where it will be when the one before it is down (needs --intercept)")
+                             "on --intercept's clock where it will be when the one before it is down (needs --intercept, or a throw survey)")
     parser.add_argument('--joint', action='store_true',
                         help="with --intercept: a state's ticks through its target and the next (--through, --whole) may be "
                              "by one move that takes both where they pass each other (intercept.joint)")

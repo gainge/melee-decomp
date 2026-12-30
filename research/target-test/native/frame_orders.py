@@ -1064,7 +1064,8 @@ def argument_parser():
                              'the fighter can first meet it where it will be (intercept.py) in place of the fit')
     parser.add_argument('--intercept-step', type=int, default=3, help='as frame_beam --intercept-step')
     parser.add_argument('--intercept-span', type=int, default=900, help='as frame_beam --intercept-span')
-    parser.add_argument('--whole', type=float, default=0.0, help='as frame_beam --whole, for every search (needs --intercept)')
+    parser.add_argument('--whole', type=float, default=0.0, help='as frame_beam --whole, for every search (needs --intercept or a throw survey)')
+    parser.add_argument('--hold', type=float, default=0.0, help='as frame_beam --hold, for every search')
     parser.add_argument('--joint', action='store_true',
                         help='with --intercept: two targets that pass each other priced as one leg where they do, in the '
                              'estimate, the chain and the bounded ranking (--rank-width; the walk of every order prices '
@@ -1107,6 +1108,8 @@ def main(argv=None):
         shared += ['--intercept', '--intercept-step', str(args.intercept_step), '--intercept-span', str(args.intercept_span)]
     if args.whole:
         shared += ['--whole', str(args.whole)]
+    if args.hold:
+        shared += ['--hold', str(args.hold)]
     if args.joint:
         shared += ['--joint']
     report = {'origin': origin.id, 'ibg': origin.ibg, 'rng_codes': origin.rng_codes, 'searched': [], 'surveyed': []}

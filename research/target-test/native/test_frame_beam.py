@@ -28,6 +28,7 @@ import threading
 
 import definitions as D
 import frame_beam as F
+import geometry as G
 from definitions import setup_for
 import route as R
 
@@ -234,7 +235,7 @@ class Banded(F.Beam):
     def __init__(self, order, band):
         self.order, self.args, self.outcomes, self.intercept = order, argparse.Namespace(band=band, passing=1, through_depth=2), {}, None
 
-    def after(self, end, slot):
+    def after(self, end, slot, hand=0):
         return 100.0 + slot
 
     def leg(self, before, slot, tick):
@@ -351,6 +352,49 @@ def check_joint():
     beam.args.joint = True
     assert beam.chain(early, merit, early, 0, 2) == 15.0 and beam.chain(late, merit, late, 0, 2) == 70.0
     assert beam.chain(early, merit, early, 0, 3) == 15.0 + 60.0, 'and on from the second'
+
+
+class Throwing(F.Beam):
+    """A beam with only what prices a target that stands still: an open floor, target 0 over its middle and 1 far to the right
+    of it, and an item (13, thirty ticks to come by) that breaks 1 from beside 0 in twenty ticks."""
+
+    def __init__(self):
+        floor = [(-200.0, 0.0, 200.0, 0.0, 1, 0, 1)]
+        self.world = argparse.Namespace(track=[{0: (0.0, 20.0), 1: (180.0, 20.0)}] * 400)
+        self.guide = G.Guide([(0, G.Field(floor, {slot: [place] for slot, place in self.world.track[0].items()}))])
+        self.args = argparse.Namespace(from_tick=0, onward=0.0, passing=1, band=1, through_depth=2, whole=0.2, scorers=1)
+        self.order, self.floors, self.sought, self.phases, self.cycled = [0, 1], {}, frozenset(), {}, {}
+        self.ways, self.legs, self.outcomes, self.intercept, self.lift, self.drift, self.span = {}, {}, {}, None, None, None, 0.0
+        self.pace, self.dear, self.log, self.rows = {0: 2.0, 1: 2.0}, {13: 30}, lambda row: self.rows.append(row), []
+        self.slings = self.slinging({13: {'relative': [], 'timed': {}, 'still': {1: [(0.0, 2.0, 20)]}}})
+
+
+def check_slings():
+    """A target that stands still is priced by a throw where that is sooner than going: by what is in hand, or with nothing in
+    it by a floor and the item to come by first; and so is each leg after. A search's scorers are told what is in hand."""
+    beam = Throwing()
+    state = lambda x, hand, mask=0, y=2.0: {'tick': 10, 'terminal': False, 'broken_targets': mask, 'position': (x, y), 'velocity': (0.0, 0.0), 'jumps_used': 0,
+                                            'ground_or_air': 0, 'motion_id': 14, 'hand': hand}
+    ticks = lambda one, aim: beam.merits(one, one, aim)[0]
+    armed, bare = ticks(state(0.0, 13), 1), ticks(state(0.0, 0), 1)
+    assert armed == 20.0 and bare == 50.0, (armed, bare)
+    assert ticks(state(0.0, 7), 1) == bare, 'an item no survey knows is thrown nowhere'
+    assert ticks(state(170.0, 0), 1) < 20.0, 'beside it, by going'
+    assert ticks(state(0.0, 0, y=40.0), 1) > bare, 'over the floor, the way down to it first'
+    assert ticks(state(-60.0, 13), 0) == ticks(state(-60.0, 0), 0), 'and one no throw breaks by going alone'
+    # Through 0 and on to 1: from where it is, with what it holds.
+    through = lambda one: beam.chain(one, beam.merits(one, one, 0), one, 0, 2)
+    assert through(state(0.0, 0)) - through(state(0.0, 13)) == 30.0
+    assert beam.leg(0, 1, 10) < beam.reach(1, 0.0, 20.0, 0.0, 0.0, 10) / 2.0
+    # The same by the scorers, which are sent of a state only what is named for them.
+    asked = [(number, 10, 0, [state(0.0, hand)], False) for number, hand in enumerate((13, 0))]
+    alone = beam.scores(asked) if setattr(beam, 'scorers', None) is None else None
+    scoring, pooled = F.SCORING, F.POOLED
+    try:
+        F.SCORING, F.POOLED, beam.scorers = beam, 0, argparse.Namespace(map=lambda score, parts: [score(part) for part in parts])
+        assert beam.scores(asked) == alone and alone[0] != alone[1], (alone, beam.scores(asked))
+    finally:
+        F.SCORING, F.POOLED = scoring, pooled
 
 
 class Cutting(F.Beam):
@@ -900,6 +944,7 @@ def main():
     check_whole()
     check_whole_share()
     check_hold()
+    check_slings()
     check_full()
     check_whole_sided()
     check_joint()

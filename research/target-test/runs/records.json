@@ -74,6 +74,10 @@
       "centiseconds": 1121,
       "source": "RTA record supplied by the user on 2026-12-29 (resources/MM_Times_RTA.csv agrees); no TAS time is listed"
     },
+    "peach/samus-targets": {
+      "centiseconds": 750,
+      "source": "RTA record supplied by the user on 2026-12-30"
+    },
     "peach/luigi-targets": {
       "centiseconds": 245,
       "source": "TAS record supplied by the user on 2026-12-23; the RTA record given is 2.90"

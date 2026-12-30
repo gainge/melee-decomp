@@ -109,7 +109,7 @@ class Course:
                      (['--room', args.room] if args.room else []) + \
                      (['--worker-gb', round(args.memory / args.arena, 4)] if args.memory else []) + \
                      (['--intercept', '--intercept-step', args.intercept_step, '--intercept-span', args.intercept_span] if args.intercept else []) + \
-                     (['--whole', args.whole] if args.whole else []) + (['--joint'] if args.joint else [])
+                     (['--whole', args.whole] if args.whole else []) + (['--hold', args.hold] if args.hold else []) + (['--joint'] if args.joint else [])
         # The guide's tables, one copy between every search of the loop (geometry.keep).
         self.tables = ['--tables', self.out / 'tables']
         # A search reads and writes its vocabulary whole: each of those run at once has a copy of its own.
@@ -1206,7 +1206,8 @@ def argument_parser():
                              'moves priced by when the fighter can first meet it where it will be (intercept.py)')
     parser.add_argument('--intercept-step', type=int, default=3, help='as frame_beam --intercept-step')
     parser.add_argument('--intercept-span', type=int, default=900, help='as frame_beam --intercept-span')
-    parser.add_argument('--whole', type=float, default=0.0, help='as frame_beam --whole, for every search and pass (needs --intercept)')
+    parser.add_argument('--whole', type=float, default=0.0, help='as frame_beam --whole, for every search and pass (needs --intercept or --throws)')
+    parser.add_argument('--hold', type=float, default=0.0, help='as frame_beam --hold, for every search and pass')
     parser.add_argument('--joint', action='store_true', help='as frame_orders and frame_beam --joint, for every search, pass and model (needs --intercept)')
     parser.add_argument('--rank-width', type=int, default=0, help='as frame_orders --rank-width, for each round')
     parser.add_argument('--memory', type=float, default=0,
