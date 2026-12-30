@@ -44,6 +44,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import replay_runs                                  # noqa: E402
 import route as R                                   # noqa: E402
 from definitions import COURSES, FIGHTERS, course_on, resolve_setup   # noqa: E402
 
@@ -541,7 +542,13 @@ def replay(route_json, executable, asset_root=ASSET_ROOT, ticks=None):
     """Run the route on the native build, one tick at a time, reading the
     fighter's state, the live items and the collision lines after each."""
     route = R.Route.from_json(route_json)
-    origin = load_origin(route.origin_id)
+    try:
+        origin = load_origin(route.origin_id)
+    except ValueError:
+        # Captured on another host. The run is the same from a fixed start (replay_runs.py).
+        origin = replay_runs.stand_in(route)
+        if origin is None:
+            raise
     pads = route.pads if ticks is None else route.pads[:ticks]
     with R.RouteSession(Path(executable), asset_root, origin) as session, R.RouteServer(session) as server:
         silhouette = session.supports_fighter()

@@ -22,6 +22,8 @@ state and roadmap. Current per-recording parity is in
 
 | Document | Use it for |
 |---|---|
+| [Quick start](quick-start.md) | New here: set up on a Mac or Linux with `./btt`, replay, search, view, no Dolphin needed |
+| [Strategies](strategies/README.md) | The example searches and how to write one on the search API (`native/lab.py`) |
 | [Native plan](native-plan.md) | Goals, scope and HUD/dependency boundaries, implementation rules, roadmap |
 | [Portable simulator plan](portable-plan.md) | Experimental branch: macOS support, starts without Dolphin, an open search foundation |
 | [Native simulator](native/README.md) | Architecture, build, behavioral gate, replay/search API, evidence |
