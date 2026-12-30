@@ -2533,3 +2533,15 @@ It breaks 1 8 4 6 5 3 0 2 7 9: target 1 through its wall from the ledge on its l
 
 **10.28: 742 ticks, 617 frames, 0.93 s under the record** (`beam-bowser-kirby-617-01`, `matched_terminal`, registered, Lua `local/lua-out/bowser-kirby-10-28.lua` verified): the 769 trimmed (760), the sooner of two passes (743), trimmed (742).
 Natively it ends on the same frame on the plain boot (`bowser-on-kirby-cal-01`), the flame's rolls the game's own and target 8 two ticks later. Slowest legs: 7 to 9 (165, under the block and up), 5 to 3 (123), 6 to 5 (108).
+
+**10.01: 726 ticks, 601 frames, 1.20 s under the record** (`beam-bowser-kirby-601-01`, `matched_terminal`, registered, Lua `local/lua-out/bowser-kirby-10-01.lua` verified), by the loop's rounds after the 742, order
+8 1 4 6 5 3 0 2 7 9. It makes no random draw and natively plays the same on the plain boot.
+
+| Round | Order | Ticks | Time |
+|---|---|---|---:|
+| 6 | 1 8 4 6 5 3 0 2 7 9 | 742 to 736 | 60 min |
+| 7 | 8 1 4 6 5 3 0 2 7 9; the same with 2 before 0 | 730 to 728; 733 to 729 | 92 min |
+| 8 | the first of them | 727 to 726 | 99 min |
+| 9 | the second | 729 to 726 | 62 min |
+
+Two orders at 726 and three neighbours given up: about the floor of this shape by this search. What is left is long in 7 to 9 (160), 5 to 3 (123) and 6 to 5 (113).
