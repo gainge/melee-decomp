@@ -27,6 +27,8 @@ extern bool native_ibg;
 /* Steered RNG (rng_steer.py): off, a draw passes through. On, every steerable draw is counted and described
  * by the last one, and its result is replaced where port 1 asks for an outcome. */
 extern bool native_steer;
+/* The rules a steered start was captured with (rng_steer.py's Rule), each a roll with one outcome taken out. */
+extern bool native_rule_landing, native_rule_holding;
 typedef struct { unsigned draws, site, options, drawn; } NativeSteer;    /* drawn: the outcome the game rolled, from 0 */
 extern NativeSteer native_steered;
 int native_steer_index(int site, int options, int drawn);
@@ -34,6 +36,7 @@ float native_steer_flame(int angle, float drawn);
 float native_steer_angle(int site, float drawn);
 int native_steer_pull(int item, float stick, int drawn);
 int native_steer_landing(int drawn);
+int native_steer_dropped(int drawn);
 /* The fighter's costume texture-animation count (ftData x8 x8), set by the
  * scene's fighter decoder; 0 outside the course scene. */
 extern unsigned native_fighter_texture_count;

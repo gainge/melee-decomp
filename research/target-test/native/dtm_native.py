@@ -10,6 +10,7 @@ import struct
 
 from dtm_intake import ROOT, artifact, canonical, locate, read_json, require, verify
 from dtm_reference import REFERENCE, build_case, IncompleteReference
+import rng_steer
 from runtime_backend import package_recipes
 from validation_contracts import validate
 
@@ -142,6 +143,10 @@ def execute_file(case_path, executable, asset_root, output, cache_root=None, dia
         command.append('--ibg')
     if case['origin']['initialization'].get('rng_codes'):
         command.append('--rng-codes')
+        observed = next(a for a in case['artifacts'] if a['role'] == 'boundary_observations')
+        rules = rng_steer.rules_in(read_json(locate(observed['path']))['gecko'])
+        if rules:
+            command.append('--rng-rules=' + ','.join(rules))
     (output/'command.json').write_text(json.dumps(command,indent=2)+'\n')
     provenance=[artifact('native_executable',executable),artifact('build_report',build_report),
                 artifact('raw_transport',timeline),artifact('case',case_path),

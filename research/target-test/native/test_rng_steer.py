@@ -72,18 +72,28 @@ class Registry(unittest.TestCase):
         self.assertEqual([struct.unpack('>f', struct.pack('>I', word))[0] * 65536 for word in RS._DRAW_WORDS],
                          list(RS.DRAWS))
 
-    def test_a_rules_code_takes_the_branch_the_roll_decides(self):
+    def test_a_landing_takes_the_branch_the_roll_decides(self):
         """Each 04 line turns a `bne` just after the draw's compare into a branch to the same place."""
-        for rules in RS.RULES.values():
-            for rule in rules:
-                text = RS.apply(rule.source, (HERE.parents[2] / rule.source).read_text())
-                self.assertEqual(text.count('native_steer_landing('), len(rule.lines))
-                for line in rule.lines if DOL.is_file() else ():
-                    head, word = (int(part, 16) for part in line.split())
-                    address, dol = 0x80000000 | head & 0x1FFFFFF, DOL.read_bytes()
-                    self.assertEqual((head >> 24, dol_word(dol, address - 4)), (0x04, 0x2C030000))     # cmpwi r3, 0
-                    self.assertEqual((dol_word(dol, address) >> 16, word >> 26), (0x4082, 18))         # bne; b
-                    self.assertEqual(dol_word(dol, address) & 0xFFFC, word & 0x3FFFFFC)
+        rule = RS.LANDING
+        text = RS.apply(rule.source, (HERE.parents[2] / rule.source).read_text())
+        self.assertEqual(text.count('native_steer_landing('), len(rule.lines))
+        for line in rule.lines if DOL.is_file() else ():
+            head, word = (int(part, 16) for part in line.split())
+            address, dol = 0x80000000 | head & 0x1FFFFFF, DOL.read_bytes()
+            self.assertEqual((head >> 24, dol_word(dol, address - 4)), (0x04, 0x2C030000))     # cmpwi r3, 0
+            self.assertEqual((dol_word(dol, address) >> 16, word >> 26), (0x4082, 18))         # bne; b
+            self.assertEqual(dol_word(dol, address) & 0xFFFC, word & 0x3FFFFFC)
+
+    def test_a_hold_takes_out_the_branch_to_the_drop(self):
+        """The 04 line is the `blt` after the damage's compare, which alone leads from the draw to the drop."""
+        rule = RS.HOLDING
+        self.assertEqual(RS.apply(rule.source, (HERE.parents[2] / rule.source).read_text()).count('native_steer_dropped('), 1)
+        if DOL.is_file():
+            (line,), dol = rule.lines, DOL.read_bytes()
+            head, word = (int(part, 16) for part in line.split())
+            address = 0x80000000 | head & 0x1FFFFFF
+            self.assertEqual((head >> 24, word), (0x04, 0x60000000))
+            self.assertEqual([dol_word(dol, address + at) for at in (-8, -4, 0)], [0x483136ED, 0x7C03F000, 0x41800038])
 
     def test_a_pull_lands_in_its_items_range(self):
         for down in range(-80, -40):
@@ -123,6 +133,22 @@ class Registry(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     intake.load_generated_request(altered)
 
+    def test_a_start_keeps_the_rules_it_was_captured_with(self):
+        import dolphin_linux
+        every = RS.rules_now('peach')
+        self.assertEqual(every, ('landing', 'holding'))
+        with tempfile.TemporaryDirectory() as tmp, patch.object(dolphin_linux, 'runtime', return_value={
+                'identity': 'test', 'manifest_sha256': '0' * 64}):
+            dtm = Path(tmp) / 'boot.dtm'
+            dtm.write_bytes(movie())
+            for name, rules in (('now', None), ('before', ('landing',)), ('first', ())):
+                request = intake.prepare_generated(dtm, 'peach', name, Path(tmp) / name, bounded_ticks=3, rng_codes=True, rules=rules)
+                self.assertEqual(intake.load_generated_request(request), request)
+                self.assertEqual(RS.rules_in(request['gecko']), every if rules is None else rules)
+            other = dict(request, gecko=request['gecko'] + [{'name': RS.HOLDING.name, 'lines': ['0406CE9C 4E800020']}])
+            with self.assertRaises(ValueError):
+                intake.load_generated_request(other)
+
     def test_request_of_a_chosen_seed_carries_the_code_that_sets_it(self):
         import dolphin_linux
         with tempfile.TemporaryDirectory() as tmp, patch.object(dolphin_linux, 'runtime', return_value={
@@ -142,8 +168,9 @@ class Registry(unittest.TestCase):
     def test_a_chosen_seeds_case_is_no_pairings_start(self):
         import json
         import route as R
-        with tempfile.TemporaryDirectory() as tmp, patch.object(R, 'ROUTES', Path(tmp)):
-            for name, mode in (('boot', {}), ('chosen', {'rng_seed': 7}), ('steered', {'rng_codes': True})):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(R, 'ROUTES', Path(tmp)), \
+                patch.object(R, 'current', lambda path: path.stem != 'older'):
+            for name, mode in (('boot', {}), ('chosen', {'rng_seed': 7}), ('older', {'rng_codes': True}), ('steered', {'rng_codes': True})):
                 (Path(tmp) / name).mkdir()
                 (Path(tmp) / name / 'validation.json').write_text(json.dumps({'case_file': f'{name}.json'}))
                 (Path(tmp) / name / 'capture.json').write_text(json.dumps({'calibration': True, 'setup': 1, **mode}))
@@ -152,7 +179,7 @@ class Registry(unittest.TestCase):
             self.assertEqual(names(rng_codes=True), ['steered'])
             self.assertEqual(names(rng_seed=7), ['chosen'])
             self.assertEqual(names(rng_seed=8), [])
-            self.assertEqual(names(ibg=None), ['boot', 'chosen', 'steered'])      # by id, for a run that names it
+            self.assertEqual(names(ibg=None), ['boot', 'chosen', 'older', 'steered'])      # by id, for a run that names it
 
 
 if __name__ == '__main__':

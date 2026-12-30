@@ -1944,11 +1944,12 @@ class Beam:
         """Of the outcomes of one draw, one of each that comes to the same: what the articles out will break and
         when, and where the fighter can act again. Nine heights of a needle that all pass a target by are one
         needle, the game's own where it is among them. And an article's outcome is from here on what it will
-        break, so that states owed the same are one cell again."""
+        break, so that states owed the same are one cell again. What is in hand comes to nothing until it is thrown:
+        a turnip and a Bob-omb pulled alike, the fighter in one place after, are two."""
         families = {}
         for fine, (node, pad, state, held, stall) in fresh.items():
             if state['steer_draws'] != node.state['steer_draws']:
-                families.setdefault((id(node), physical(state), held, stall), []).append((pad // self.plain, pad, fine))
+                families.setdefault((id(node), physical(state), grip(state), held, stall), []).append((pad // self.plain, pad, fine))
         for family in families.values():
             known = set()
             for _, _, fine in sorted(family):

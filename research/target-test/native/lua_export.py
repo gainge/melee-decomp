@@ -61,7 +61,7 @@ def playback_codes(origin, extras=()):
     """What a table from `origin` plays with: the pairing codes, the origin's
     seed, then registered extras."""
     fighter, course = V.pairing_of_setup(origin.setup)
-    return (I.gecko_for(fighter, course, ibg=origin.ibg, rng_codes=origin.rng_codes) + [seed_code(origin.seed)]
+    return (I.gecko_for(fighter, course, ibg=origin.ibg, rng_codes=origin.rng_codes, rules=origin.rules) + [seed_code(origin.seed)]
             + [X.registered(name) for name in X.normalize(extras)])
 
 
@@ -72,7 +72,7 @@ def code_parts(fighter, course, codes):
     for ibg, rng_codes in ((True, True), (False, True), (True, False), (False, False)):
         if rng_codes and fighter not in I.rng_steer.FIGHTERS:
             continue
-        base = I.gecko_for(fighter, course, ibg=ibg, rng_codes=rng_codes)
+        base = I.gecko_for(fighter, course, ibg=ibg, rng_codes=rng_codes, rules=I.rng_steer.rules_in(codes))
         if codes[:len(base)] == base:
             break
     else:

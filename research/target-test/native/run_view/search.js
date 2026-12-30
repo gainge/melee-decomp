@@ -70,7 +70,7 @@ async function pairing(origin, refresh = true) {
   const vocabularies = config.vocabularies[$('fighter').value] || {shared: [], sources: []};
   $('vocab-names').replaceChildren(...vocabularies.shared.map(name => option(name)));
   $('vocab-files').replaceChildren(...vocabularies.sources.map(path => option(path)));
-  const choices = config.origins.filter(r => r.fighter === $('fighter').value && r.course === $('course').value && r.ibg === $('ibg').checked && r.rng_codes === $('rng-codes').checked);
+  const choices = config.origins.filter(r => r.fighter === $('fighter').value && r.course === $('course').value && r.ibg === $('ibg').checked && r.rng_codes === $('rng-codes').checked && (r.current || r.id === origin));
   $('origin').replaceChildren(...(choices.length ? choices.map(r => option(r.id)) : [option('', 'Calibrate on Dolphin')]));
   if (origin && choices.some(c => c.id === origin)) $('origin').value = origin;
   $('origin-help').textContent = choices.length ? 'Seeds must use this exact start state.' :

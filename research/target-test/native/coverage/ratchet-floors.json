@@ -4798,6 +4798,194 @@
           }
         }
       ]
+    },
+    {
+      "id": "peach-peach-hold-bomb-01",
+      "case_file": "research/target-test/local/phase5/peach-hold-bomb-01-case/case.json",
+      "setup": {
+        "selection": 12,
+        "fighter": 9,
+        "stage": 55,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "c7abc3c6dcd39265bfe6ea3f345a7833bbadde3afb3dfebd6d5c3c07850a996a",
+      "reference_sha256": "145a49487f946262cef5dd59245933f1f95110f4d4d4b0c8624fc40248a7dbee",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 267,
+        "outcome": null
+      },
+      "floor": 267,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "672cafc9790aaf4fee045265c0b55d28a3334af9",
+            "dirty": true,
+            "diff_sha256": "5efdf19bbda505a74c0212333ebf087c50184ce969b0cdcf456ffbd46ad8cd58",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "672cafc9790aaf4fee045265c0b55d28a3334af9",
+            "dirty": true,
+            "diff_sha256": "5efdf19bbda505a74c0212333ebf087c50184ce969b0cdcf456ffbd46ad8cd58",
+            "untracked_sources": []
+          }
+        }
+      ],
+      "rng_codes": true
+    },
+    {
+      "id": "peach-peach-hold-saturn-01",
+      "case_file": "research/target-test/local/phase5/peach-hold-saturn-01-case/case.json",
+      "setup": {
+        "selection": 12,
+        "fighter": 9,
+        "stage": 55,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "2fe8352330b52b11697bc577f9ad4568caeae0279bc85c3fae848fe77013c323",
+      "reference_sha256": "0603f546c301babeba54a185fff6f12b05401a5de22d08d01e7867d35a23df1c",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 267,
+        "outcome": null
+      },
+      "floor": 267,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "672cafc9790aaf4fee045265c0b55d28a3334af9",
+            "dirty": true,
+            "diff_sha256": "5efdf19bbda505a74c0212333ebf087c50184ce969b0cdcf456ffbd46ad8cd58",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "672cafc9790aaf4fee045265c0b55d28a3334af9",
+            "dirty": true,
+            "diff_sha256": "5efdf19bbda505a74c0212333ebf087c50184ce969b0cdcf456ffbd46ad8cd58",
+            "untracked_sources": []
+          }
+        }
+      ],
+      "rng_codes": true
+    },
+    {
+      "id": "peach-peach-hold-sword-01",
+      "case_file": "research/target-test/local/phase5/peach-hold-sword-01-case/case.json",
+      "setup": {
+        "selection": 12,
+        "fighter": 9,
+        "stage": 55,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "c4b0bd5b75116ec7e3f9207fec485824c95fc073219ed1b39d5294358b985e7d",
+      "reference_sha256": "80dd129ff30151ef1358ccf6cbea685ee4440642a01b49b9c92f3effbcc0e982",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 267,
+        "outcome": null
+      },
+      "floor": 267,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "672cafc9790aaf4fee045265c0b55d28a3334af9",
+            "dirty": true,
+            "diff_sha256": "5efdf19bbda505a74c0212333ebf087c50184ce969b0cdcf456ffbd46ad8cd58",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "672cafc9790aaf4fee045265c0b55d28a3334af9",
+            "dirty": true,
+            "diff_sha256": "5efdf19bbda505a74c0212333ebf087c50184ce969b0cdcf456ffbd46ad8cd58",
+            "untracked_sources": []
+          }
+        }
+      ],
+      "rng_codes": true
+    },
+    {
+      "id": "peach-peach-hold-none-01",
+      "case_file": "research/target-test/local/phase5/peach-hold-none-01-case/case.json",
+      "setup": {
+        "selection": 12,
+        "fighter": 9,
+        "stage": 55,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "82d8763317045fefcf97f719be814705c339b2849f37b66ff3a9f32ec4898e43",
+      "reference_sha256": "4600ac0b7b2a23637993f8c69e34426a890a8a7cfbf0832bc3aa800987853a6b",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 267,
+        "outcome": null
+      },
+      "floor": 267,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "672cafc9790aaf4fee045265c0b55d28a3334af9",
+            "dirty": true,
+            "diff_sha256": "5efdf19bbda505a74c0212333ebf087c50184ce969b0cdcf456ffbd46ad8cd58",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "672cafc9790aaf4fee045265c0b55d28a3334af9",
+            "dirty": true,
+            "diff_sha256": "5efdf19bbda505a74c0212333ebf087c50184ce969b0cdcf456ffbd46ad8cd58",
+            "untracked_sources": []
+          }
+        }
+      ],
+      "rng_codes": true
     }
   ]
 }

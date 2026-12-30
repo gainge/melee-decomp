@@ -15,6 +15,7 @@ from sdk_math import definition, enter, generate
 from build_tick import generate_tick
 from build_setup import _original_row, fighter_units
 from definitions import COURSES, FIGHTER_RUNTIME, LOADED_FIGHTERS
+import rng_steer
 
 EXTRA = [f'src/sysdolphin/baselib/{name}.c' for name in
          ('aobj', 'jobj', 'class', 'object', 'id', 'hash', 'mtx', 'random',
@@ -1661,7 +1662,7 @@ def main():
     gobj_host=out/'gobj.c'
     gobj_host.write_text(f'#line 1 "{gobj_source}"\n'+gobj_text)
     fighter_source='src/melee/ft/fighter.c'
-    fighter_text=(ROOT/fighter_source).read_text()
+    fighter_text=rng_steer.apply(fighter_source,(ROOT/fighter_source).read_text())
     resolve_body,_=definition(fighter_text,'Fighter_procCollResolve')
     if resolve_body.count('bool bool1 = 0;')!=1 or resolve_body.count('bool damage_bool;')!=1:
         raise ValueError('original dealt-damage numeric accumulator changed')

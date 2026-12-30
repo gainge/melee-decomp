@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
+from functools import lru_cache
 import hashlib
 import json
 import os
@@ -31,6 +32,7 @@ from time import perf_counter
 from course_replay import CourseProtocolError, OSREPORT, _parse_output, _summarize_output
 from dtm_intake import ROOT, canonical, locate, read_json, require
 from dtm_reference import sdk_sample
+import rng_steer
 from runtime_backend import package_recipes
 import tidy
 
@@ -159,6 +161,8 @@ class Origin:
         if self.ibg or 'ibg_instruction' in capture.get('gameplay', {}):
             require(capture['gameplay'].get('ibg_instruction') == (0x38600000 if self.ibg else 0x38600001),
                     'origin mode differs from its captured instruction')
+        # The rules it was captured with (rng_steer.Rule): not always all there are now.
+        self.rules = rng_steer.rules_in(capture['gecko']) if self.rng_codes else ()
         self.pad_origin = bytes.fromhex(capture['startup']['origin'])
         require(len(self.pad_origin) == 12 * PORTS, 'capture lacks per-port controller origins')
         consumption = case['input']['consumption']
@@ -314,6 +318,7 @@ class RouteSession:
         # Whether the build steers RNG and reports it (STATE_RECORD), read as supports_fighter is.
         self.steering = b'"steer_draws":' in self._image
         require(not origin.rng_codes or self.steering, 'this build predates steered RNG: rebuild it (gate.py)')
+        require(not origin.rules or b'--rng-rules=' in self._image, "this build predates a start's own RNG rules: rebuild it (gate.py)")
         # Whether its binary state is STATE_RECORD: the last field that joined it is in the build.
         self.record = b'"taps":' in self._image
         build = json.loads((self.executable.parent / 'build-report.json').read_text())
@@ -360,7 +365,8 @@ class RouteSession:
     def command(self, timeline, ticks):
         return [str(self.executable), str(self.packages['startup']), str(ticks), '--dtm-course-probe',
                 f'--controller-timeline={timeline}', f'--status-package={self.packages["status"]}',
-                f'--effect-package={self.packages["effect"]}', f'--seed={self.seed}'] + (['--ibg'] if self.origin.ibg else []) + (['--rng-codes'] if self.origin.rng_codes else [])
+                f'--effect-package={self.packages["effect"]}', f'--seed={self.seed}'] + (['--ibg'] if self.origin.ibg else []) + (['--rng-codes'] if self.origin.rng_codes else []) + (
+                    ['--rng-rules=' + ','.join(self.origin.rules)] if self.origin.rules else [])
 
     def run(self, route: Route, full=True) -> RouteResult:
         """Run to the route's last tick or the original outcome. `full` keeps
@@ -421,14 +427,31 @@ def search(session, routes):
 FLOORS = Path(__file__).resolve().parent / 'coverage/ratchet-floors.json'
 
 
+@lru_cache(maxsize=None)
+def rules_of(case_path):
+    """The rules a steered case was captured with, and those one of its fighter is captured with now."""
+    from definitions import resolve_setup
+    case = json.loads(Path(case_path).read_text())
+    return (rng_steer.rules_in(read_json(locate(_artifact(case, 'boundary_observations')['path']))['gecko']),
+            rng_steer.rules_now(resolve_setup(case['origin']['setup'])[0].name))
+
+
+def current(case_path):
+    """Whether a steered start has every rule there now is: one that lacks some is kept for what was made from it."""
+    had, now = rules_of(case_path)
+    return had == now
+
+
 def origin_cases(setup=None, terminal=False, *, ibg=False, rng_codes=False):
     """Floor cases for the selected setup and mode. Use ibg=None to look up an
-    explicit origin ID across every mode, steered RNG included."""
+    explicit origin ID across every mode, steered RNG included. A steered start
+    is found by its mode only with every rule there now is (current)."""
     cases = json.loads(FLOORS.read_text())['cases']
     # Floors whose cases this host does not hold (another host's evidence) cannot start a route.
     return [ROOT / row['case_file'] for row in cases
             if (not terminal or row['endpoint']['kind'] == 'terminal') and (setup is None or row['setup'] == setup)
-            and (ibg is None or (row.get('ibg', False), row.get('rng_codes', False)) == (ibg, rng_codes)) and (ROOT / row['case_file']).is_file()]
+            and (ibg is None or (row.get('ibg', False), row.get('rng_codes', False)) == (ibg, rng_codes)) and (ROOT / row['case_file']).is_file()
+            and (ibg is None or not rng_codes or current(ROOT / row['case_file']))]
 
 
 def completing_cases(fighter, course=None, *, ibg=False):
@@ -479,7 +502,8 @@ def calibrated_cases(setup=None, *, ibg=False, rng_codes=False, rng_seed=None):
         capture = json.loads((record.parent / 'capture.json').read_text())
         if (capture.get('calibration') and value.get('case_file')
                 and (ibg is None or (capture.get('ibg', False), capture.get('rng_codes', False), capture.get('rng_seed')) == (ibg, rng_codes, rng_seed))
-                and (setup is None or capture['setup'] == setup)):
+                and (setup is None or capture['setup'] == setup)
+                and (ibg is None or not rng_codes or current(ROOT / value['case_file']))):
             found.append(ROOT / value['case_file'])
     return found
 

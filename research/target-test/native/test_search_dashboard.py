@@ -41,13 +41,15 @@ class Dashboard(unittest.TestCase):
             self.stack.enter_context(patch.object(obj, name, value))
 
     def test_a_fighter_with_a_steered_rng_code_is_searched_with_it(self):
-        rows = [dict(id=name, fighter='luigi', course='luigi-targets', ibg=False, rng_codes=rng_codes)
-                for name, rng_codes in (('steered', True), ('standard', False))]
+        # ('older' was captured before some rule of the fighter's code: for the runs made from it, and no default.)
+        rows = [dict(id=name, fighter='luigi', course='luigi-targets', ibg=False, rng_codes=rng_codes, current=name != 'older')
+                for name, rng_codes in (('older', True), ('steered', True), ('standard', False))]
         with patch.object(L, 'origins', lambda: rows), patch.object(V, 'origin_rules', lambda origin: (
-                'luigi', 'luigi-targets', False, origin == 'steered')):
+                'luigi', 'luigi-targets', False, origin != 'standard')):
             request = dict(self.req, fighter='luigi', course='luigi-targets', origin=None, route=None)
             launch = lambda **changes: L.launch(self.root, dict(request, **changes), uuid.uuid4().hex)
             self.assertEqual(launch()['origin'], 'steered')
+            self.assertEqual(launch(origin='older')['origin'], 'older')
             self.assertEqual(launch(rng_codes=False)['origin'], 'standard')
             self.assertIs(launch(origin='standard')['rng_codes'], False)     # an origin named says its own mode
             with self.assertRaisesRegex(ValueError, 'differs'):

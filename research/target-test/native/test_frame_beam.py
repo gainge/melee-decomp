@@ -760,9 +760,11 @@ def check_waits(args):
 def check_steered(args):
     """A steerable draw is a branch of its own on the tick it is made and on no other; a press is judged by the best
     its roll can come to; and of its outcomes one of each that comes to the same is kept. Of a needle Sheik throws
-    where she stands, and of Luigi's Green Missile, whose misfire shows in nothing until it fires."""
+    where she stands, and of Luigi's Green Missile, whose misfire shows in nothing until it fires. Of Peach's pull every
+    item is kept, which come to the same in everything but what is in her hand; and one begun as a Bob-omb goes off
+    beside her is in her hand after the hit."""
     found = {}
-    for fighter, course in (('sheik', 'zelda-targets'), ('luigi', 'luigi-targets')):
+    for fighter, course in (('sheik', 'zelda-targets'), ('luigi', 'luigi-targets'), ('peach', 'peach-targets')):
         cases = R.calibrated_cases(setup_for(fighter, course), rng_codes=True)
         if not cases:
             return None
@@ -771,7 +773,7 @@ def check_steered(args):
         nothing = origin.neutral()
         with R.RouteSession(args.executable.resolve(), args.asset_root.resolve(), origin) as session, \
                 F.S.World(session, ticks=300, calibrate=False) as world:
-            beam = F.Beam(session, world, (), flags, F.Vocabulary(len(F.BUTTONS) * len(F.STICKS)), lambda row: None, list(range(10)))
+            beam = F.Beam(session, world, (), flags, F.Vocabulary(F.pads_of(origin)), lambda row: None, list(range(10)))
             beam.promising = 0.0
             assert beam.dropping[0] // beam.plain == 1 + beam.site.options and beam.vocabulary.pads == beam.plain
 
@@ -804,6 +806,19 @@ def check_steered(args):
                 assert len(kept) == 2 * len({child[3] for child in kept}), 'and those that come to the same are one'
                 assert len({tuple(child[2]['promise'].items()) for child in kept}) == 2
                 found[fighter] = len(kept)
+            elif fighter == 'peach':
+                turnip, bomb = 96, 7        # (a turnip's face is part of what is in hand)
+                asked, _, fresh, ends = at(*[nothing] * 140)
+                hands = sorted(child[2]['hand'] for child in fresh.values() if child[2]['steer_draws'])
+                assert asked == 3 and hands[:3] == [bomb, 8, 13] and hands[3] >= turnip, 'a turnip and each item'
+                # Pulled, and dropped late out of a short hop: it goes off as she pulls again.
+                pull = F.RS.steered(origin, origin.pad(('B',), stick=(0, -80)), F.RS.PULL.id, 1)
+                boost = [*[nothing] * 127, pull, *[nothing] * 30, origin.pad(('X',)), *[nothing] * 21, origin.pad(('Z',)),
+                         *[origin.pad(stick=(0, -80))] * 15, pull, *[nothing] * 5]
+                _, _, fresh, ends = at(*boost)
+                after = {(end['percent'], end['hand']) for found_ends in ends.values() for end in found_ends}
+                assert after == {(25.0, bomb)}, 'the hit leaves the second in her hand'
+                found[fighter] = len(hands)
             else:
                 # (Over the flipper that crosses his spawn.)
                 jump, side = origin.pad(('X',)), F.STICKS.index((F.T.FULL, 0))

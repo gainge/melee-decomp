@@ -78,6 +78,11 @@ def prepare(text, fighter, course, ibg=False, build_dir=V.DEFAULT_BUILD, root=RO
         if header_seed is not None and found and R.Origin(found[0]).seed != header_seed:
             # A table of a chosen seed starts from that seed's own case, where there is one.
             found = R.calibrated_cases(setup, ibg=ibg, rng_codes=rng_codes, rng_seed=header_seed) or found
+        if header and rng_codes:
+            # The start the table was made from may have fewer rules than one captured now (rng_steer.Rule).
+            had = I.rng_steer.rules_in(header['codes'])
+            found = [path for path in R.origin_cases(setup, ibg=None) + R.calibrated_cases(setup, ibg=None)
+                     if (lambda o: (o.ibg, o.rng_codes, o.rules, o.seed) == (ibg, True, had, header_seed or o.seed))(R.Origin(path))] or found
         V.require(found, f'no qualified start for {fighter} on {course} in this mode')
         case_data = found[0].read_bytes()
         origin, case, origin_files = E.snapshot_origin(case_data)

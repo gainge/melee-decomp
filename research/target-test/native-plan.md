@@ -414,6 +414,15 @@ time in four. A steered Peach origin carries a second code that makes the draw a
 that outcome, so a route holds without the code from any seed whose draws there come out
 otherwise. The fourth throw of one item still ends it, which is no roll.
 
+**A hit does not take what she holds.** The game knocks a light item out of a fighter's hand as many times in 60 as
+the hit does damage: a Bob-omb's 25% takes it five times in twelve. A steered Peach origin carries a third code
+that makes the draw and never drops, so a [bomb-boost](peach.md#bomb-boost) keeps the item she has begun to pull.
+
+**A start keeps the rules it was captured with.** These two codes are rules (`rng_steer.RULES`): nothing asks for them. A rule
+added moves the boot seed, so an origin takes its rules from its own capture, plays by them natively (`--rng-rules`) and
+hands them to every capture and export made from it. Lookups of a pairing's start, and the search dashboard, take only a start with
+every rule there now is; an older one is reached by its name, for the runs that came from it.
+
 **The draw is still made.** A code hooks the instruction after the draw's call and
 replaces the result, so every later draw is the one it would have been.
 

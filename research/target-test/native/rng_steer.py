@@ -118,7 +118,9 @@ PUFF = Site(6, 'blizzard puff', ANGLES, 'src/melee/it/kinds/itclimbersblizzard.c
 
 @dataclass(frozen=True)
 class Rule:
-    """A roll with one outcome taken out, asked for by nothing: `patches` as a Site's, `lines` the code's."""
+    """A roll with one outcome taken out, asked for by nothing: `patches` as a Site's, `lines` the code's.
+    `key` is what the native is told it by (--rng-rules), for a start has the rules it was captured with."""
+    key: str
     name: str
     source: str
     patches: tuple
@@ -129,11 +131,17 @@ class Rule:
 # is the throw that always ends it, the fourth, which stays). The draw is made and its zero passed over, `bne` to the
 # item's going on made `b`, so every later draw is the one it would have been: a route stands without the code
 # from any seed whose draws there are not zero. The two functions are one roll for two kinds of floor contact.
-LANDING = Rule('Thrown Items Survive Landing', 'src/melee/it/itgroundcoll.c',
+LANDING = Rule('landing', 'Thrown Items Survive Landing', 'src/melee/it/itgroundcoll.c',
                (('(HSD_Randi(*tmp & 0xF) == 0)', '(native_steer_landing(HSD_Randi(*tmp & 0xF)) == 0)', 2),),
                ('0426DE60 4800001C', '0426DEFC 4800001C'))
-# fighter -> the rules that join its code: the fighters that throw items the game rolls for.
-RULES = {'peach': (LANDING,)}
+# A hit knocks the item from a fighter's hand as many times in 60 (PlCo.dat's x418) as it does damage: a Bob-omb's
+# 25% takes what Peach has begun to pull five times in twelve, and a bomb-boost lives on keeping it. The draw is made
+# and the `blt` to the drop taken out. Nothing keeps a turnip: a hit during its pull destroys it, by no roll.
+HOLDING = Rule('holding', 'Held Items Survive Hits', 'src/melee/ft/fighter.c',
+               (('(HSD_Randi(p_ftCommonData->x418) < arg1) ||', 'native_steer_dropped(HSD_Randi(p_ftCommonData->x418) < arg1) ||'),),
+               ('0406CE9C 60000000',))
+# fighter -> the rules that join its code: the fighters that hold and throw items the game rolls for.
+RULES = {'peach': (LANDING, HOLDING)}
 SITES = {site.id: site for site in (NEEDLE, MISFIRE, FLAME, SAUSAGE, PULL, PUFF)}
 
 _FLAME_CODE = [
@@ -180,9 +188,22 @@ def code_for(fighter):
     return name, list(lines)
 
 
-def rules_for(fighter):
-    """[(name, lines)] of the codes a steered origin of the fighter carries beside its own."""
-    return [(rule.name, list(rule.lines)) for rule in RULES.get(fighter, ())]
+def rules_for(fighter, rules=None):
+    """[(name, lines)] of the codes a steered origin of the fighter carries beside its own: every rule there is,
+    or those of the keys `rules`."""
+    return [(rule.name, list(rule.lines)) for rule in RULES.get(fighter, ()) if rules is None or rule.key in rules]
+
+
+def rules_now(fighter):
+    """The keys of the rules a start of the fighter is captured with today."""
+    return tuple(rule.key for rule in RULES.get(fighter, ()))
+
+
+def rules_in(codes):
+    """The keys of the rules in a code list ({'name', 'lines'} each). A start keeps the rules it was captured with:
+    one added since moves the boot seed, and played by it an older capture would be another run."""
+    names = {code.get('name') for code in codes if isinstance(code, dict)}
+    return tuple(dict.fromkeys(rule.key for rules in RULES.values() for rule in rules if rule.name in names))
 
 
 # The game seeds its RNG from OSGetTick() during boot (gmmain, 0x8015FF9C), so

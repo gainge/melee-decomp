@@ -58,14 +58,14 @@ def course_of(setup):
     return course.name if forced_course(fighter.name, course.name) else None
 
 
-def capture(name, movie_bytes, endpoint, course, record, character, ibg=False, rng_codes=False, rng_seed=None):
+def capture(name, movie_bytes, endpoint, course, record, character, ibg=False, rng_codes=False, rng_seed=None, rules=None):
     """Prepare a request for a movie (on `course` for a mismatch pairing) and
     capture it here and now."""
     folder = ROUTES / name
     movie = folder / f'{name}.dtm'
     movie.write_bytes(movie_bytes)
     request_dir = LOCAL / 'phase3' / name
-    request = prepare_generated(movie, character, name, request_dir, course=course, ibg=ibg, rng_codes=rng_codes, rng_seed=rng_seed, **endpoint)
+    request = prepare_generated(movie, character, name, request_dir, course=course, ibg=ibg, rng_codes=rng_codes, rng_seed=rng_seed, rules=rules, **endpoint)
     result = capture_gameplay.capture(request_dir / 'capture-request.json', trial(name))
     record.update({mode: True for mode, on in (('ibg', ibg), ('rng_codes', rng_codes)) if on})
     if rng_seed is not None:
@@ -103,7 +103,7 @@ def submit(case, route_path, name, build_dir, tail_ticks=300):
                    {'schema': 'btt.route-capture.v1', 'origin': origin.id, 'origin_case': canonical(case),
                     'route_sha256': route.sha256(), 'prediction': R.summary(prediction)},
                    character_of(origin.setup), ibg=origin.ibg, rng_codes=origin.rng_codes,
-                   rng_seed=origin.seed if origin.seed_set else None)
+                   rng_seed=origin.seed if origin.seed_set else None, rules=origin.rules)
 
 
 def calibrate(character, course, name, ticks=240, ibg=False, rng_codes=None, rng_seed=None):
@@ -180,7 +180,7 @@ def finish(name, build_dir):
             source = R.Origin(ROOT / record['origin_case'])
             # (A chosen seed is written after that boundary, by the request's code.)
             seed = request['rng_seed'] if source.seed_set else int(observed['before_course_setup']['rng'], 16)
-            require((source.ibg, source.rng_codes) == modes and source.seed_set == ('rng_seed' in request) and source.seed == seed,
+            require((source.ibg, source.rng_codes) == modes and source.rules == rng_steer.rules_in(request['gecko']) and source.seed_set == ('rng_seed' in request) and source.seed == seed,
                     'captured mode or boot seed differs from route origin')
             require(all(observed['startup'][key] == value for key, value in source.startup.items())
                     and bytes.fromhex(observed['startup']['origin']) == source.pad_origin,

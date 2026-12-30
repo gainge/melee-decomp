@@ -18,7 +18,8 @@ prediction until captured), *code* (read in the original source), *player* (told
 | Boost throw | Dolphin | can; no survey looks for it |
 | Catch a thrown item | native, on the ground | can press it, is led to none |
 | Pick an item up off the floor | player | not measured |
-| Bomb-boost | Dolphin | can stumble on it; a survey follows stage 2 |
+| Bomb-boost | Dolphin | can stumble on it; no survey looks for it |
+| Hold an item through a boost | Dolphin | does, on a start with the holding rule |
 
 ## Items
 
@@ -66,6 +67,21 @@ it always throws strong.
 
 A Bob-omb thrown down from 4 to 16 units above a floor hits Peach after 11 to 13 ticks for 25% and
 lifts her 15 to 22 units above it, with no stick held. Walls and influence on the launch are not measured.
+
+**With the next item in hand.** Let the bomb fall (Z) late out of a hop, fast fall, and pull again on landing: it goes off as she
+pulls, and she flies with the new item. The item is in her hand from the tick of the press, so any press before the
+hit will do. One timing, on her own course: pull; a hop of one tick's press; Z 21 ticks on (14 from leaving the
+ground); down held; pull 15 ticks after the Z, and the hit 6 later.
+
+What can take the item from her (*Dolphin* for the first, *native* for the rest):
+
+- **The roll:** 25 in 60 a hit, taken out by the [holding rule](native-plan.md#steered-rng). Without it 90 of 240 seeds lost the item.
+- **It is a turnip.** A hit during a turnip's pull destroys the turnip, by no roll: 0 of 240 kept. A Bob-omb, Mr. Saturn or Beam Sword stays.
+- Nothing else met. The first bomb does not set off a second in her hand.
+
+**From 100% a launch in the air may be a roll of its own** (the original's `ftCo_8008DCE0`, 3 in 10): she spins
+instead. She keeps the item and flies the same path at the same speed. How she meets a surface differs: of two hits compared, one came
+to the same tick and place and one parted by 15 units after touching the course. It is left to the seed.
 
 ## Catching and picking up
 

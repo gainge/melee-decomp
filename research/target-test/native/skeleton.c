@@ -755,6 +755,11 @@ int main(int argc, char** argv)
             native_ibg = true;
         else if (!strcmp(argv[arg], "--rng-codes") && !native_steer)
             native_steer = true;
+        else if (!strncmp(argv[arg], "--rng-rules=", 12) && !native_rule_landing && !native_rule_holding) {
+            const char* keys = argv[arg] + 12;
+            native_rule_landing = strstr(keys, "landing") != NULL;
+            native_rule_holding = strstr(keys, "holding") != NULL;
+        }
         else if (!strcmp(argv[arg], "--validation-stream") && !native_validation_stream)
             native_validation_stream=true;
         else if (!strcmp(argv[arg], "--numeric-diagnostics"))

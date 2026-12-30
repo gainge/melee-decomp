@@ -3,6 +3,7 @@ NativeCapabilities native_caps = {.rng_observation_limit=4096, .item_observation
 bool native_integrated_course;
 bool native_ibg;
 bool native_steer;
+bool native_rule_landing, native_rule_holding;
 NativeSteer native_steered;
 unsigned native_fighter_texture_count;
 bool native_platform_numeric;
@@ -85,8 +86,11 @@ int native_steer_pull(int item, float stick, int drawn)
     return !item ? 0 : stick <= 0.3f ? 0 : stick <= 0.4f ? 3 : 5;
 }
 
-/* Whether a thrown item goes on as it first lands (0: destroyed): under steering it always does. */
-int native_steer_landing(int drawn) { return native_steer && !drawn ? 1 : drawn; }
+/* Whether a thrown item goes on as it first lands (0: destroyed): under the rule it always does. */
+int native_steer_landing(int drawn) { return native_rule_landing && !drawn ? 1 : drawn; }
+
+/* Whether a hit knocks a light item from a fighter's hand: under the rule it never does. */
+int native_steer_dropped(int drawn) { return native_rule_holding ? 0 : drawn; }
 
 /* Own every backing allocation. HSD's original object pools sit above these. */
 static void* allocations[4096];

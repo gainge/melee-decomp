@@ -35,7 +35,7 @@ def setting(name, default):
 
 
 # The browser and CLI must resolve the same host build even in different login environments.
-BUILD = (ROOT / setting('BTT_SEARCH_BUILD', 'build/host-30/native-gate')).resolve()
+BUILD = (ROOT / setting('BTT_SEARCH_BUILD', 'build/host-31/native-gate')).resolve()
 MEMORY = setting('BTT_SEARCH_MEMORY', '27G')
 TOOLS = {
     'frame_course': ('Course loop', 'Find and refine routes over successive rounds. Start from the origin or a completing seed.', ['hours', 'rounds', 'arena', 'workers', 'target']),
@@ -126,7 +126,8 @@ def origins():
             continue        # a chosen seed is one run's, not a start to search from
         fighter, course = V.pairing_of_setup(case['origin']['setup'])
         rows.append(dict(id=case['id'], fighter=fighter, course=course, **{
-            mode: case['origin']['initialization'].get(mode, False) for mode in ('ibg', 'rng_codes')}))
+            mode: case['origin']['initialization'].get(mode, False) for mode in ('ibg', 'rng_codes')},
+            current=not case['origin']['initialization'].get('rng_codes') or V.R.current(path)))
     return rows
 
 
@@ -213,7 +214,7 @@ def launch(root, request, job, *, save=False, output_id=None, build=None):
     if origin:
         case_path = V.origin_case(origin)
     else:
-        choices = [v for v in origins() if (v['fighter'], v['course'], v['ibg'], v['rng_codes']) == (fighter, course, ibg, rng_codes)]
+        choices = [v for v in origins() if (v['fighter'], v['course'], v['ibg'], v['rng_codes']) == (fighter, course, ibg, rng_codes) and v['current']]
         if choices:
             origin = choices[0]['id']
             case_path = V.origin_case(origin)
