@@ -17,9 +17,11 @@ import tempfile
 from pathlib import Path
 
 import route as R
+import tidy
 
 PAGE = 4096
 ORIGIN = 0xFFFFFFFF
+GIVES_BACK = hasattr(mmap, 'MADV_REMOVE')
 MARK = struct.Struct('<II')
 STOPS = ('complete', 'terminal', 'budget', 'timeout')
 MESSAGE = 24 << 20                 # route_arena.c reads messages up to 32 MiB
@@ -42,6 +44,20 @@ def state_of(fields):
     state['loose'] = R.loose_of(loose)
     state['position'], state['velocity'], state['hash'] = [x, y], [vx, vy], format(word, '016x')
     return state
+
+
+def shared_memory(size):
+    """A descriptor of `size` bytes of memory that has no name and is gone with its last holder. Pages
+    take room only once they are written."""
+    if hasattr(os, 'memfd_create'):
+        memory = os.memfd_create('btt-arena')
+    else:
+        import _posixshmem
+        name = f'/btt-{os.getpid()}-{os.urandom(4).hex()}'
+        memory = _posixshmem.shm_open(name, os.O_RDWR | os.O_CREAT | os.O_EXCL, 0o600)
+        _posixshmem.shm_unlink(name)
+    os.ftruncate(memory, size)
+    return memory
 
 
 class Park:
@@ -70,11 +86,10 @@ class Arena:
     def __init__(self, session, workers=None, slots=4096, slot_pages=1024, base_pages=1 << 15):
         self.session, self.origin = session, session.origin
         R.require(session.record, 'this build predates the state record: rebuild it (gate.py)')
-        workers = workers or os.cpu_count()
+        workers = workers or tidy.cores()
         head = self.head = -(-(8 + 4 * slot_pages) // PAGE) * PAGE
         self.slot_bytes, self.slots_at = head + slot_pages * PAGE, (1 + base_pages) * PAGE
-        self._memory = os.memfd_create('btt-arena')
-        os.ftruncate(self._memory, self.slots_at + slots * self.slot_bytes)
+        self._memory = shared_memory(self.slots_at + slots * self.slot_bytes)
         self._map = mmap.mmap(self._memory, self.slots_at + slots * self.slot_bytes)
         self._free, self._held = list(range(slots - 1, -1, -1)), 0     # the last `_held` of them hold pages
         self._programs = {}     # {id: (a program, its bytes in a request)}
@@ -143,6 +158,10 @@ class Arena:
 
     def _drop(self, slot):
         # Only the pages it holds (its head says how many): the call's cost is in the range it is given.
+        # macOS takes back no page of memory that processes share: there a slot's pages stay with the arena
+        # until it closes, are written over by the slot's next state, and may be compressed meanwhile.
+        if not GIVES_BACK:
+            return
         at = self.slots_at + slot * self.slot_bytes
         held = self.head + struct.unpack_from('<I', self._map, at)[0] * PAGE
         self._map.madvise(mmap.MADV_REMOVE, at, min(self.slot_bytes, -(-held // PAGE) * PAGE))

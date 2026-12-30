@@ -132,6 +132,17 @@ def boot():
     return Path('/proc/sys/kernel/random/boot_id').read_text().strip()
 
 
+def cores():
+    """How many processes that never wait are worth running at once: the processors, but for the slow ones
+    a Mac has beside its fast ones. An arena on those too answered no sooner, waiting on its slowest worker."""
+    if sys.platform == 'darwin':
+        try:
+            return int.from_bytes(_sysctl('hw.perflevel0.logicalcpu'), sys.byteorder)
+        except OSError:
+            pass
+    return len(os.sched_getaffinity(0)) if hasattr(os, 'sched_getaffinity') else os.cpu_count() or 1
+
+
 def available():
     """Bytes of memory the host could still give."""
     if sys.platform == 'darwin':

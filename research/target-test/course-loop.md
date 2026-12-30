@@ -47,7 +47,7 @@ It chooses nothing about a route. It chooses these, so that they are chosen alik
   sets the run's rules: an [IBG](#searching-with-ibg) loop starts from an IBG
   calibration instead.
 - **A build with the route arena:** any `gate.py` build on this host
-  (`build/host-34/native-gate` on this devbox). The arena needs Linux 6.7 or later.
+  (`build/host-34/native-gate` on this devbox). The arena needs Linux 6.7 or later, or macOS on Apple silicon.
 - **The fighter's vocabulary.** It is learned per fighter and shared between courses. A
   new fighter has none, and its first searches build it, which is most of their cost.
   Fighters' vocabularies are kept as `local/tour/<fighter>-vocabulary.pkl`. A loop

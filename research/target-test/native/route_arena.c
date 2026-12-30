@@ -9,31 +9,21 @@
  *
  * Here a state is an image: the content of every page of memory that differs
  * from the origin's. Workers (forked once, when the arena starts) each hold one
- * state in their own memory. A worker runs a branch where it stands, asks the
- * kernel which pages were written (userfaultfd write protection, resolved in
- * the kernel, read back through PAGEMAP_SCAN) and copies those back from the
- * image it had loaded. Images live in memory every worker shares, so any worker
+ * state in their own memory. A worker runs a branch where it stands, learns
+ * which pages were written (route_arena_linux.inc, route_arena_apple.inc) and
+ * copies those back from the image it had loaded. Images live in memory every worker shares, so any worker
  * loads any state, and keeping a state is writing its pages to a slot.
  *
  * A tick writes about seventy pages and a whole run a few hundred, of some ten
  * thousand: an image is a megabyte or two and a branch's undo a few dozen
  * microseconds.
  *
- * What makes the copy exact is that nothing the game can reach is left out:
- * every private writable mapping of the process is tracked, the C library's and
- * the first stack included. The arena's own state is in mappings made for it,
- * which are not tracked, and it runs on a stack of its own, so that a restore
- * cannot move the ground it stands on. After the origin is taken the arena
- * calls nothing that allocates: its bookkeeping would be undone with the game.
- * The heap is grown once beforehand, because a break moved during a branch
- * cannot be put back; if the game outgrows that the arena stops and says so.
- *
- * One thing in tracked memory is the kernel's and not the process's: the area
- * the C library registers for restartable sequences, in the thread's own block,
- * where the kernel writes the processor a thread is on and ends a process whose
- * copy it finds changed. An image holds that area as some worker last had it,
- * so the arena runs only where it is not registered (arena.py starts it with
- * GLIBC_TUNABLES=glibc.pthread.rseq=0).
+ * What makes the copy exact is that nothing the game can reach is left out.
+ * The arena's own state is in mappings made for it, which are not tracked. After
+ * the origin is taken the arena calls nothing that allocates: its bookkeeping
+ * would be undone with the game. The heap is grown once beforehand, because its
+ * end moved during a branch cannot be put back; if the game outgrows that the
+ * arena stops and says so.
  *
  * The director's side is arena.py. A worker's channel is a socket: messages
  * are a u32le length and that many bytes, a request then its replies.
@@ -50,36 +40,21 @@
  *     u8 stop (0 complete, 1 terminal, 2 budget, 3 timeout), u16le marks, then
  *     per mark u32le tick, u32le targets broken: the program's checkpoints.
  */
-#ifndef __linux__
-#include "host.h"
-
-void native_route_arena(void)
-{
-    native_fail("unsupported route arena on this host");
-}
-#else
 #define _GNU_SOURCE
 #include "host.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <fenv.h>
-#include <linux/fs.h>
-#include <linux/userfaultfd.h>
-#include <malloc.h>
 #include <setjmp.h>
 #include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/ioctl.h>
 #include <sys/mman.h>
-#include <sys/rseq.h>
 #include <sys/stat.h>
-#include <sys/syscall.h>
 #include <sys/time.h>
 #include <sys/wait.h>
-#include <ucontext.h>
 #include <unistd.h>
 
 int native_route_state_binary(unsigned char* out, size_t size, unsigned tick, bool terminal);
@@ -95,10 +70,31 @@ enum { PAGE = 4096, ROW = 48, PROGRAM_STEP = ROW + 10, PROGRAM_STEPS = 256, RECO
        OWN = 32, MARKS = 64, WORKERS = 256 };
 #define ORIGIN 0xFFFFFFFFu
 #define RESERVE ((size_t) 16 << 20)     /* heap the game may come to allocate in a run */
-#define STACK ((size_t) 8 << 20)
 #define MESSAGE ((size_t) 32 << 20)
 
 typedef struct { uintptr_t start, end; unsigned first; } Region;
+
+/* How a host tells which pages were written, and what else of the arena differs between hosts:
+ *
+ *   Tracking        what it keeps for that, in the arena
+ *   host_prepare    before the arena's own memory is made: the heap grown to what a run may want
+ *   host_origin     every mapping the game can write, given to `track`; then nothing may allocate
+ *   host_worker     a worker begins to track
+ *   scan            pages written since they were last protected join the open ones; with `protect`
+ *                   none is open after it, but for those the host leaves open and copies always
+ *   host_writable   before `count` pages of the arena's choosing are written to
+ *   host_check      before a state is loaded: that nothing the game changed is outside what is tracked
+ *   host_instruction  where a signal's context stood
+ *   host_begin      `begin` run where a restore does not move the ground it stands on
+ *   CLEAN_OPEN      whether an open page may well not have been written, so that saving looks
+ */
+#ifdef __linux__
+#include "route_arena_linux.inc"
+#elif defined(__APPLE__)
+#include "route_arena_apple.inc"
+#else
+#error "the route arena has no page tracking for this host"
+#endif
 
 typedef struct {
     Region regions[REGIONS];            /* every tracked mapping; `first` numbers its first page */
@@ -111,7 +107,8 @@ typedef struct {
     unsigned char* slots;               /* the images: u32 count, u32 serial, the page numbers, then the pages */
     unsigned slot_count, slot_pages;
     size_t slot_head, slot_bytes;
-    int uffd, pagemap, channel;
+    int channel;
+    Tracking tracking;
     unsigned loaded, serial;            /* the image live memory holds, but for what is open: its slot, its serial */
     unsigned saved, index;              /* images this worker has saved; which worker it is */
     const unsigned char** source;       /* each page's content in that image */
@@ -130,12 +127,10 @@ typedef struct {
     unsigned job_milliseconds;
     const char* overruns;               /* BTT_ARENA_OVERRUNS: a folder for the inputs of jobs past their time */
     fenv_t fenv;
-    uintptr_t brk;
     unsigned marks[2 * MARKS], mark_count;
     int sockets[WORKERS];
     unsigned workers;
     bool say;
-    ucontext_t context;
 } Arena;
 
 /* Set before the origin is taken and never after: it is in tracked memory itself. */
@@ -198,39 +193,13 @@ static void put(const void* data, size_t size)
     a->out_used += size;
 }
 
-/* The pages written since they were last protected join the open ones. With
- * `protect` every page is protected again and none is open: a write to one is
- * then seen by the next scan. */
-static void scan(bool protect)
-{
-    Arena* a = arena;
-    struct page_region found[256];
-    for (unsigned r = 0; r < a->region_count; r++) {
-        const Region* region = &a->regions[r];
-        struct pm_scan_arg arg = {.size = sizeof arg, .flags = protect ? PM_SCAN_WP_MATCHING | PM_SCAN_CHECK_WPASYNC : 0,
-                                  .start = region->start, .end = region->end,
-                                  .vec = (uintptr_t) found, .vec_len = 256,
-                                  .category_mask = PAGE_IS_WRITTEN, .return_mask = PAGE_IS_WRITTEN};
-        while (arg.start < arg.end) {
-            long n = ioctl(a->pagemap, PAGEMAP_SCAN, &arg);
-            if (n < 0) fatal("page scan");
-            for (long i = 0; i < n && !protect; i++)
-                for (uintptr_t at = found[i].start; at < found[i].end; at += PAGE) {
-                    unsigned page = region->first + (unsigned) ((at - region->start) / PAGE);
-                    if (!a->is_open[page]) {
-                        a->is_open[page] = 1;
-                        a->open[a->open_count++] = page;
-                    }
-                }
-            if (!arg.walk_end || arg.walk_end >= arg.end) break;
-            arg.start = arg.walk_end;
-        }
-    }
-    if (protect) {
-        for (unsigned i = 0; i < a->open_count; i++) a->is_open[a->open[i]] = 0;
-        a->open_count = 0;
-    }
-}
+#ifdef __linux__
+#define ROUTE_ARENA_HOST
+#include "route_arena_linux.inc"
+#else
+#define ROUTE_ARENA_HOST
+#include "route_arena_apple.inc"
+#endif
 
 /* Live memory back to the image it was loaded from. */
 static void undo(void)
@@ -255,7 +224,7 @@ static unsigned char* slot_at(unsigned slot)
 static void load(unsigned slot)
 {
     Arena* a = arena;
-    if ((uintptr_t) syscall(SYS_brk, 0) != a->brk) fatal("the game's heap outgrew the arena's reserve");
+    host_check();
     /* A slot is used again once its state is let go: the image is the one held only if its serial is. */
     unsigned serial = slot == ORIGIN ? 0 : word(slot_at(slot) + 4);
     if (slot == a->loaded && serial == a->serial) {
@@ -292,6 +261,7 @@ static void load(unsigned slot)
         }
         a->image_count = count;
     }
+    host_writable(a->work, n);
     for (unsigned i = 0; i < n; i++) {
         unsigned page = a->work[i];
         memcpy((void*) a->address[page], a->source[page], PAGE);
@@ -315,6 +285,7 @@ static void save(unsigned slot)
         for (unsigned i = 0; i < count; i++) {
             unsigned page = pages[i];
             if (a->marked[page]) continue;
+            if (CLEAN_OPEN && !memcmp((const void*) a->address[page], a->base + (size_t) page * PAGE, PAGE)) continue;
             if (n == a->slot_pages) fatal("a state has more pages of its own than a slot holds");
             a->marked[page] = 1;
             memcpy(at + 8 + 4 * (size_t) n, &page, 4);
@@ -367,7 +338,7 @@ static void crashed(int signal, siginfo_t* info, void* context)
 {
     /* Where, for whoever reads the stop: the address faulted on and the instruction, in hex. */
     char text[64] = "signal .. at ................ in ................";
-    uintptr_t values[2] = {(uintptr_t) info->si_addr, (uintptr_t) ((ucontext_t*) context)->uc_mcontext.gregs[16]}     /* 16: the instruction pointer, on x86-64 */;
+    uintptr_t values[2] = {(uintptr_t) info->si_addr, host_instruction(context)};
     text[7] = (char) ('0' + signal / 10), text[8] = (char) ('0' + signal % 10);
     for (unsigned v = 0; v < 2; v++)
         for (unsigned digit = 0; digit < 16; digit++)
@@ -527,16 +498,6 @@ static void worker(unsigned index)
         if (i != index) close(a->sockets[i]);
     a->channel = a->sockets[index];
     a->index = index;
-    a->uffd = (int) syscall(SYS_userfaultfd, O_CLOEXEC | UFFD_USER_MODE_ONLY);
-    struct uffdio_api api = {.api = UFFD_API, .features = UFFD_FEATURE_WP_ASYNC | UFFD_FEATURE_WP_UNPOPULATED};
-    if (a->uffd < 0 || ioctl(a->uffd, UFFDIO_API, &api)) fatal("this kernel has no asynchronous write protection");
-    for (unsigned r = 0; r < a->region_count; r++) {
-        struct uffdio_register tracked = {.range = {a->regions[r].start, a->regions[r].end - a->regions[r].start},
-                                          .mode = UFFDIO_REGISTER_MODE_WP};
-        if (ioctl(a->uffd, UFFDIO_REGISTER, &tracked)) fatal("a mapping cannot be tracked");
-    }
-    a->pagemap = open("/proc/self/pagemap", O_RDONLY | O_CLOEXEC);
-    if (a->pagemap < 0) fatal("pagemap");
     stack_t other = {.ss_sp = chunk(a, 1 << 16), .ss_size = 1 << 16};
     struct sigaction action = {.sa_sigaction = crashed, .sa_flags = SA_ONSTACK | SA_NODEFER | SA_SIGINFO};
     sigemptyset(&action.sa_mask);
@@ -548,6 +509,7 @@ static void worker(unsigned index)
     sigemptyset(&late.sa_mask);
     sigaction(SIGVTALRM, &late, 0);
     fegetenv(&a->fenv);
+    host_worker(crashed);
     /* The fork itself wrote to this process's memory (the C library's, at least): the origin again. */
     for (unsigned page = 0; page < a->pages; page++) {
         a->source[page] = a->base + (size_t) page * PAGE;
@@ -562,82 +524,9 @@ static void worker(unsigned index)
     serve();
 }
 
-#if defined(__x86_64__)
-/* A private writable mapping of a file cannot be write-protected by userfaultfd;
- * the same bytes in anonymous memory at the same address can. Nothing may be
- * read from the mapping between the two copies, the C library's own included,
- * so this calls nothing and the system call is made here. */
-__attribute__((noinline, optimize("no-tree-loop-distribute-patterns")))
-static bool anonymous(uintptr_t start, size_t size, unsigned char* spare)
-{
-    const unsigned char* from = (const unsigned char*) start;
-    for (size_t i = 0; i < size; i++) spare[i] = from[i];
-    long got;
-    register long flags __asm__("r10") = MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED;
-    register long fd __asm__("r8") = -1;
-    register long offset __asm__("r9") = 0;
-    __asm__ volatile("syscall" : "=a"(got)
-                     : "a"((long) SYS_mmap), "D"(start), "S"(size), "d"((long) (PROT_READ | PROT_WRITE)),
-                       "r"(flags), "r"(fd), "r"(offset)
-                     : "rcx", "r11", "memory");
-    if ((uintptr_t) got != start) return false;
-    unsigned char* to = (unsigned char*) start;
-    for (size_t i = 0; i < size; i++) to[i] = spare[i];
-    return true;
-}
-#endif
-
-/* Every private writable stretch of memory but the arena's own, as `use` wants it. */
-static void mappings(void (*use)(uintptr_t start, uintptr_t end, bool file))
-{
-    /* Read whole before any is used: using one changes the list being read. */
-    static char text[1 << 16];
-    int fd = open("/proc/self/maps", O_RDONLY);
-    size_t used = 0;
-    for (ssize_t n; fd >= 0 && (n = read(fd, text + used, sizeof text - 1 - used)) > 0;) used += (size_t) n;
-    if (fd < 0 || used == sizeof text - 1) native_fail("route arena mappings");
-    close(fd);
-    text[used] = 0;
-    for (char* line = text; *line;) {
-        char* next = strchr(line, '\n');
-        if (next) *next++ = 0;
-        unsigned long start, end;
-        char perms[8] = "";
-        int name = 0;
-        if (sscanf(line, "%lx-%lx %7s %*s %*s %*s %n", &start, &end, perms, &name) >= 3 &&
-            perms[0] == 'r' && perms[1] == 'w' && perms[3] == 'p') {
-            /* The parts of it that are not the arena's: a mapping of the arena's made next to one
-             * of the game's is one mapping with it, as the kernel lists them. */
-            for (uintptr_t at = start; at < end;) {
-                uintptr_t from = end, to = end;
-                for (unsigned i = 0; i < arena->own_count; i++)
-                    if (arena->own[i][1] > at && arena->own[i][0] < from) from = arena->own[i][0], to = arena->own[i][1];
-                if (from > at) use(at, from < end ? from : end, name && line[name] == '/');
-                at = to;
-            }
-        }
-        if (!next) break;
-        line = next;
-    }
-}
-
-static void make_anonymous(uintptr_t start, uintptr_t end, bool file)
-{
-    if (!file) return;
-#if defined(__x86_64__)
-    size_t size = end - start;
-    unsigned char* spare = mmap(0, size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
-    if (spare == MAP_FAILED || !anonymous(start, size, spare)) native_fail("route arena mapping copy");
-    munmap(spare, size);
-#else
-    native_fail("the route arena is for x86-64");
-#endif
-}
-
-static void track(uintptr_t start, uintptr_t end, bool file)
+static void track(uintptr_t start, uintptr_t end)
 {
     Arena* a = arena;
-    if (file) native_fail("route arena file mapping left");
     unsigned count = (unsigned) ((end - start) / PAGE);
     if (a->region_count == REGIONS || a->pages + count > a->capacity) native_fail("route arena has too much to track");
     a->regions[a->region_count++] = (Region) {start, end, a->pages};
@@ -648,13 +537,11 @@ static void track(uintptr_t start, uintptr_t end, bool file)
 static void begin(void)
 {
     Arena* a = arena;
-    mappings(make_anonymous);
-    mappings(track);
+    host_origin(track);
     for (unsigned page = 0; page < a->pages; page++)
         memcpy(a->base + (size_t) page * PAGE, (const void*) a->address[page], PAGE);
     unsigned header[4] = {0x41545442u, a->pages, a->slot_count, a->slot_pages};
     memcpy(a->shared, header, sizeof header);
-    a->brk = (uintptr_t) syscall(SYS_brk, 0);
     for (unsigned i = 0; i < a->workers; i++) {
         pid_t child = fork();
         if (child < 0) native_fail("route arena fork");
@@ -675,22 +562,15 @@ static unsigned long setting(const char* name)
 /* BTT_ARENA_SHM is the shared memory's descriptor: a header page, BTT_ARENA_BASE_PAGES
  * for the origin, then BTT_ARENA_SLOTS slots of BTT_ARENA_SLOT_PAGES pages each behind
  * their page numbers. BTT_ARENA_SOCKETS lists one descriptor per worker. */
-void native_route_arena(void)
+/* (Never inlined: a host may go by its frame, host_begin.) */
+__attribute__((noinline)) void native_route_arena(void)
 {
-    if (__rseq_size) native_fail("the route arena needs GLIBC_TUNABLES=glibc.pthread.rseq=0");
     fflush(stdout);
     native_quiet_output = true;
     int null = open("/dev/null", O_WRONLY);
     if (null < 0 || dup2(null, 1) < 0) native_fail("route arena observation sink");
     close(null);
-    /* The heap the game may come to want, had now, and never given back or taken elsewhere. */
-    mallopt(M_MMAP_MAX, 0);
-    mallopt(M_TRIM_THRESHOLD, 1 << 30);
-    /* Through a pointer the compiler cannot see through: an allocation freed unused is one it removes. */
-    void* (*volatile allocate)(size_t) = malloc;
-    void* reserve = allocate(RESERVE);
-    if (!reserve) native_fail("route arena heap reserve");
-    free(reserve);
+    host_prepare();
     Arena* a = chunk(0, sizeof *a);
     int shm = (int) setting("BTT_ARENA_SHM");
     unsigned long base_pages = setting("BTT_ARENA_BASE_PAGES");
@@ -727,12 +607,6 @@ void native_route_arena(void)
     a->job_milliseconds = getenv("BTT_ARENA_JOB_MS") ? (unsigned) atoi(getenv("BTT_ARENA_JOB_MS")) : JOB_MILLISECONDS;
     arena = a;
     native_stop_hook = stopped;
-    if (getcontext(&a->context)) native_fail("route arena context");
-    a->context.uc_stack.ss_sp = chunk(a, STACK);
-    a->context.uc_stack.ss_size = STACK;
-    a->context.uc_link = 0;
-    makecontext(&a->context, begin, 0);
-    setcontext(&a->context);
-    native_fail("route arena context switch");
+    host_begin(begin);
+    native_fail("route arena ended");
 }
-#endif

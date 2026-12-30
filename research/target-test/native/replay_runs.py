@@ -20,6 +20,7 @@ from pathlib import Path
 import sys
 import time
 
+from definitions import resolve_setup
 import route as R
 
 RUNS = R.ROOT / 'research/target-test/runs'
@@ -39,6 +40,17 @@ def start_of(run, seeds):
     elif run['name'] in seeds:
         options.append('seed=' + seeds[run['name']])
     return R.open_start(':'.join([f"{run['fighter']}@{run['course']}", *options]))
+
+
+def soonest(start):
+    """The route of the soonest registered run that plays from a fixed start, or None."""
+    seeds, best = json.loads(SEEDS.read_text())['seeds'], None
+    fighter, course = (item.name for item in resolve_setup(start.setup))
+    for path in sorted((RUNS / fighter / course).glob('*.json')):
+        run = json.loads(path.read_text())
+        if start_of(run, seeds).id == start.id and (best is None or run['claimed']['scene_ticks'] < best['claimed']['scene_ticks']):
+            best = run
+    return best and R.Route(start.id, [R.Pad.from_hex(text) for text in best['route']['pads']])
 
 
 def replay(path, executable, asset_root, seeds):

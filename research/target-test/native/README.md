@@ -358,6 +358,14 @@ records for the whole route.
   [`test_arena.py`](test_arena.py) holds it to the fork server: kept states,
   branches, programs and their checkpoints agree field for field on four
   fighters, across workers and after stops.
+  What tells which pages were written is the host's own part. The above is Linux's
+  ([`route_arena_linux.inc`](route_arena_linux.inc)). On macOS
+  ([`route_arena_apple.inc`](route_arena_apple.inc)) pages are write-protected and a
+  fault opens one; the pages nearly every tick writes are left open and copied back
+  whether written or not, because a fault costs more than the copy. The game's memory
+  there is the executable's data and a heap of its own ([`heap.c`](heap.c)): the
+  system's gives the same calls different addresses from one processor to the next, and
+  a state's hash takes in addresses.
 - **`programs`** (on the server or on a snapshot) runs state-triggered moves
   ([`route_server.c`](route_server.c) 'N'): each program is a list of `Step`s,
   each holding a pad at least `min` ticks, then until a condition on the
