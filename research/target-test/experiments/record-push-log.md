@@ -2545,3 +2545,6 @@ Natively it ends on the same frame on the plain boot (`bowser-on-kirby-cal-01`),
 | 9 | the second | 729 to 726 | 62 min |
 
 Two orders at 726 and three neighbours given up: about the floor of this shape by this search. What is left is long in 7 to 9 (160), 5 to 3 (123) and 6 to 5 (113).
+
+**9.99: 724 ticks, 599 frames** (`beam-bowser-kirby-599-01`, `matched_terminal`, registered, Lua `local/lua-out/bowser-kirby-9-99.lua` verified), the unattended best: the same order from the origin with ranking noise, seed 1 724 and seed 2 726
+(round 10, 3 h 17 min with a refinement that gained nothing). `course-80` ended there by its count of rounds. His vocabulary from it is `local/tour/bowser-vocabulary.pkl`.
