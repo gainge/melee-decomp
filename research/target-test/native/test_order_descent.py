@@ -46,6 +46,12 @@ def main():
     assert waiting[1][3] != 'known' and len(waiting) == len(D.neighbours(base)) + 1, waiting[1]
     # Without it, the queues are as they were.
     assert all(row[3] != 'known' for row in D.queue(base, walk, {base}, 0))
+    # A fighter's throws have a queue of their own, one ask of each round.
+    by = (*base[1:2], base[0], *base[2:])
+    far = (base[-1], *base[:-1])
+    asked = D.queue(base, (*walk, [far, by]), {base}, 0)
+    assert [row[2] for row in asked if row[3] == 'thrown'][:1] == [far] and asked.index(next(row for row in asked if row[3] == 'thrown')) <= D.TURN, asked[:5]
+    assert len({row[2] for row in asked}) == len(asked) == len(D.queue(base, walk, {base}, 0)), 'asked once each, and no other order'
     print(json.dumps({'corpus': True, 'known': True, 'queue': True, 'passed': True}))
 
 

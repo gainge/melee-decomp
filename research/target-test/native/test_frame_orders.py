@@ -180,6 +180,9 @@ def check_passing():
     toss = lambda slot, x, y, tick: 60.0 + abs(x - 70.0) if slot == 2 else float('inf')
     far = [(round(row[0]), row[1], row[4]) for row in O.passing(order, breaks, places, {}, hoped, None, toss) if row[2] == 2]
     assert far[0] == (240, (2, 0, 1, 3), 70), far
+    # The ticks before the fighter can move are no target's: moved from first to last, the first saves its own leg less them.
+    whole, less = (next(row[0] for row in O.passing(order, breaks, places, {(448.0, 0.0, 0): (9, 0)}, lambda *_: 10.0, None, None, moved) if row[2] == 0) for moved in (0, 80))
+    assert whole - less == 80, (whole, less)
 
 
 def check_stranded():

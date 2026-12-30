@@ -49,6 +49,12 @@ first decides what is found. Three queues are drawn from in turn:
                           of eighty and past the hundredth by targets
                           disturbed.
 
+  the thrown at           For a fighter with items to throw: a target taken
+                          by one from the base's way to another, where that
+                          costs least against what the base spends on it
+                          (frame_orders.passing). It is nowhere near the
+                          route, and moves far in the order.
+
 Each is only an order of asking. What is taken is what the search brings
 through sooner.
 """
@@ -56,6 +62,7 @@ import argparse
 import itertools
 import json
 import math
+import pickle
 import shutil
 import subprocess
 import sys
@@ -95,21 +102,41 @@ def neighbours(order):
     return sorted(out, key=lambda row: (row[1] - row[0], -row[0], row[2]))
 
 
-def walked(case, build, assets, path):
+def walked(case, build, assets, path, vocabulary=None):
     """A route's own order of breaks, the tick of each, where its fighter is after each tick, and where
-    each target is at each."""
+    each target is at each; and the orders that take a target of it by a throw on its way (thrown), of a fighter whose
+    throws are in `vocabulary`."""
     origin = R.Origin(case)
     pads = R.load_route(path, origin).pads
     with R.RouteSession((build / 'scene-start-probe').resolve(), assets.resolve(), origin) as session, \
-            S.World(session, ticks=len(pads), calibrate=False) as world, world.root.keep() as walker:
+            S.World(session, ticks=len(pads), calibrate=False) as world, world.root.keep() as walker, world.root.keep() as held:
         order, ticks, places, *_ = F.breaks_of(walker, pads)
-        return tuple(order), ticks, places, world.track
+        start = next((tick for tick, pad in enumerate(pads) if not held.step((pad,))['input_disabled']), 0)
+        surveyed = pickle.loads(vocabulary.read_bytes()).get('throws', {}).get(origin.id) if vocabulary is not None and vocabulary.exists() else None
+        return tuple(order), ticks, places, world.track, thrown(order, ticks, places, world, surveyed, start) if surveyed else []
+
+
+def thrown(order, ticks, places, world, surveyed, start):
+    """The orders that take one target of a route by a throw on its way to another, the most hoped saved first
+    (frame_orders.passing), the ways between by the guide at the pace the route itself makes over it. `start`: the tick the
+    fighter first takes input."""
+    stood = {None: places[start], **{slot: places[tick] for slot, tick in zip(order, ticks)}}
+    away = lambda before, after: world.guide.distance(after, *stood[before], start) or math.dist(stood[before], world.track[start][after])
+    pace = sum(away(before, after) for before, after in zip((None, *order), order)) / max(1, ticks[-1] - start)
+    still = [slot for slot in order if len({tuple(row[slot]) for row in world.track[:len(places)]}) == 1]
+    throw = FO.throwing(world.guide, surveyed, still, pace, start)
+    rows, asked, times = FO.passing(order, ticks, places, {}, lambda before, after: away(before, after) / pace, None, throw, start), [], {}
+    for _, other, slot, *_ in rows:
+        # (Each target's best before any target's second: a target's moves are all hoped about alike.)
+        asked.append((times.setdefault(slot, 0), other))
+        times[slot] += 1
+    return [other for _, other in sorted(asked, key=lambda row: row[0])][:PASSED]
 
 
 def passed(order, walk):
     """The orders that move one target of `order` alone, those whose target the route goes nearest
     first: between the breaks the move would put it between, how near the fighter comes to it."""
-    own, ticks, places, track = walk
+    own, ticks, places, track, *_ = walk
     when, order, near = dict(zip(own, ticks)), tuple(order), {}
     for at, slot in enumerate(order):
         rest = order[:at] + order[at + 1:]
@@ -134,7 +161,7 @@ def turned(order, walk, count):
     is worth most where it is a climb one way and a fall the other. Such a run turned about disturbs
     every target in it and comes last among the fewest disturbed: Ganondorf's first route on Mewtwo's
     course went down first and climbed 178 ticks from the bottom to the top targets in its middle."""
-    own, ticks, places, _ = walk
+    own, ticks, places, *_ = walk
     when, order = dict(zip(own, ticks)), tuple(order)
     height = lambda slot: places[0][1] if slot is None else places[when[slot]][1]
     climb = lambda seq: sum(max(0.0, height(after) - height(before)) for before, after in zip((None,) + seq, seq))
@@ -207,6 +234,7 @@ def queue(order, walk, tried, turn=0, sooner=()):
             differ = [index for index, (a, b) in enumerate(zip(order, other)) if a != b]
             rows[other] = (differ[0], differ[-1], other)
     ahead = [other for other in sooner if other in rows]
+    thrown = [other for other in (walk[4] if len(walk) > 4 else ()) if other in rows]
     if walk[0] != order and walk[0] not in tried:
         # (Any order has a first and a last target it differs in, and stands in the base's state past the last.)
         differ = [index for index, (a, b) in enumerate(zip(order, walk[0])) if a != b]
@@ -214,8 +242,8 @@ def queue(order, walk, tried, turn=0, sooner=()):
         out.append((differ[0], differ[-1], walk[0], 'own'))
     few = list(rows)
     while rows:
-        for name in (['known'] if ahead else []) + ['few'] * (TURN - 1) + ['passed'] + (['turned'] if turn else []):
-            source = by if name == 'passed' else up if name == 'turned' else ahead if name == 'known' else few
+        for name in (['known'] if ahead else []) + ['few'] * (TURN - 1) + ['passed'] + (['thrown'] if thrown else []) + (['turned'] if turn else []):
+            source = by if name == 'passed' else thrown if name == 'thrown' else up if name == 'turned' else ahead if name == 'known' else few
             while source and source[0] not in rows:
                 source.pop(0)
             if source:
@@ -348,7 +376,7 @@ def main(argv=None):
         sooner = known(base, reached, corpus([*args.known, out])) if args.known else ()
         if sooner:
             say(event='known', orders=[list(other) for other in sooner])
-        waiting = queue(base, walked(args.case, args.build_dir, args.asset_root, out / 'best.json'), tried, args.turned, sooner)
+        waiting = queue(base, walked(args.case, args.build_dir, args.asset_root, out / 'best.json', args.vocabulary), tried, args.turned, sooner)
         if not waiting:
             break
         running, better, stale = [], None, 0

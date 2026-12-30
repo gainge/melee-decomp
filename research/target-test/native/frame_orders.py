@@ -862,7 +862,22 @@ class Costs:
         return out[::-1]
 
 
-def passing(order, breaks, places, reach, hoped, away=None, throw=None):
+def throwing(guide, surveyed, slots, pace, tick):
+    """passing()'s `throw`: (target, x, y, tick) to the ticks a fighter there gives up to break a target that stands still by
+    an item it has yet to come by (`surveyed`: a course's of Vocabulary.throws): the way to a floor and from it to where the
+    item is thrown, as far again back to its own way, and the pull and the throw. Not the flight, which waits for nobody."""
+    dear = {item: way[0] for item, way in surveyed['ways'].items()}
+    field = guide.field_at(tick)
+    tables = F.thrown_ways(field, surveyed['items'], dear, slots, {slot: pace for slot in slots}, flight=False)
+
+    def throw(slot, x, y, tick):
+        table, cell = tables.get((0, slot)), field.open_cell(x, y)
+        return math.inf if table is None or cell is None else 2.0 * table[cell] - min(dear.values()) + THROW
+
+    return throw
+
+
+def passing(order, breaks, places, reach, hoped, away=None, throw=None, moved=0):
     """The moves of one target that a route's own path speaks for, most to gain first: [(ticks hoped
     saved, the order with the target moved, the target, the target it is taken on the way to, the tick
     the path first has it in reach)].
@@ -884,10 +899,12 @@ def passing(order, breaks, places, reach, hoped, away=None, throw=None):
 
     With `throw` (the ticks from a place at a tick to come by an item, throw it at a target and be back), a target far
     out of the way is had for as much: the item flies while the fighter goes on. No sum of pairs says so, where a target
-    is a place to go to and to go on from."""
+    is a place to go to and to go on from.
+
+    `moved`: the tick the fighter first moves. What the course holds it for before that is spent whichever target is first."""
     found = {}
     for index, slot in enumerate(order):
-        start = breaks[index - 1] if index else 0
+        start = breaks[index - 1] if index else moved
         after = order[index + 1] if index + 1 < len(order) else None
         spent = (breaks[index + 1] if after is not None else breaks[index]) - start
         direct = hoped(order[index - 1] if index else None, after) if after is not None else 0.0
@@ -896,7 +913,7 @@ def passing(order, breaks, places, reach, hoped, away=None, throw=None):
                 continue
             gone = sum(1 << other for other in order[:leg] if other != slot)
             cost, at = math.inf, None
-            for tick in range(breaks[leg - 1] if leg else 0, breaks[leg]):
+            for tick in range(breaks[leg - 1] if leg else moved, breaks[leg]):
                 x, y = places[min(tick, len(places) - 1)]
                 move = reach.get((round(x / F.SHOT) * F.SHOT, round(y / F.SHOT) * F.SHOT, slot))
                 if move is not None and not move[1] & ~gone:
@@ -1743,19 +1760,10 @@ def main(argv=None):
                     distance = world.guide.distance(slot, x, y, tick) if slot in known else None
                     return math.inf if distance is None else distance / costs.pace
 
-                throw = None
-                if surveyed_throws:
-                    field, dear = world.guide.field_at(costs.start), {item: way[0] for item, way in surveyed_throws['ways'].items()}
-                    tossed = F.thrown_ways(field, surveyed_throws['items'], dear, [slot for slot in found if slot not in costs.moving],
-                                           {slot: costs.pace for slot in found}, flight=False)
-
-                    def throw(slot, x, y, tick):
-                        table, cell = tossed.get((0, slot)), field.open_cell(x, y)
-                        # (The way to the floor and the place, and as far again back to the route's own way.)
-                        return math.inf if table is None or cell is None else 2.0 * table[cell] - min(dear.values()) + THROW
-
+                throw = throwing(world.guide, surveyed_throws, [slot for slot in found if slot not in costs.moving], costs.pace,
+                                 costs.start) if surveyed_throws else None
                 asked += [(saved, candidate, slot, goal, tick, base) for saved, candidate, slot, goal, tick in
-                          passing(found, ticks, places, within, costs.hoped, away, throw) if candidate not in searched]
+                          passing(found, ticks, places, within, costs.hoped, away, throw, costs.start) if candidate not in searched]
         # One target's moves are all hoped alike (what is saved is its own leg), and a target once asked
         # about waits its turn behind those that have not been: the most to gain of each target first.
         # (By what the order is hoped to come to, its base's ticks less what is saved: a slow route's legs
