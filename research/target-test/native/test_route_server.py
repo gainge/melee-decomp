@@ -22,10 +22,13 @@ FIGHTERS = ('fox', 'peach', 'ice-climbers', 'link')
 # forty ice blocks exist from the start and make every observed tick large.
 WINDOW = 1400
 WINDOWS = {'ice-climbers': 600}
+# Where no capture is held, registered runs with the like in them: turnips, ice blocks and flippers,
+# sausages, and a plain moveset.
+REGISTERED = ('peach@luigi:ibg', 'ice-climbers@luigi:plain:seed=0x9e3779b1', 'game-and-watch@ganondorf:ibg', 'bowser@ice-climbers')
 
 
 def window(origin):
-    name = next(n for n in FIGHTERS if origin.id.startswith(n + '-'))
+    name = next((n for n in FIGHTERS if origin.id.startswith(n + '-')), None)
     return origin.recorded.pads[:WINDOWS.get(name, WINDOW)]
 
 
@@ -162,7 +165,7 @@ def check_programs(session, origin):
         assert seen == actual, (origin.id, 'missed target-break checkpoint')
         # A terminal outcome interrupts the rest of the program and is replayable;
         # a bounded case (a moveset tour) has no outcome to interrupt with.
-        if json.loads(origin.case_path.read_text())['endpoint']['kind'] == 'terminal':
+        if not origin.captured or json.loads(origin.case_path.read_text())['endpoint']['kind'] == 'terminal':
             with server.keep(recorded[120:-10]) as finish:
                 final = finish.programs([R.Program(steps_of(recorded[-10:]) + [R.Step(neutral, 60, 60)],
                                                   R.MAX_TICKS - finish.tick, checkpoints=True)])[0]
@@ -230,8 +233,10 @@ def main():
     origins = {path: R.Origin(path) for path in R.origin_cases() if path.is_file()}
     chosen = [next((o for o in origins.values() if o.id.startswith(name + '-')), None) for name in FIGHTERS]
     if not all(chosen):
-        print('skip: qualified cases missing')
-        return
+        if not args.asset_root.is_dir():
+            print('skip: neither captured cases nor assets')
+            return
+        chosen = [R.open_start(name) for name in REGISTERED]
     results = R.map_origins(check, args.executable, args.asset_root, [o.case_path for o in chosen])
     report = dict(zip((o.id for o in chosen), results))
     if args.report:

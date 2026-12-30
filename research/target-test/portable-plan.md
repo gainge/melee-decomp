@@ -28,7 +28,7 @@ Nothing here relaxes them: the simulated game is the same game, bit for bit.
 |---|---|---|---|
 | 1 | Mac build | Both hosts build from the same source with no bypasses | Built and checked on macOS; the Linux gate has yet to run on this branch |
 | 2 | Starts without Dolphin | Any registered fighter starts on any of the 25 courses with only an ISO | Done: gate test `fixed_start` plays all 725 pairings, and every tool's `--case` takes one |
-| 3 | Full-speed branching | The arena matches cold replays exactly on both hosts, with throughput measured on real routes | Not started |
+| 3 | Full-speed branching | The arena matches cold replays exactly on both hosts, with throughput measured on real routes | Done on macOS; Linux's half was moved to its own file unchanged and only compiled |
 | 4 | Open search foundation | A small API (start, step, branch, keep, restore, batch) carries the course loop and short example strategies | Not started |
 | 5 | Newcomer experience | One command sets up, checks, replays, searches and views, without systemd | Not started |
 | 6 | Optional evidence | Dolphin capture is an add-on, and `AGENTS.md` says so | Not started |
@@ -46,6 +46,20 @@ captures:
 - a full gate run of this branch on Linux before it is merged;
 - per-tick digests of the registered runs, committed, so that any host can prove its
   build identical and not only equal in its results.
+
+## What branching costs on a Mac
+
+One-tick branches from 200 states along registered routes, on an M2 Pro (eight fast cores,
+four slow), 2026-12-30. "Forked" is the route server's branch, which the arena replaces.
+
+| Start | A tick | Forked branch | Arena branch, 1 worker | Branches a second, 8 workers |
+|---|---|---|---|---|
+| `mario@link` | 16 us | 1311 us | 36 us | 151,681 |
+| `peach@luigi:ibg` | 31 us | 1743 us | 61 us | 102,539 |
+| `bowser@ice-climbers` | 39 us | 2261 us | 78 us | 80,984 |
+
+Twelve workers did no more than eight, so an arena has as many as there are fast cores.
+Loading another state costs 0.1 to 0.4 ms, nearly all of it copying memory.
 
 ## What a fixed start is
 

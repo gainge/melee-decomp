@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import cached_property, lru_cache
 import hashlib
 import json
 import os
@@ -141,7 +141,8 @@ class Start:
     A captured start (Origin) is read from a qualified case. A fixed one (FixedStart) is
     made from the pairing and a chosen seed, with no Dolphin. Tools take either through
     `open_start` and need not know which they have; only what a capture alone holds, its
-    movie and its recorded route, is asked of `captured`."""
+    boot movie, is asked of `captured`. `recorded` is a route known to be worth playing from
+    here, or None: the capture's own, or the soonest registered run of a fixed start."""
     captured = False
     movie = recorded = None
 
@@ -212,6 +213,11 @@ class FixedStart(Start):
         # Ports 2-4 are connected and untouched, as the capture boot's are.
         self.others = (RECORD.pack(CONNECTED, 0, 0, 128, 128, 128, 128),) * (PORTS - 1)
         self._rows = {}
+
+    @cached_property
+    def recorded(self):
+        from replay_runs import soonest
+        return soonest(self)
 
 
 class Origin(Start):
@@ -527,7 +533,7 @@ def completing_origin(fighter, course=None, *, ibg=False):
 
 
 def _check_case(check, executable, asset_root, case_path, extra):
-    origin = Origin(case_path)
+    origin = open_start(case_path)
     with RouteSession(executable, asset_root, origin) as session:
         return check(session, origin, *extra)
 
@@ -1257,7 +1263,7 @@ def main():
     args = parser.parse_args()
     origin = open_start(args.case)
     if args.command == 'extract':
-        require(origin.captured, 'a fixed start has no recorded route to extract')
+        require(origin.recorded, 'no route is registered for this start')
         require(not args.output.exists(), 'preserve existing route')
         args.output.write_text(json.dumps(origin.recorded.to_json()) + '\n')
         print(json.dumps({'origin': origin.id, 'ticks': len(origin.recorded.pads), 'route': str(args.output)}))

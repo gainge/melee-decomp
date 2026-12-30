@@ -29,7 +29,7 @@ can also launch and follow a loop ([from the search dashboard](#from-the-search-
   sets the run's rules: an [IBG](#searching-with-ibg) loop starts from an IBG
   calibration instead.
 - **A build with the route arena:** any `gate.py` build on this host
-  (`build/host-31/native-gate` on this devbox). The arena needs Linux 6.7 or later.
+  (`build/host-31/native-gate` on this devbox). The arena needs Linux 6.7 or later, or macOS on Apple silicon.
 - **The fighter's vocabulary.** It is learned per fighter and shared between courses. A
   new fighter has none, and its first searches build it, which is most of their cost.
   Fighters' vocabularies are kept as `local/tour/<fighter>-vocabulary.pkl`. A loop
