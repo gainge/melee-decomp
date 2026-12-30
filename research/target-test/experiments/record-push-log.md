@@ -2563,3 +2563,20 @@ committed before it began (61943bb30), and nothing done to it. Stopped by the us
 
 It did not beat the record in that time, and whether it would have is not known. It did come unaided to taking target 1 first, by its own fourth round, which was what the question had led to in `course-80`. The folder can be
 resumed with its script (`course-81-bowser-kirby-clean.sh`).
+
+### Peach's chosen pulls, kept or merged (2026-12-30): undecided over three seeds
+
+From 12-21 to aa26f2e0b the beam compared a pull's outcomes by where they ended and not by the item in hand, and merged them (`Beam.alike`). Paired check of the fix on Luigi's course: `peach-on-luigi-ibg-rng-cal-03`, build host-31,
+order 3 7 2 5 0 9 8 1 4 6, beam 500, `--hold 0.1 --whole 0.2`, throws surveyed, no seed route. "Merged" puts the old comparison back and changes nothing else.
+
+| Seed | Items kept apart | Merged |
+|---|---|---|
+| 0 | none: given up at 721, 7th target never broken | 417 |
+| 1 | **405** | 427 |
+| 2 | 420 | 446 |
+
+- **No verdict on route times.** Two seeds are 22 and 26 ticks sooner and one does not finish; single searches vary by tens of ticks. The fix stands because the merge was wrong, not because of these.
+- **The merge did not keep items out of routes.** All three merged routes pull two or three times and hold a Bob-omb, Saturn or Sword. It lost some choices at some pulls; it does not explain her earlier results by itself.
+- Seed 0 hovered 57 to 86 units' worth of guide from target 8 for 380 ticks. Whether keeping up to four items for each place crowds places out of a beam of 500 is a guess, not tested.
+- **No bomb boost in any of the six:** she is at 0% throughout. Nothing leads the search to one.
+- The 405 (4.67, two Swords) is `matched_terminal` in Dolphin over all 405 (`peach-luigi-pull-405-01`), the first found route from a start with both of her item rules. 371 stays the best; not registered.
