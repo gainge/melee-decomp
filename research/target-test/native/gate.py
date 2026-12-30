@@ -86,6 +86,8 @@ TESTS = [
          note='starts made without a capture: names and refusals, and every registered fighter begins on every course and answers its controller; skips without assets'),
     Test('runs', 'replay_runs.py',
          note='every registered run replays to its claimed result from a fixed start; needs the assets and no capture'),
+    Test('lab', 'test_lab.py', sanitized=False, report=False,
+         note='the search API, the example strategies and the btt command: states branched from are those a cold run reaches, beam breaks targets, tweak shortens a run, wrong starts are refused in words; needs the assets and no capture'),
     Test('route', 'test_route.py',
          note='every qualified case as a route origin: recorded route ends as its case does, generated movies and pads round-trip; skips without cases'),
     Test('route_server', 'test_route_server.py',

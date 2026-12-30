@@ -13,7 +13,7 @@ found by trying seeds here: it is not the seed of their capture. Every run must 
 """
 import argparse
 from concurrent.futures import ProcessPoolExecutor
-from functools import partial
+from functools import lru_cache, partial
 import json
 import os
 from pathlib import Path
@@ -51,6 +51,27 @@ def soonest(start):
         if start_of(run, seeds).id == start.id and (best is None or run['claimed']['scene_ticks'] < best['claimed']['scene_ticks']):
             best = run
     return best and R.Route(start.id, [R.Pad.from_hex(text) for text in best['route']['pads']])
+
+
+@lru_cache(maxsize=1)
+def _starts():
+    """{route's hash or its origin's id: fixed start's id} of the registered runs."""
+    seeds, starts = json.loads(SEEDS.read_text())['seeds'], {}
+    for path in sorted(RUNS.glob('*/*/*.json')):
+        run = json.loads(path.read_text())
+        start = start_of(run, seeds).id
+        starts[run['route_sha256']] = start
+        # A run's own seed serves it alone; the origin's others start as their pairing does.
+        if run['name'] not in seeds:
+            starts.setdefault(run['route']['origin'], start)
+    return starts
+
+
+def stand_in(route):
+    """The fixed start to play a route from where its captured origin is not on this host, or None
+    when no registered run says what the origin was."""
+    start = _starts().get(route.sha256()) or _starts().get(route.origin_id)
+    return start and R.open_start(start)
 
 
 def replay(path, executable, asset_root, seeds):

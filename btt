@@ -1,0 +1,13 @@
+#!/bin/sh
+# Break the Targets, simulated (research/target-test/quick-start.md). Its Python is this checkout's own.
+set -e
+root=$(cd "$(dirname "$0")" && pwd)
+if [ ! -x "$root/.venv/bin/python" ]; then
+    if [ "$1" != setup ]; then
+        echo "btt: not set up yet: run ./btt setup" >&2
+        exit 1
+    fi
+    python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' || { echo "btt: Python 3.11 or later is needed" >&2; exit 1; }
+    python3 -m venv "$root/.venv"
+fi
+exec "$root/.venv/bin/python" -B "$root/research/target-test/native/btt.py" "$@"
