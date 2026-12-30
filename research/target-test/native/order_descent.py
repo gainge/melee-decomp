@@ -98,7 +98,7 @@ def neighbours(order):
 def walked(case, build, assets, path):
     """A route's own order of breaks, the tick of each, where its fighter is after each tick, and where
     each target is at each."""
-    origin = R.Origin(case)
+    origin = R.open_start(case)
     pads = R.load_route(path, origin).pads
     with R.RouteSession((build / 'scene-start-probe').resolve(), assets.resolve(), origin) as session, \
             S.World(session, ticks=len(pads), calibrate=False) as world, world.root.keep() as walker:
@@ -239,7 +239,7 @@ def stages(log):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--case', type=Path, required=True)
+    parser.add_argument('--case', type=R.start_argument, required=True)
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--asset-root', type=Path, default=HERE.parent / 'local/extracted/files')
     parser.add_argument('--output', type=Path, required=True)

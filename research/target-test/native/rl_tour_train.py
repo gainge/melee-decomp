@@ -76,9 +76,9 @@ class Course:
 def open_course(row, index, args):
     """A course of the manifest: its session, its table seeded by its routes (and
     an earlier run's table for it) and the best completing route."""
-    case = Path(row['case'])
-    origin = R.Origin(case)
-    config = U.Config(case=str(case.resolve()), executable=str((args.build_dir / 'scene-start-probe').resolve()),
+    case = R.start_argument(row['case'])
+    origin = R.open_start(case)
+    config = U.Config(case=str(case), executable=str((args.build_dir / 'scene-start-probe').resolve()),
                       asset_root=str(args.asset_root.resolve()), horizon=args.horizon, shaping=args.shaping,
                       demo_share=args.demo_share, geometry=args.geometry, course=index,
                       dig_share=args.dig_share, follow_share=args.follow_share, order_share=args.order_share, hop_share=args.hop_share, teach_share=args.teach_share, track_ticks=args.track_ticks)
@@ -170,7 +170,7 @@ def best_dig(course, rng, temperature, require=()):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--case', type=Path, help="one course: its origin's case.json")
+    parser.add_argument('--case', type=R.start_argument, help="one course: its origin's case.json")
     parser.add_argument('--route', type=Path, action='append', default=[],
                         help="one course: a route whose break states seed the table")
     parser.add_argument('--manifest', type=Path, help='several courses: a JSON list of {"name", "case", "routes"}')

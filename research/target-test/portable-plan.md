@@ -27,7 +27,7 @@ Nothing here relaxes them: the simulated game is the same game, bit for bit.
 | # | Phase | Done when | State |
 |---|---|---|---|
 | 1 | Mac build | Both hosts build from the same source with no bypasses | Built and checked on macOS; the Linux gate has yet to run on this branch |
-| 2 | Starts without Dolphin | Any registered fighter starts on any of the 25 courses with only an ISO | In progress |
+| 2 | Starts without Dolphin | Any registered fighter starts on any of the 25 courses with only an ISO | Done: gate test `fixed_start` plays all 725 pairings, and every tool's `--case` takes one |
 | 3 | Full-speed branching | The arena matches cold replays exactly on both hosts, with throughput measured on real routes | Not started |
 | 4 | Open search foundation | A small API (start, step, branch, keep, restore, batch) carries the course loop and short example strategies | Not started |
 | 5 | Newcomer experience | One command sets up, checks, replays, searches and views, without systemd | Not started |

@@ -212,16 +212,18 @@ def launch(root, request, job, *, save=False, output_id=None, build=None):
     origin = request.get('origin')
     pending = False
     if origin:
-        case_path = V.origin_case(origin)
+        case_path = V.start_ref(origin)
     else:
         choices = [v for v in origins() if (v['fighter'], v['course'], v['ibg'], v['rng_codes']) == (fighter, course, ibg, rng_codes) and v['current']]
         if choices:
             origin = choices[0]['id']
             case_path = V.origin_case(origin)
         else:
-            require(request.get('calibrate') is True, 'this pairing needs calibration')
-            pending = True
-            case_path = LOCAL / 'phase5' / ('web-cal-' + job + '-case') / 'case.json'
+            pending = request.get('calibrate') is True
+            if pending:
+                case_path = LOCAL / 'phase5' / ('web-cal-' + job + '-case') / 'case.json'
+            else:
+                case_path = origin = V.R.origin_for(V.setup_for(fighter, course), ibg=ibg, rng_codes=rng_codes).id
     if not pending:
         require(V.origin_rules(origin) == (fighter, course, ibg, rng_codes), 'origin differs from fighter, course or mode')
     build = build or BUILD

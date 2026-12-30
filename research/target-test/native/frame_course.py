@@ -54,6 +54,7 @@ import time
 from pathlib import Path
 
 import polish
+import route as R
 import tidy
 
 HERE = Path(__file__).resolve().parent
@@ -87,10 +88,10 @@ class Course:
         self.account = self.out / 'course.json'
         self.state = json.loads(self.account.read_text()) if self.account.exists() else {
             'case': str(args.case), 'seed': args.seed and str(args.seed), 'best': None, 'ticks': None, 'known': [], 'rounds': []}
-        case = json.loads(args.case.read_text())
-        origin = case['id']
+        facts = R.start_facts(args.case)
+        origin = facts['id']
         if (self.state.get('origin', origin) != origin or
-                ('origin' not in self.state and Path(self.state['case']).resolve() != args.case.resolve())):
+                ('origin' not in self.state and R.start_argument(self.state['case']) != args.case)):
             raise ValueError('course output belongs to another origin')
         if args.seed and json.loads(args.seed.read_text()).get('origin') != origin:
             raise ValueError('seed route belongs to another origin')
@@ -98,7 +99,7 @@ class Course:
             from frame_orders import read_report
             for path in self.reports():
                 read_report(path, origin)
-        self.state.update(origin=origin, **{mode: case['origin']['initialization'].get(mode, False) for mode in ('ibg', 'rng_codes')})
+        self.state.update(origin=origin, **{mode: facts[mode] for mode in ('ibg', 'rng_codes')})
         self.save()
         # `known`: the routes refined so far, each with its order and ticks; `best` is the soonest of them.
         self.shared = ['--case', args.case, '--build-dir', args.build_dir, '--asset-root', args.asset_root]
@@ -123,7 +124,7 @@ class Course:
             if args.tether:
                 # (Made here if it is not yet: every survey and search then presses what it was made for.)
                 import frame_beam as F
-                F.vocabulary_of(F.R.Origin(args.case), path, tether=True).save(path)
+                F.vocabulary_of(R.open_start(args.case), path, tether=True).save(path)
 
     def save(self):
         pending = self.account.with_suffix('.tmp')
@@ -1073,7 +1074,7 @@ class Course:
 
 def argument_parser():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--case', type=Path, required=True, help="the origin's case.json")
+    parser.add_argument('--case', type=R.start_argument, required=True, help="where runs start: a fixed start such as mario@link, or a captured origin's case.json")
     parser.add_argument('--seed', type=Path,
                         help='a completing route of any search: a time to beat and a way to go by. Without one the first '
                              'round searches from the origin')
@@ -1240,7 +1241,7 @@ def argument_parser():
 def parse(argv=None):
     args = argument_parser().parse_args(argv)
     # The searches write the paths they are given into their reports, which later rounds read.
-    for name in ('case', 'seed', 'output', 'build_dir', 'asset_root'):
+    for name in ('seed', 'output', 'build_dir', 'asset_root'):
         if getattr(args, name) is not None:
             setattr(args, name, getattr(args, name).resolve())
     return args

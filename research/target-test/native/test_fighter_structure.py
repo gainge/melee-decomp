@@ -122,6 +122,11 @@ def main():
     tests = unittest.defaultTestLoader.loadTestsFromName('test_fighter_definitions')
     require(unittest.TextTestRunner().run(tests).wasSuccessful(), 'definition checks failed')
     floors = ratchet.load(args.floors)
+    # A host with captures has all of them, and one missing there is a failure (check_case). One with none
+    # (portable-plan.md) has the registered runs to go by instead (replay_runs.py).
+    if not any((ratchet.ROOT/entry['case_file']).exists() for entry in floors['cases']):
+        print(f"skip: none of the {len(floors['cases'])} captured cases is on this host; the definition checks passed")
+        return
     executables = [args.executable] + ([args.compare_executable] if args.compare_executable else [])
     # Every case runs in its own fresh process and output directory, so cases
     # and builds are independent. The longest references start first so none

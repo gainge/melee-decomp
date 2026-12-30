@@ -206,7 +206,7 @@ def split(entries, track):
 
 def argument_parser():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--case', type=Path, required=True)
+    parser.add_argument('--case', type=R.start_argument, required=True)
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--asset-root', type=Path, default=LOCAL / 'extracted/files')
     parser.add_argument('--vocabulary', type=Path, required=True, help="the fighter's vocabulary the throws are added to (made if absent)")
@@ -221,7 +221,7 @@ def argument_parser():
 
 def main(argv=None):
     args = argument_parser().parse_args(argv)
-    origin, started = R.Origin(args.case), time.time()
+    origin, started = R.open_start(args.case), time.time()
     with R.RouteSession((args.build_dir / 'scene-start-probe').resolve(), args.asset_root.resolve(), origin) as session, \
             S.World(session, ticks=args.track_ticks, calibrate=False) as world, A.Arena(session, args.arena, slots=16) as arena:
         track, entries = world.track, collections.defaultdict(list)

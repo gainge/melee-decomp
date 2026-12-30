@@ -202,7 +202,7 @@ def trim(session, route, workers, max_drop=8, start=0, passes=10, progress=None,
 
 def argument_parser():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--case', type=Path, required=True, help='origin case')
+    parser.add_argument('--case', type=R.start_argument, required=True, help='origin case')
     parser.add_argument('--route', type=Path, help="route to trim (default: the case's recorded route)")
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--asset-root', type=Path, default=ROOT / 'research/target-test/local/extracted/files')
@@ -218,7 +218,7 @@ def argument_parser():
 def main(argv=None):
     args = argument_parser().parse_args(argv)
     require(not args.output.exists(), 'preserve existing route')
-    origin = R.Origin(args.case)
+    origin = R.open_start(args.case)
     route = R.load_route(args.route, origin) if args.route else origin.recorded
     with R.RouteSession(args.build_dir / 'scene-start-probe', args.asset_root, origin) as session:
         trimmed, report = trim(session, route, args.workers, args.max_drop, args.start, args.passes,

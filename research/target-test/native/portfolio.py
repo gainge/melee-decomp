@@ -113,7 +113,7 @@ def main():
     import shortcuts as S
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     S.add_arguments(parser)
-    parser.add_argument('--case', type=Path, required=True)
+    parser.add_argument('--case', type=R.start_argument, required=True)
     parser.add_argument('--seed-route', type=Path, action='append', default=[])
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
@@ -130,7 +130,7 @@ def main():
     args = parser.parse_args()
     require(not args.output.exists(), 'preserve existing portfolio output')
     args.output.mkdir(parents=True)
-    args.case, args.build_dir = args.case.resolve(), args.build_dir.resolve()
+    args.build_dir = args.build_dir.resolve()
     seeds = [p.resolve() for p in args.seed_route]
     arms = ([tuple(int(t) for t in part.split(',')) for part in args.openings.split(';')] if args.openings
             else [(target,) for target in range(10)])

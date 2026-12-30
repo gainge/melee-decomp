@@ -46,7 +46,7 @@ HERE = Path(__file__).resolve().parent
 
 def argument_parser():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--case', type=Path, required=True)
+    parser.add_argument('--case', type=R.start_argument, required=True)
     parser.add_argument('--route', type=Path, required=True, help='a completing route')
     parser.add_argument('--output', type=Path, required=True, help='a folder: every search, report.json and best.json')
     parser.add_argument('--build-dir', type=Path, required=True)
@@ -81,7 +81,7 @@ def main(argv=None):
     best = args.output / 'best.json'
     if not best.exists():
         shutil.copy(args.route, best)
-    origin = R.Origin(args.case)
+    origin = R.open_start(args.case)
     ticks_of = lambda path: len(R.load_route(path, origin).pads)
     report_path = args.output / 'report.json'
     report = json.loads(report_path.read_text()) if report_path.exists() else {'route': str(args.route), 'settings': settings, 'steps': []}

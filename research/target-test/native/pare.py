@@ -90,7 +90,7 @@ def changes(pads):
 
 def argument_parser():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--case', type=Path, required=True, help="the origin's case.json")
+    parser.add_argument('--case', type=R.start_argument, required=True, help="where runs start: a fixed start such as mario@link, or a captured origin's case.json")
     parser.add_argument('--route', type=Path, required=True, help='a completing route')
     parser.add_argument('--output', type=Path, required=True, help='the pared route; its report beside it')
     parser.add_argument('--build-dir', type=Path, required=True)
@@ -101,7 +101,7 @@ def argument_parser():
 def main(argv=None):
     args = argument_parser().parse_args(argv)
     tidy.mortal()
-    origin = R.Origin(args.case.resolve())
+    origin = R.open_start(args.case)
     pads = R.load_route(args.route, origin).pads
     with R.RouteSession((args.build_dir / 'scene-start-probe').resolve(), args.asset_root.resolve(), origin) as session:
         was = session.run(R.Route(origin.id, pads), full=False)

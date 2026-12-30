@@ -22,6 +22,8 @@ import threading
 import time
 from pathlib import Path
 
+import route as R
+
 HERE = Path(__file__).resolve().parent
 
 
@@ -51,7 +53,7 @@ def tree_rss(root):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--case', type=Path, required=True)
+    parser.add_argument('--case', type=R.start_argument, required=True)
     parser.add_argument('--route', type=Path, required=True)
     parser.add_argument('--from-tick', type=int, required=True)
     parser.add_argument('--until', type=int, required=True, help='the stage of the route\'s order the stretch ends at')

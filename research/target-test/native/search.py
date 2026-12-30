@@ -1924,7 +1924,7 @@ def argument_parser():
                         help='discovery work cap checked at round boundaries; excludes optional refinement')
     parser.add_argument('--first-solution', action='store_true',
                         help='end discovery at first goal/completion, before optional post-refinement')
-    parser.add_argument('--case', type=Path, required=True, help='origin case')
+    parser.add_argument('--case', type=R.start_argument, required=True, help='origin case')
     parser.add_argument('--seed-route', type=Path, action='append', default=[],
                         help='route whose states seed the archive (none by default: the search starts from the start state alone)')
     parser.add_argument('--seed-recorded', action='store_true', help="also seed the case's recorded route")
@@ -1965,7 +1965,7 @@ def main(argv=None):
     require(args.max_program_ticks is None or args.max_program_ticks > 0, 'program tick budget must be positive')
     require(not args.output.exists(), 'preserve existing search output')
     args.output.mkdir(parents=True)
-    origin = R.Origin(args.case)
+    origin = R.open_start(args.case)
     order = tuple(int(slot) for slot in args.order.split(',')) if args.order else ()
     require(len(set(order)) == len(order) and all(0 <= slot < 10 for slot in order), 'invalid opening order')
     seeds = [R.load_route(path, origin) for path in args.seed_route] + ([origin.recorded] if args.seed_recorded else [])

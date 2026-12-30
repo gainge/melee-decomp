@@ -102,8 +102,13 @@ def origin_case(origin_id):
         return _origins['by_id'][origin_id]
 
 
+def start_ref(origin_id):
+    """What a tool's --case takes for an origin id: a captured one's case file, or a fixed start's id."""
+    return origin_id if R.fixed_start.is_spec(origin_id) else origin_case(origin_id)
+
+
 def setup_of_origin(origin_id):
-    return json.loads(origin_case(origin_id).read_text())['origin']['setup']
+    return R.start_facts(start_ref(origin_id))['setup']
 
 
 def pairing_of_setup(setup):
@@ -115,15 +120,14 @@ def pairing_of_setup(setup):
 @lru_cache(maxsize=None)
 def origin_rules(origin_id):
     """(fighter, course, ibg, rng_codes): the pairing, and whether it boots with IBG and with steered RNG."""
-    origin = json.loads(origin_case(origin_id).read_text())['origin']
-    return (*pairing_of_setup(origin['setup']), *(origin['initialization'].get(mode, False) for mode in ('ibg', 'rng_codes')))
+    facts = R.start_facts(start_ref(origin_id))
+    return (*pairing_of_setup(facts['setup']), facts['ibg'], facts['rng_codes'])
 
 
 @lru_cache(maxsize=None)
 def origin_seed(origin_id):
     """The RNG seed an origin's match is started from by code, None where it is the boot's own."""
-    initialization = json.loads(origin_case(origin_id).read_text())['origin']['initialization']
-    return initialization['seed'] if initialization.get('seed_set') else None
+    return R.start_facts(start_ref(origin_id))['seed']
 
 
 _origin_objects = {}
@@ -133,7 +137,7 @@ def load_origin(origin_id):
     with _origins_lock:
         origin = _origin_objects.get(origin_id)
     if origin is None:
-        origin = R.Origin(origin_case(origin_id))
+        origin = R.open_start(start_ref(origin_id))
         with _origins_lock:
             _origin_objects[origin_id] = origin
     return origin

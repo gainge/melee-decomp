@@ -100,7 +100,7 @@ def run_candidate(args, route_path, prefix_ticks, slot, folder):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--case', type=Path, required=True, help='origin case')
+    parser.add_argument('--case', type=R.start_argument, required=True, help='origin case')
     parser.add_argument('--route', type=Path, required=True, help='a completed route (search.py best.json)')
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--asset-root', type=Path, default=ROOT / 'research/target-test/local/extracted/files')
@@ -116,7 +116,7 @@ def main():
     args = parser.parse_args()
     require(not args.output.exists(), 'preserve existing reorder output')
     args.output.mkdir(parents=True)
-    origin = R.Origin(args.case)
+    origin = R.open_start(args.case)
     route = R.load_route(args.route, origin)
     report = {'schema': 'btt.reorder.v1', 'origin': origin.id, 'route': str(args.route), 'passes': []}
     current_path = args.output / 'route-00.json'

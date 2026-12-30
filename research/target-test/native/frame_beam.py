@@ -3039,7 +3039,7 @@ class Beam:
 
 def argument_parser():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--case', type=Path, required=True, help="the origin's case.json")
+    parser.add_argument('--case', type=R.start_argument, required=True, help="where runs start: a fixed start such as mario@link, or a captured origin's case.json")
     parser.add_argument('--route', type=Path, help='a completing route: its order is followed')
     parser.add_argument('--order', type=lambda text: [int(slot) for slot in text.split(',')],
                         help="every target in an order to search on the guide alone, from the origin or, with a "
@@ -3205,7 +3205,7 @@ def main(argv=None):
     POSITION, VELOCITY = args.grain
     if args.scorers is None:
         args.scorers = 8 if args.arena else 0
-    origin = R.Origin(args.case.resolve())
+    origin = R.open_start(args.case)
     rows = args.output.with_suffix('.log.jsonl').open('w')
 
     def log(row):

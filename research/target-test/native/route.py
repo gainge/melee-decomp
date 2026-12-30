@@ -32,6 +32,7 @@ from time import perf_counter
 from course_replay import CourseProtocolError, OSREPORT, _parse_output, _summarize_output
 from dtm_intake import ROOT, canonical, locate, read_json, require
 from dtm_reference import sdk_sample
+import fixed_start
 import rng_steer
 from runtime_backend import package_recipes
 import tidy
@@ -134,8 +135,88 @@ def _verified(entry):
     return path
 
 
-class Origin:
+class Start:
+    """Where routes begin: a pairing, its rules, an RNG seed and the controller's state.
+
+    A captured start (Origin) is read from a qualified case. A fixed one (FixedStart) is
+    made from the pairing and a chosen seed, with no Dolphin. Tools take either through
+    `open_start` and need not know which they have; only what a capture alone holds, its
+    movie and its recorded route, is asked of `captured`."""
+    captured = False
+    movie = recorded = None
+
+    def _sample(self, group):
+        return b''.join(sdk_sample(group[8 * p:8 * p + 8], self.pad_origin[12 * p:12 * p + 12]) + b'\0'
+                        for p in range(PORTS))
+
+    def _group(self, pad):
+        return pad.record + b''.join(self.others)
+
+    def pad(self, buttons=(), stick=(0, 0), cstick=(0, 0), triggers=(0, 0)):
+        """A port-1 pad from the values the SDK reports: signed sticks, triggers
+        above their origin. Raises when no controller byte produces a value."""
+        flags = CONNECTED
+        for name in buttons:
+            require(name in BUTTONS, f'unsupported button {name!r}')
+            flags |= BUTTONS[name]
+        origin = self.pad_origin[:12]
+        axes = []
+        for i, value in enumerate((*stick, *cstick)):
+            offset = int.from_bytes(origin[2 + i:3 + i], 'big', signed=True)
+            byte = max(0, min(255, value + 128 + offset))
+            require(max(-128, min(127, byte - 128 - offset)) == value, f'stick value {value} is not producible')
+            axes.append(byte)
+        levels = []
+        for i, value in enumerate(triggers):
+            byte = value + origin[6 + i] if value else 0
+            require(0 <= value and byte <= 255, f'trigger value {value} is not producible')
+            levels.append(byte)
+        return Pad(RECORD.pack(flags, *levels, *axes))
+
+    def rows(self, pads):
+        """Raw transport rows (the SDK sample of every port) for pads; routes
+        repeat pads heavily, so each pad converts once."""
+        cache = self._rows
+        out = []
+        for pad in pads:
+            row = cache.get(pad.record)
+            if row is None:
+                row = cache[pad.record] = self._sample(self._group(pad))
+            out.append(row)
+        return b''.join(out)
+
+    def neutral(self):
+        return self.pad()
+
+    def transport(self, route):
+        """BTTRAW1: startup controller state, then the SDK sample of each tick."""
+        self._check(route)
+        return (b'BTTRAW1\0' + struct.pack('>I', len(route.pads)) + bytes.fromhex(self.startup['pad_lib']) +
+                b''.join(bytes.fromhex(self.startup[k]) for k in ('master', 'copy', 'game')) +
+                self.rows(route.pads))
+
+    def movie_for(self, route, tail_ticks=300):
+        raise ValueError(f'{self.id} was not captured, so it has no boot movie to write a DTM from; '
+                         'calibrate the pairing in Dolphin first')
+
+    def _check(self, route):
+        require(type(route) is Route and route.origin_id == self.id, 'route belongs to another origin')
+
+
+class FixedStart(Start):
+    """A start made from `FIGHTER@COURSE` and a chosen seed (fixed_start.py)."""
+
+    def __init__(self, spec):
+        for name, value in fixed_start.fields(spec).items():
+            setattr(self, name, value)
+        # Ports 2-4 are connected and untouched, as the capture boot's are.
+        self.others = (RECORD.pack(CONNECTED, 0, 0, 128, 128, 128, 128),) * (PORTS - 1)
+        self._rows = {}
+
+
+class Origin(Start):
     """A qualified case's start state, reusable by any route on its pairing."""
+    captured = True
 
     def __init__(self, case_path):
         case_path = Path(case_path).resolve()
@@ -190,56 +271,6 @@ class Origin:
     def _record(self, index):
         return self.movie[HEADER + 8 * index:HEADER + 8 * index + 8]
 
-    def _sample(self, group):
-        return b''.join(sdk_sample(group[8 * p:8 * p + 8], self.pad_origin[12 * p:12 * p + 12]) + b'\0'
-                        for p in range(PORTS))
-
-    def _group(self, pad):
-        return pad.record + b''.join(self.others)
-
-    def pad(self, buttons=(), stick=(0, 0), cstick=(0, 0), triggers=(0, 0)):
-        """A port-1 pad from the values the SDK reports: signed sticks, triggers
-        above their origin. Raises when no controller byte produces a value."""
-        flags = CONNECTED
-        for name in buttons:
-            require(name in BUTTONS, f'unsupported button {name!r}')
-            flags |= BUTTONS[name]
-        origin = self.pad_origin[:12]
-        axes = []
-        for i, value in enumerate((*stick, *cstick)):
-            offset = int.from_bytes(origin[2 + i:3 + i], 'big', signed=True)
-            byte = max(0, min(255, value + 128 + offset))
-            require(max(-128, min(127, byte - 128 - offset)) == value, f'stick value {value} is not producible')
-            axes.append(byte)
-        levels = []
-        for i, value in enumerate(triggers):
-            byte = value + origin[6 + i] if value else 0
-            require(0 <= value and byte <= 255, f'trigger value {value} is not producible')
-            levels.append(byte)
-        return Pad(RECORD.pack(flags, *levels, *axes))
-
-    def rows(self, pads):
-        """Raw transport rows (the SDK sample of every port) for pads; routes
-        repeat pads heavily, so each pad converts once."""
-        cache = self._rows
-        out = []
-        for pad in pads:
-            row = cache.get(pad.record)
-            if row is None:
-                row = cache[pad.record] = self._sample(self._group(pad))
-            out.append(row)
-        return b''.join(out)
-
-    def neutral(self):
-        return self.pad()
-
-    def transport(self, route):
-        """BTTRAW1: startup controller state, then the SDK sample of each tick."""
-        self._check(route)
-        return (b'BTTRAW1\0' + struct.pack('>I', len(route.pads)) + bytes.fromhex(self.startup['pad_lib']) +
-                b''.join(bytes.fromhex(self.startup[k]) for k in ('master', 'copy', 'game')) +
-                self.rows(route.pads))
-
     def movie_for(self, route, tail_ticks=300):
         """A four-port cold-boot DTM: this origin's recording up to the first
         gameplay poll, then the route. Each tick's pad fills its poll groups up
@@ -264,8 +295,35 @@ class Origin:
             struct.pack_into('<Q', header, offset, struct.unpack_from('<Q', self.movie, offset)[0] * count // source)
         return bytes(header) + bytes(body)
 
-    def _check(self, route):
-        require(type(route) is Route and route.origin_id == self.id, 'route belongs to another origin')
+
+def open_start(value):
+    """The start a tool's --case names: a case file, or a fixed start such as mario@link."""
+    if isinstance(value, Start):
+        return value
+    return FixedStart(value) if fixed_start.is_spec(value) else Origin(value)
+
+
+def start_argument(text):
+    """--case as argparse takes it: a fixed start's id, or a case file's path. Every tool passes the
+    value on to the tools it runs, so a fixed start travels as text."""
+    if not fixed_start.is_spec(text):
+        return Path(text).resolve()
+    try:
+        return fixed_start.identity(fixed_start.parse(text))
+    except fixed_start.StartError as error:
+        raise argparse.ArgumentTypeError(str(error)) from None
+
+
+def start_facts(value):
+    """{id, setup, ibg, rng_codes, seed} of what a --case names, without opening it: a case's movie and
+    capture are read only by those who play from it. `seed` is None where it is the boot's own."""
+    if fixed_start.is_spec(value):
+        start = FixedStart(value)
+        return dict(id=start.id, setup=start.setup, ibg=start.ibg, rng_codes=start.rng_codes, seed=start.seed)
+    case = json.loads(Path(value).read_text())
+    begun = case['origin']['initialization']
+    return dict(id=case['id'], setup=case['origin'].get('setup'), ibg=begun.get('ibg', False),
+                rng_codes=begun.get('rng_codes', False), seed=begun['seed'] if begun.get('seed_set') else None)
 
 
 @dataclass(frozen=True)
@@ -509,11 +567,14 @@ def calibrated_cases(setup=None, *, ibg=False, rng_codes=False, rng_seed=None):
 
 
 def origin_for(setup, *, ibg=False, rng_codes=False):
-    """A pairing's start state: its first qualified full-run case, else its
-    calibration case."""
+    """A pairing's start: its first qualified full-run case, else its calibration case, else the fixed
+    start, which every pairing has."""
     found = origin_cases(setup, ibg=ibg, rng_codes=rng_codes) or calibrated_cases(setup, ibg=ibg, rng_codes=rng_codes)
-    require(found, f'no qualified case starts {setup}; calibrate the pairing first')
-    return Origin(found[0])
+    if found:
+        return Origin(found[0])
+    from definitions import resolve_setup
+    fighter, course = resolve_setup(setup)
+    return FixedStart(f'{fighter.name}@{course.name}' + (':ibg' if ibg else '') + ('' if rng_codes else ':plain'))
 
 
 # SDK button bits of the course controller records (course_replay.ControllerRecord).
@@ -1181,21 +1242,22 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest='command', required=True)
     extract = commands.add_parser('extract', help="Write a case's own recorded route")
-    extract.add_argument('--case', type=Path, required=True)
+    extract.add_argument('--case', type=start_argument, required=True)
     extract.add_argument('--output', type=Path, required=True)
     run = commands.add_parser('run', help='Run a route natively and report how it ends')
-    run.add_argument('--case', type=Path, required=True)
+    run.add_argument('--case', type=start_argument, required=True)
     run.add_argument('--route', type=Path, required=True)
     run.add_argument('--build-dir', type=Path, required=True)
     run.add_argument('--asset-root', type=Path, default=ROOT / 'research/target-test/local/extracted/files')
     movie = commands.add_parser('dtm', help='Write a route as a capturable cold-boot DTM')
-    movie.add_argument('--case', type=Path, required=True)
+    movie.add_argument('--case', type=start_argument, required=True)
     movie.add_argument('--route', type=Path, required=True)
     movie.add_argument('--output', type=Path, required=True)
     movie.add_argument('--tail-ticks', type=int, default=300)
     args = parser.parse_args()
-    origin = Origin(args.case)
+    origin = open_start(args.case)
     if args.command == 'extract':
+        require(origin.captured, 'a fixed start has no recorded route to extract')
         require(not args.output.exists(), 'preserve existing route')
         args.output.write_text(json.dumps(origin.recorded.to_json()) + '\n')
         print(json.dumps({'origin': origin.id, 'ticks': len(origin.recorded.pads), 'route': str(args.output)}))

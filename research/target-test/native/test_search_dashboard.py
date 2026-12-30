@@ -25,7 +25,7 @@ class Dashboard(unittest.TestCase):
     def setUp(self):
         self.stack = ExitStack()
         self.addCleanup(self.stack.close)
-        self.root = Path(self.stack.enter_context(tempfile.TemporaryDirectory()))
+        self.root = Path(self.stack.enter_context(tempfile.TemporaryDirectory())).resolve()
         self.build = self.root / 'build'
         self.build.mkdir()
         (self.build / 'scene-start-probe').write_bytes(b'fixture')

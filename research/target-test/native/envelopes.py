@@ -276,12 +276,12 @@ class Probes:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--case', type=Path, required=True, help='origin case')
+    parser.add_argument('--case', type=R.start_argument, required=True, help='origin case')
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--asset-root', type=Path, default=ROOT / 'research/target-test/local/extracted/files')
     parser.add_argument('--recalibrate', action='store_true', help='measure again even if cached')
     args = parser.parse_args()
-    origin = R.Origin(args.case)
+    origin = R.open_start(args.case)
     with R.RouteSession(args.build_dir / 'scene-start-probe', args.asset_root, origin) as session:
         path = Envelope.path(origin, session)
         if args.recalibrate and path.is_file():

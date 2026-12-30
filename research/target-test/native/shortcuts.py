@@ -521,7 +521,7 @@ def refine_route(session, route, *, output=None, goal=None, start_tick=0, passes
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--case', type=Path, required=True)
+    parser.add_argument('--case', type=R.start_argument, required=True)
     parser.add_argument('--route', type=Path, required=True)
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--asset-root', type=Path, default=ROOT / 'research/target-test/local/extracted/files')
@@ -538,7 +538,7 @@ def main():
     args = parser.parse_args()
     report_path = args.output.with_suffix('.report.json')
     require(not args.output.exists() and not report_path.exists(), 'preserve existing output/report')
-    origin = R.Origin(args.case)
+    origin = R.open_start(args.case)
     route = R.load_route(args.route, origin)
     with R.RouteSession(args.build_dir / 'scene-start-probe', args.asset_root, origin) as session:
         result, report = optimize(session, route, goal=args.goal, workers=args.workers,
