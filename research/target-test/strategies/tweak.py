@@ -16,7 +16,8 @@ def arguments(parser):
 
 def changed(rng, pads, tick):
     """The route from `tick` on, one thing about it different."""
-    rest, span = list(pads[tick:]), rng.randint(1, 6)
+    rest = list(pads[tick:])
+    span = rng.randint(1, min(6, len(rest)))
     kind = rng.random()
     if kind < 0.55:
         del rest[:span]
