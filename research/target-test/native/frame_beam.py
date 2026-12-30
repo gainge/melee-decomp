@@ -400,6 +400,33 @@ SCORED = ('tick', 'terminal', 'broken_targets', 'position', 'velocity', 'jumps_u
           'spent', 'wall_jumps_used', 'hand')    # what score() reads of an end
 
 
+def thrown_ways(field, items, dear, slots, pace, flight=True):
+    """{(item in hand, or 0, target): ticks from every cell}: for each target of `slots`, which stand still, the ticks to its
+    break by a throw of each item (throw_survey's `still`): the way to a place it breaks from, at the pace the guide
+    prices walking at, and the flight. With nothing in hand, the way to a floor first and the ticks of coming by an item
+    there (`dear`). Without `flight`, to the throw: what it takes of the fighter, who need not wait for the item.
+
+    The guide's own places (geometry.Field.shoot) will not do for it: they are as near their target for a fighter with nothing to throw."""
+    made, floors = {}, [cell for cell, stands in enumerate(field.stands()) if stands]
+
+    def spread(seeds, pace):
+        distance, queue = [math.inf] * (field.width * field.height), []
+        for cell, ticks in seeds:
+            if cell is not None and ticks * pace < distance[cell]:
+                distance[cell] = ticks * pace
+                queue.append((ticks * pace, cell))
+        return [far / pace for far in field._flood(distance, queue, math.inf)] if queue else None
+
+    for slot in slots:
+        thrown = {item: spread([(field.open_cell(x, y), ticks if flight else 0.0) for x, y, ticks in kept.get('still', {}).get(slot, ())], pace[slot])
+                  for item, kept in items.items()}
+        thrown = {item: table for item, table in thrown.items() if table is not None}
+        made.update({(item, slot): table for item, table in thrown.items()})
+        if thrown:
+            made[0, slot] = spread([(cell, min(dear[item] + table[cell] for item, table in thrown.items())) for cell in floors], pace[slot])
+    return {key: table for key, table in made.items() if table is not None}
+
+
 def let_go(shots, volleys, moved):
     """Take out of a course's known shots (Vocabulary.shots, .volleys) those at targets that move."""
     for key in [key for key in shots if key[2] in moved]:
@@ -1254,33 +1281,12 @@ class Beam:
         return end['tick'] - state['tick']
 
     def slinging(self, items):
-        """slings: for each target that stands still, the ticks to its break by a throw of each item (throw_survey's
-        `still`), from every cell: the way to a place it breaks from, at the pace the guide prices walking at, and the
-        flight. With nothing in hand, the way to a floor first and the ticks of coming by an item there.
-
-        The guide's own places (shoot) will not do for it: they are as near their target for a fighter with nothing to throw."""
-        self.sling = field = self.guide.field_at(self.args.from_tick or 0)
-        made, floors = {}, [cell for cell, stands in enumerate(field.stands()) if stands]
-
-        def spread(seeds, pace):
-            distance, queue = [math.inf] * (field.width * field.height), []
-            for cell, ticks in seeds:
-                if cell is not None and ticks * pace < distance[cell]:
-                    distance[cell] = ticks * pace
-                    queue.append((ticks * pace, cell))
-            return [far / pace for far in field._flood(distance, queue, math.inf)] if queue else None
-
-        for slot in self.order:
-            if slot in self.floors or slot in self.sought or slot in self.phases:
-                continue
-            thrown = {item: spread([(field.open_cell(x, y), ticks) for x, y, ticks in kept.get('still', {}).get(slot, ())], self.pace[slot])
-                      for item, kept in items.items()}
-            thrown = {item: table for item, table in thrown.items() if table is not None}
-            if thrown:
-                made.update({(item, slot): table for item, table in thrown.items()})
-                made[0, slot] = spread([(cell, min(self.dear[item] + table[cell] for item, table in thrown.items())) for cell in floors], self.pace[slot])
+        """slings: thrown_ways() to each target of the order that stands still."""
+        self.sling = self.guide.field_at(self.args.from_tick or 0)
+        slots = [slot for slot in self.order if slot not in self.floors and slot not in self.sought and slot not in self.phases]
+        made = thrown_ways(self.sling, items, self.dear, slots, self.pace)
         self.log({'event': 'slings', 'targets': {slot: sorted(item for item, other in made if other == slot) for slot in sorted({slot for _, slot in made})}})
-        return {key: table for key, table in made.items() if table is not None}
+        return made
 
     def slung(self, slot, x, y, hand):
         """The ticks from about (x, y) to the break of a target that stands still by a throw, of what is in hand or of

@@ -62,6 +62,16 @@ def check_ranked():
     costs.offsets[4].append((-19.0, -5.0))
     costs.fit()
     assert costs.leg(4, 2) < hoped + 50, 'and nothing where that is known to be broken from its other side'
+    # A target a search could not leave, on the same terms: held against every pair from it, unless it is broken from elsewhere.
+    del costs.least[4, 2]
+    costs.left[4], costs.pinned[4] = hoped + 50, [(17.0, 5.0)]
+    costs.fit()
+    assert costs.leg(4, 2) < hoped + 50, 'nothing against a target broken from its other side'
+    costs.offsets[4].pop()
+    costs.fit()
+    assert costs.leg(4, 2) == hoped + 50, 'from about where the search was that could not leave it'
+    del costs.left[4], costs.pinned[4]
+    costs.least[4, 2] = hoped + 50
     del costs.stuck[4, 2]
     costs.offsets.pop(4) if kept is None else costs.offsets.update({4: kept})
     costs.fit()
@@ -166,6 +176,10 @@ def check_passing():
     assert asked({}, beside(50.0))[0] == (200, (2, 0, 1, 3), 40), 'the path passes it by fifty ticks at tick 40'
     assert all(row[1] != (2, 0, 1, 3) for row in asked({}, beside(160.0))), 'a way there and back that costs all it saves'
     assert asked({(40.0, 0.0, 2): (9, 0)}, beside(50.0))[0][0] == 300 - O.PASS, 'in reach is no detour'
+    # Far out of its way, by a throw on the way: from the tick it costs the fighter the least.
+    toss = lambda slot, x, y, tick: 60.0 + abs(x - 70.0) if slot == 2 else float('inf')
+    far = [(round(row[0]), row[1], row[4]) for row in O.passing(order, breaks, places, {}, hoped, None, toss) if row[2] == 2]
+    assert far[0] == (240, (2, 0, 1, 3), 70), far
 
 
 def check_stranded():

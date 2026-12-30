@@ -93,6 +93,7 @@ STUCK = 0.75            # a search given up no nearer its target than this share
 AFAR = 40               # ticks from a press to a break past which the break was a projectile's (window_survey.REACH)
 JOIN = 1.03             # a join hoped this far behind the best route is not searched
 RUN = 4                 # targets at most in a run moved whole (segments)
+THROW = 23              # ticks from a throw to acting again, standing (Peach's, by every item)
 PASS = 25               # ticks a target taken in passing is counted to cost: a move's, on a way the fighter is going
 SURVEY = 200            # ticks at least a pair asked about on its own stretch is given
 EARLY = 0.05            # share of its ticks a shorter shared beginning must be expected to save for a search to begin from it
@@ -380,6 +381,7 @@ class Costs:
         self.moving = set() if track is None else {
             slot for slot in track[0] if any(math.dist(track[tick][slot], track[0][slot]) > 1.0 for tick in range(0, len(track), 10))}
         self.times = {}     # for a pair with a target that moves: each (ticks, the tick its leg began, the tick it ended) measured
+        self.pinned = {}    # and where its fighter had stood to that target as it broke it, from the target: {slot: [(across, up)]} (trapped)
         self.offsets = {}   # where a fighter has stood to each target as it broke, from the target: {slot: [(across, up)]}
         self.where = {}     # a pair's measurements with where the fighter stood at each end: {(before, after, rough): [(ticks, place, place)]}
         self.legs = {}      # the same between stands: {(before, after, rough): [(ticks, offset, offset, began, ended)]} (chain)
@@ -681,6 +683,15 @@ class Costs:
             return self.LEAST
         return self.least.get((before, after), self.LEAST)
 
+    def trapped(self, slot):
+        """What a search spent at a target it could not leave, on the same terms as spent(): from where it had broken it. On Samus's
+        course one that broke target 5 from under the course fell from there, and every way on from 5 was held to its 360
+        ticks for a fighter that breaks it by a throw from 98 units to the left and is off again in nine."""
+        pinned = self.pinned.get(slot)
+        if pinned and any(all(math.dist(offset, other) > self.ELSEWHERE for other in pinned) for offset in self.offsets.get(slot, ())):
+            return 0.0
+        return self.left.get(slot, 0.0)
+
     def bound(self, before, after, hoped):
         """The least a pair no route has taken is taken to cost, given what is hoped of it: what a search
         spent on it before giving it up, or at its first target without getting nearer; and the least
@@ -695,7 +706,7 @@ class Costs:
         course every way to the high target is one tight climb from the side, and the pairs into it
         had taken 190 ticks and more from wherever they began; untried ones were hoped at a hundred,
         and the model's picks were every order with a new way into it, 60 to 200 ticks over."""
-        least = max(self.spent(before, after), self.left.get(before, 0.0))
+        least = max(self.spent(before, after), self.trapped(before))
         floor = max(self.floors.get(before, 0.0), self.arrivals.get(after, 0.0))
         return max(least, floor) if hoped < self.UNDER * floor else least
 
@@ -851,7 +862,7 @@ class Costs:
         return out[::-1]
 
 
-def passing(order, breaks, places, reach, hoped, away=None):
+def passing(order, breaks, places, reach, hoped, away=None, throw=None):
     """The moves of one target that a route's own path speaks for, most to gain first: [(ticks hoped
     saved, the order with the target moved, the target, the target it is taken on the way to, the tick
     the path first has it in reach)].
@@ -869,7 +880,11 @@ def passing(order, breaks, places, reach, hoped, away=None):
     A path seldom crosses such a place by itself, and one a few steps off it says as much: with
     `away` (the ticks from a place at a tick to where a target breaks from, by the walls, and the break),
     a target is also had for the way there and back. On Kirby's course Bowser turns down a shaft two
-    steps short of the ledge he hits target 1 from through its wall, and went 230 ticks round for it."""
+    steps short of the ledge he hits target 1 from through its wall, and went 230 ticks round for it.
+
+    With `throw` (the ticks from a place at a tick to come by an item, throw it at a target and be back), a target far
+    out of the way is had for as much: the item flies while the fighter goes on. No sum of pairs says so, where a target
+    is a place to go to and to go on from."""
     found = {}
     for index, slot in enumerate(order):
         start = breaks[index - 1] if index else 0
@@ -888,6 +903,7 @@ def passing(order, breaks, places, reach, hoped, away=None):
                     cost, at = PASS, tick
                     break
                 aside = max(PASS, 2.0 * away(slot, x, y, tick)) if away is not None else math.inf
+                aside = min(aside, throw(slot, x, y, tick)) if throw is not None else aside
                 if aside < cost:
                     cost, at = aside, tick
             if at is not None:
@@ -1217,7 +1233,7 @@ def main(argv=None):
         return (*found, *order[count:]) if len(found) == count and set(found) == set(order[:count]) else tuple(order)
 
     def held(rows, order, path):
-        """Where a search given up on a pair had broken the first of the two from (Costs.spent)."""
+        """Where a search given up on a pair had broken the first of the two from (Costs.spent, Costs.trapped)."""
         stage = next((row['stage'] for row in reversed(rows) if row['event'] == 'late' and row.get('why') in ('patience', 'dead')), 0)
         if stage < 2 or not path.exists():
             return
@@ -1225,6 +1241,8 @@ def main(argv=None):
         if len(found) == stage - 1 and found[-1] == order[stage - 2]:
             (x, y), (px, py) = costs.place(found[-1], breaks[-1]), places[breaks[-1]][:2]
             costs.stuck.setdefault((order[stage - 2], order[stage - 1]), []).append((px - x, py - y))
+            if stranded(rows, order, moved) is not None:
+                costs.pinned.setdefault(order[stage - 2], []).append((px - x, py - y))
 
     def confine(rows, order):
         """A target a search could not leave (stranded): the model, charged for the one pair, picked such a
@@ -1704,6 +1722,8 @@ def main(argv=None):
         if tuple(candidate) not in searched and mine(tuple(candidate)):
             pick(tuple(candidate), f'ask-{number:02d}', None, asked=True)
     moved_past = set()
+    surveyed_throws = (pickle.loads(args.vocabulary.read_bytes()).get('throws', {}).get(origin.id) if args.passes and args.vocabulary is not None
+                       and args.vocabulary.exists() else None)
     for number in range(args.passes):
         if stopped() or not within:
             break
@@ -1723,8 +1743,19 @@ def main(argv=None):
                     distance = world.guide.distance(slot, x, y, tick) if slot in known else None
                     return math.inf if distance is None else distance / costs.pace
 
+                throw = None
+                if surveyed_throws:
+                    field, dear = world.guide.field_at(costs.start), {item: way[0] for item, way in surveyed_throws['ways'].items()}
+                    tossed = F.thrown_ways(field, surveyed_throws['items'], dear, [slot for slot in found if slot not in costs.moving],
+                                           {slot: costs.pace for slot in found}, flight=False)
+
+                    def throw(slot, x, y, tick):
+                        table, cell = tossed.get((0, slot)), field.open_cell(x, y)
+                        # (The way to the floor and the place, and as far again back to the route's own way.)
+                        return math.inf if table is None or cell is None else 2.0 * table[cell] - min(dear.values()) + THROW
+
                 asked += [(saved, candidate, slot, goal, tick, base) for saved, candidate, slot, goal, tick in
-                          passing(found, ticks, places, within, costs.hoped, away) if candidate not in searched]
+                          passing(found, ticks, places, within, costs.hoped, away, throw) if candidate not in searched]
         # One target's moves are all hoped alike (what is saved is its own leg), and a target once asked
         # about waits its turn behind those that have not been: the most to gain of each target first.
         # (By what the order is hoped to come to, its base's ticks less what is saved: a slow route's legs
