@@ -184,6 +184,11 @@ def joined(build, assets):
         nowhere = lab.reach([], 3)
         assert not nowhere and 'no states' in nowhere.why
         assert 'nothing came nearer' in lab.reach(lab.begin, done=lambda e: e.x > 9e9, toward=lambda e: e.x * 0, width=5, ticks=200, patience=40).why
+        # A beginning that is sooner than a route, and one that is a little off it, made to go on to its end.
+        sooner = lab.play(pads[:250])
+        for ends in (lab.along(sooner, late, tries=20, width=12), lab.join(sooner, late, seconds=6)):
+            assert ends and ends[0].won and lab.check(lab.whole(ends[0].pads)).ticks <= len(pads) + 4
+        assert not lab.take(lab.ask(lab.begin, [[right]]), [])
         away, end = lab.play([right] * 100), lab.play([lab.neutral] * 110)
         refuses(ValueError, lambda: lab.trim(end, away))
 

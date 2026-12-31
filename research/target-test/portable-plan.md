@@ -79,20 +79,25 @@ registered run. All are native predictions of directed routes, one trial of each
 | | 15 | `reach`, `way`, `short`, `compare` | 7.41 |
 | | 45 | the same | 7.35 |
 | | 45 | with `legs`, `tour`, `trim`, `rework`, climbs in the distances | 6.23 |
-| Captain Falcon on Dr. Mario's | 15 | the first of these | 7 of 10 targets |
+| | 45 | with `relay`, `hits`, `timings`, given the 6.23 to better | 5.62 |
+| Captain Falcon on Dr. Mario's | 15 | the first of all these | 7 of 10 targets |
 | | 15 | the second | 20.05 |
-| | 45 | the last | 16.72 |
+| | 45 | as the 6.23 | 16.72 |
 | Sheik on Captain Falcon's | 15 | the first | 17.46 |
 | | 15 | the second | 10.70 |
+| | 45 | as the 5.62 | 9.90 |
 
 What was learned of the tools:
 
 - Time alone was worth little (7.41 to 7.35), and time with better questions to ask a good deal.
+- The largest single gain, from 6.23 to 5.62, was an idea about one recovery (land on a moving platform, two jumps, a jump off a wall, a
+  side special through the next target) that no search had come to. The searches made it fit and took the last ticks off.
 - An agent's gain is in choosing an order, in saying where a leg should leave the fighter, and in seeing which stretch of a
   route is slow. What it loses is mostly to searches that fail without a reason it can use, or that lose what they found.
 - A table of what legs cost is a place to begin and no more: it is measured from rest, and neither of the two last orders
   was near the top of it.
-- Sooner ways through a stretch are easy to find and mostly do not fit what follows. Joining them is the work (`relay`).
+- Sooner ways through a stretch are easy to find and mostly do not fit what follows. Joining them is the work: `along` changes
+  the rest of a route to fit as it goes, and `join` looks for a way into it.
 
 ## What a fixed start is
 
