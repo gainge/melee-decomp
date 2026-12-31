@@ -31,6 +31,8 @@ from an M2 Pro with eight workers.
 | Can the fighter still land from here, or is it lost? | `short` | microseconds, after 0.7 s once for a fighter |
 | How far is it, round the walls? | `distance`, `way` | microseconds, after 0.1 s the first time |
 | What did this route do, tick by tick? Where does this shot go? | `trace`, `flight` | 0.1 seconds |
+| Which of these orders, or these ways to begin? | `compare` | a `reach` to each leg they do not share |
+| Does the rest of that route still work from here? | `graft` | 0.1 seconds |
 | Can I go on from here later? | `save`, `load` | nothing: a script begins where the last one ended |
 
 A cost goes by the ticks played, not by the moves: a sixty-tick move is fifteen four-tick ones.
@@ -50,8 +52,9 @@ with Lab('fox@mario') as lab:
 is an argument: what is wanted, what looks nearer, the moves, the width, what counts as alike.
 `way` (what looks nearer) and `pick` (which states go on) are there for a search of your own;
 [`beam.py`](strategies/beam.py) is ten lines on them. Moves that are all of one length are quickest: where lengths
-differ, states end on every tick and each tick is a step of its own. A narrow `reach` (`width=60`) answers in
-under a second, badly but in proportion: enough to tell a few orders or openings apart before giving one a wide one.
+differ, states end on every tick and each tick is a step of its own. A narrow one (`width=60`) answers in
+a second or so, badly but in proportion, which is enough for `compare` to tell a few orders or openings apart before one is
+searched wide. A wider search or an earlier start mostly ends sooner, not always: keep what you had.
 
 ## What to know of the game
 
@@ -88,8 +91,8 @@ A reach that fails says why, and shows the state that came nearest. What that ha
   climb. Name a place on the way, or give `toward=` yourself.
 - **It got part of the way.** `nearest` is that state, and says what it has left: `lab.play(r.nearest.pads)` goes on
   from it.
-- **It ran short of room or time.** `why` says so. `Lab(slots=...)` is the room, `seconds=` a limit that keeps what
-  was found, where killing a script loses it.
+- **It ran short of room or time.** `why` says so. `Lab(slots=...)` is the room, `seconds=` a limit that keeps the ends
+  it found and where it was (`lab.again(r.front)` goes on from there), where killing a script loses all of it.
 - **It was not possible from there.** `place` the fighter where it would have to be and ask if it
   works from any such place, before looking for a way to it.
 

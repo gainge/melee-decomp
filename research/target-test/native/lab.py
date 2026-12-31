@@ -24,6 +24,7 @@ What can be asked, from the engine's own answers up:
     where                the places on the course from which a move would break a target
     place                the fighter put somewhere: "if it were here, could it...?"
     trace, flight        a route tick by tick; where a shot goes
+    compare, graft       plans side by side; the rest of a route from another way into it
     short                whether the fighter can still land
     way, pick            what looks nearer, and which states go on: the parts of a search of one's own
     distance, way        how far things are, round the walls
@@ -229,9 +230,10 @@ class Ends:
 class Reach(list):
     """The states `lab.reach` came to, kept, soonest first; none if it did not. Printed, it says how it went.
 
-    `why` is that in words, `nearest` the state that came nearest (not kept), `asked` the moves
-    tried and `seconds` the time it took."""
-    why, nearest, asked, seconds = '', None, 0, 0.0
+    `why` is that in words, `nearest` the state that came nearest, `front` the states it was at when it
+    stopped (neither kept: `lab.again` keeps them, to go on from), `asked` the moves tried and `seconds`
+    the time it took."""
+    why, nearest, front, asked, seconds = '', None, (), 0, 0.0
 
     def __repr__(self):
         lines = [f'{self.why} ({self.asked:,} moves, {self.seconds:.1f} s)']
@@ -484,8 +486,10 @@ class Lab:
         takes longer in proportion; moves of fewer ticks, the same.
 
         A target that a projectile on its way will break counts as broken to `lab.way` (`e.promised`), found
-        by following each shot as it is fired. After `seconds` it gives what it has. States wait for the
-        search to come to their tick, so moves of different lengths hold several widths of them at once:
+        by following each shot as it is fired. After `seconds` it gives the ends it has, and where it was in
+        `front`. With moves all of one length, starts at different ticks fall into step: the first of a late
+        one is cut short. Moves of different lengths hold states at every tick, a search step to each, and
+        several widths of them at once:
         short of room (`Lab(slots=...)`) fewer go on, and `why` says so."""
         began, asked = time.monotonic(), self.moves
         starts = [starts] if isinstance(starts, State) else list(starts)
@@ -501,6 +505,8 @@ class Lab:
             doomed = lambda e: np.zeros(len(e), bool)
         toward, moves = toward or (self.way(*goals, each=len(goals) > 1) if goals else lambda e: np.zeros(len(e))), moves or self.presses()
         alike = alike or self.alike
+        moves = [tuple(move) for move in moves]
+        hold = len(moves[0]) if len({len(move) for move in moves}) == 1 else None
         first, found, out = min(state.tick for state in starts), [], Reach()
         waiting, given, best, died = defaultdict(list), {id(state) for state in starts}, math.inf, 0
         for state in starts:
@@ -524,7 +530,8 @@ class Lab:
             chosen = set(self._cut(np.array([cost for cost, *_ in here]).T, np.array([kind for _, kind, *_ in here]), width).tolist())
             front, shots = zip(*((state, shot) for index, (_, _, state, shot) in enumerate(here) if index in chosen))
             self.free(*(state for index, (_, _, state, _) in enumerate(here) if index not in chosen and id(state) not in given))
-            e = self.ask(front, moves)
+            off = (tick - first) % hold if hold else 0
+            e = self.ask(front, [move[:hold - off] for move in moves] if off else moves)
             promise(e, shots)
             wanted = e.ok & (e.alive | e.won) & (np.asarray(done(e), bool) | e.won)
             if wanted.any():
@@ -555,7 +562,8 @@ class Lab:
                         if state is not None:
                             waiting[int(ending)].append((price, state['broken_targets'] << 10 | will, state, (state['flying'], will)))
             self.free(*(state for state in front if id(state) not in given))
-        self.free(*(state for here in waiting.values() for _, _, state, _ in here if id(state) not in given))
+        out.front = [state for here in waiting.values() for _, _, state, _ in sorted(here, key=lambda one: one[0])]
+        self.free(*(state for state in out.front if id(state) not in given))
         # Those that cannot land are given where there is room, or nothing else.
         found.sort(key=lambda one: (one[0], one[1].tick))
         hopeless = bool(found) and found[0][0]
@@ -579,6 +587,77 @@ class Lab:
         if narrowed:
             out.why += f'; there was not room for {width} states a tick'
         out.asked, out.seconds = self.moves - asked, time.monotonic() - began
+        return out
+
+    def again(self, states):
+        """States that were let go, kept once more: played from the start, a few hundred in a second."""
+        return [state for state in self.keep(self.root, [state.pads for state in states]) if state is not None]
+
+    def compare(self, starts, plans, **settings):
+        """Each of some plans carried out: [(plan, Reach)], the soonest first and those that broke down last.
+
+        A plan is a list of legs, each what `reach` takes for a goal, or a dict of its arguments; every leg
+        goes on from all the ends of the one before. `settings` are for the legs that do not say. What plans
+        have in common at their beginning is searched once.
+
+            for plan, ends in lab.compare(lab.begin, itertools.permutations([3, 7, 8]), width=60):
+                print(plan, ends.why)
+
+        Narrow, it tells orders apart and not what each is worth at its best: a plan a little behind may be
+        ahead when searched wide. A Reach that broke down has `why` it did, and at which leg."""
+        done, out = {(): starts}, []
+        for plan in plans:
+            legs, ends = list(plan), Reach()
+            for count, leg in enumerate(legs, 1):
+                key = repr(legs[:count])
+                if key not in done:
+                    before = done[repr(legs[:count - 1]) if count > 1 else ()]
+                    done[key] = self.reach(before, **{**settings, **(leg if isinstance(leg, dict) else {'goal': leg})})
+                ends = done[key]
+                if not ends:
+                    ends.why = f'leg {count} of {len(legs)}: ' + ends.why.removeprefix(f'leg {count} of {len(legs)}: ')
+                    break
+            out.append((plan, ends))
+        # What broke down is told by how far it got.
+        out.sort(key=lambda one: (0, one[1][0].tick) if one[1] else (1, one[1].nearest.targets if one[1].nearest else TARGETS))
+        last = {id(ends) for _, ends in out}
+        self.free(*(state for ends in done.values() if isinstance(ends, Reach) and id(ends) not in last for state in ends))
+        return out
+
+    def graft(self, states, route, offsets=range(-12, 13)):
+        """The rest of a route played from each of `states`, which come to some part of it by another way: a
+        Reach, those with the fewest targets left first and the soonest of them, all that get as far as the best.
+
+        A state goes on with the route's pads from where the route, with as many targets left, was nearest to it
+        in place and speed, and from `offsets` ticks to either side: a tick or two is often what the other way
+        in was out by."""
+        states = [states] if isinstance(states, State) else list(states)
+        pads = route.pads if isinstance(route, State) else tuple(route)
+        trace, asks = self.trace(pads), []
+        for state in states:
+            like = [one for one in trace if one.targets == state.targets]
+            if not like:
+                continue
+            at = min(like, key=lambda one: math.hypot(one.x - state.x, one.y - state.y) +
+                     4 * math.dist(one['velocity'], state['velocity'])).tick
+            asks.append((state, [pads[at + offset:] for offset in offsets if 0 <= at + offset < len(pads)]))
+        ends = [end for answers in self.look_all(asks) for end in answers if end is not None and (end.won or not end.over)]
+        out = Reach()
+        if not ends:
+            out.why = 'the rest of the route came to nothing from any of them'
+            return out
+        fewest = min(end.targets for end in ends)
+        best = sorted((end for end in ends if end.targets == fewest), key=lambda end: (max(self.breaks(end).values(), default=0) if fewest else end.tick))[:24]
+        out.extend(self.again(best))
+        out.why = f'{fewest} left at tick {out[0].tick}'
+        return out
+
+    def breaks(self, pads):
+        """{target: the tick it breaks on}, in the order they do."""
+        out, before = {}, set()
+        for state in self.trace(pads.pads if isinstance(pads, State) else pads):
+            out.update(dict.fromkeys(sorted(state.broken - before), state.tick))
+            before = state.broken
         return out
 
     @staticmethod

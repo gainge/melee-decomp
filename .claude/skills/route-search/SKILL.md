@@ -19,7 +19,7 @@ There are two ways to a route, and they combine:
   holds, and build on what does. This is what gets to a good way round quickly.
 - **Let a search run.** `./btt search START --strategy S --minutes N`, in the background. The
   [strategies](../../../research/target-test/strategies/README.md) differ in what they need: nothing
-  (`beam`), a route (`tweak`), a route or an order (`ticks`), hours (`course`). This is what gets the last
+  (`beam`), a route (`tweak`), a route or an order (`ticks`: a stretch of a route from a tick on, on every input), hours (`course`). This is what gets the last
   ticks out of a way that is settled. A new way of searching is a new file, passed by its path; do not change
   `native/` for one, and compare ideas on two or three pairings with the same minutes.
 
