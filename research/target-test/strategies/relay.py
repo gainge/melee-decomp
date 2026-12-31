@@ -48,7 +48,7 @@ def search(lab, args, best):
         while left := [target for target in order if target not in here[0].broken]:
             latest = breaks[left[0]]
             here = lab.reach(here, left[0], toward=lab.way(left[0], then=left[1] if len(left) > 1 else None), width=200, spare=6, seconds=8,
-                             ticks=latest - min(state.tick for state in here) + 12, done=None if len(left) == 1 else lambda e: e.broke(left[0]))
+                             ticks=latest - min(state.tick for state in here) + 12)
             here = [state for state in here if state.tick <= latest + 8]
             if not here:
                 return []
@@ -103,9 +103,12 @@ def search(lab, args, best):
                 order, breaks = zip(*lab.breaks(pads).items())
                 if leads:
                     # Ahead of the route and at odds with the rest of it: gone on from by itself, as far as it stays ahead.
-                    way, broken = leads.pop(0)
+                    leads.sort(key=lambda lead: breaks[len(lead[1]) - 1] - len(lead[0]))
+                    way, broken = leads.pop()
                     at, start, seed = len(broken), len(way), way
-                    end = at + 1
+                    if len(way) >= breaks[at - 1] - 1:
+                        continue        # the route has come as far since
+                    end = min(at + args.most, 10)
                     rest = ['--order', ','.join(map(str, [*broken, *(target for target in order if target not in broken)]))]
                     launch(at, end, start, seed, longest, rest, breaks)
                     continue

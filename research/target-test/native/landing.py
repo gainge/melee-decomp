@@ -24,8 +24,9 @@ TICKS = 170
 FRAMES = 8                       # ticks of a special's animation told apart
 SPECIAL = 1 << 20                # row keys from here on are a motion and a part of its animation
 FALL_SPECIAL = range(35, 38)
-HELD = 8                         # ticks a fighter in the middle of something goes on falling before it acts
-VERSION = 4
+HELD = 8                         # ticks a fighter in the middle of something goes on falling before it acts, where that is not measured
+HOLDS = 1 << 21                  # row keys from here on are a motion: the frame of it from which the fighter acts again
+VERSION = 5
 
 
 def high_place(lab):
@@ -78,12 +79,24 @@ def measure(lab):
                         break
                     out.append(state)
             return out
-        first = lab.put(x, y, 1)
+        first, holds = lab.put(x, y, 1), {}
         mashed = fly([first, *([lab.pad(('X',))] * 3 + [lab.neutral] * 27) * 7])
         begun = mashed[0]['jumps_used']
         jumps = max(state['jumps_used'] for state in mashed) - begun
         still = fly([first] + [lab.neutral] * 6)
         gravity = max(0.02, still[2]['velocity'][1] - still[3]['velocity'][1])
+        speed = -min(state['velocity'][1] for state in fly([first] + [lab.neutral] * 90))
+        for button in 'AB':
+            for stick in ((0, 0), (80, 0), (-80, 0), (0, 80), (0, -80)):
+                try:
+                    seen = fly([first, lab.pad((button,), stick)] + [lab.neutral] * 120)[1:]
+                except R.RouteExecutionError:
+                    continue        # a special the engine does not play (Zelda's and Sheik's change)
+                free = next((index for index, state in enumerate(seen) if index > 2 and lab.acts(state)), None)
+                for index, state in enumerate(seen[:free]) if free is not None else ():
+                    if not lab.acts(state):
+                        motion = state['motion_id']
+                        holds[motion] = max(holds.get(motion, 0), state['anim_frame'] + free - index)
         for count, pads, pressed in programs(lab, jumps):
             seen = fly([first] + pads)
             place = np.array([state['position'] for state in seen])
@@ -100,7 +113,7 @@ def measure(lab):
                      place[index:, 1] - place[index, 1], falling[index:])
         with server.keep([lab.neutral] * lab.begin.tick) as ground:
             hop = max(ground.step((lab.pad(('X',)),), binary=True)['position'][1] for _ in range(40)) - lab.begin.y
-    return rows, begun, jumps, gravity, max(hop, 1.0)
+    return rows, begun, jumps, gravity, max(hop, 1.0), speed, holds
 
 
 def part(motion, frame):
@@ -128,13 +141,18 @@ class Landing:
         name = f'landing-{VERSION}-{see.fighter_name(lab)}-{lab.session.executable_sha256[:12]}'.replace(' ', '-').replace('/', '-')
 
         def make():
-            rows, begun, jumps, gravity, hop = measure(lab)
+            rows, begun, jumps, gravity, hop, speed, holds = measure(lab)
             keys = sorted(rows)
             return np.vstack([np.concatenate([[key], filled(rows[key])]) for key in keys] +
-                             [np.concatenate([[-1, begun, jumps, gravity, hop], np.zeros(COLUMNS - 4)])])
+                             [np.concatenate([[HOLDS + motion, frame], np.zeros(COLUMNS - 1)]) for motion, frame in sorted(holds.items())] +
+                             [np.concatenate([[-1, begun, jumps, gravity, hop, speed], np.zeros(COLUMNS - 5)])])
         table = cached(folder, name, make)
         self.begun, self.jumps, self.gravity = int(table[-1, 1]), int(table[-1, 2]), float(table[-1, 3])
-        self.hop = float(table[-1, 4])
+        self.hop, self.speed = float(table[-1, 4]), float(table[-1, 5])
+        held = table[:, 0] >= HOLDS
+        self.free = np.full(1024, -1.0)         # by motion, the frame from which the fighter acts again
+        self.free[table[held, 0].astype(int) - HOLDS] = table[held, 1]
+        table = table[~held]
         self.keys, self.across = table[:-1, 0].astype(int), table[:-1, 1:]
         first = np.isfinite(self.across).argmax(1)
         self.tops = HIGH - first * STEP
@@ -162,8 +180,15 @@ class Landing:
     def short(self, x, y, vy, motion, frame, jumps_used, acts, standing, tick):
         """How many units short of any floor the fighter comes down from each state: 0 where it can land."""
         row, spent = self._row(motion, frame, jumps_used)
-        # It rises on, or falls on for as long as it is held.
-        on = np.where(vy > 0, vy * vy / (2 * self.gravity), np.where(acts, 0.0, vy * HELD))
+        # It rises on, or falls on for as long as it is held: an attack begun over a pit is long, and has been the end of many.
+        free = self.free[np.clip(motion, 0, len(self.free) - 1)]
+        held = np.where(acts, 0.0, np.where(free >= 0, np.maximum(0.0, free - frame), HELD))
+        vy = vy.astype(float)
+        # Falling already faster than a fall comes to by itself, it keeps that.
+        most = np.maximum(self.speed, -vy)
+        slowing = np.minimum(held, (vy + most) / self.gravity)
+        fallen = vy * slowing - self.gravity * slowing * slowing / 2 - most * (held - slowing)
+        on = np.where((vy > 0) & (held <= vy / self.gravity), vy * vy / (2 * self.gravity), fallen)
         y = y + np.where(spent, 0.0, on)
         out = np.zeros(len(x))
         when = self.lab._ways.floor_sample(tick)
