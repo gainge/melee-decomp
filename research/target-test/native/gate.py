@@ -113,6 +113,8 @@ TESTS = [
          note='steered RNG codes hook the instruction after their draw and end with it, stay under the C-stick deadzone, and are exactly what a steered capture request carries; the DOL check skips without assets'),
     Test('intercept', 'test_intercept.py', sanitized=False, quick=True,
          note='a target that moves is met where it will be: met ahead, waited for, chased, shot at its place when the shot arrives; no game assets needed'),
+    Test('throw_plan', 'test_throw_plan.py', sanitized=False, quick=True,
+         note='a course reckoned from the throws surveyed: two far targets by the one throw that breaks both; no game assets needed'),
     Test('shot_survey', 'test_shot_survey.py', sanitized=False, quick=True,
          note='a course swept by blocks breaks what firing from every place of it does; no game assets needed'),
     Test('order_descent', 'test_order_descent.py', sanitized=False, quick=True,

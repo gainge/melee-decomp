@@ -400,6 +400,17 @@ SCORED = ('tick', 'terminal', 'broken_targets', 'position', 'velocity', 'jumps_u
           'spent', 'wall_jumps_used', 'hand')    # what score() reads of an end
 
 
+def planned_throws(items, throws):
+    """A throw survey's items with the targets a plan takes by its throws (throw_plan) broken by those alone, from about where it
+    has them. By the soonest throw of any for each target, the way to the first of three that one sword takes led to a place it
+    takes one from."""
+    for throw in throws:
+        items = {item: {**kept, 'still': {**kept.get('still', {}), **{
+            slot: [(x, y, flown[str(slot)]) for x, y, flown in throw['places']] if item == throw['item'] else [] for slot in throw['targets']}}}
+                 for item, kept in items.items()}
+    return items
+
+
 def thrown_ways(field, items, dear, slots, pace, flight=True):
     """{(item in hand, or 0, target): ticks from every cell}: for each target of `slots`, which stand still, the ticks to its
     break by a throw of each item (throw_survey's `still`): the way to a place it breaks from, at the pace the guide
@@ -1034,7 +1045,10 @@ class Beam:
             for field in {id(field): field for _, field in self.guide.samples}.values():
                 field.leap([(x0, y0, x1, y1, ticks * pace) for x0, y0, x1, y1, ticks in launches])
             self.log({'event': 'launches', 'count': len(launches), 'pace': round(pace, 2)})
-        self.slings = self.slinging(surveyed['items']) if surveyed else {}
+        items = surveyed['items'] if surveyed else {}
+        if surveyed and getattr(args, 'throw_plan', None):
+            items = planned_throws(items, json.loads(args.throw_plan.read_text())['throws'])
+        self.slings = self.slinging(items) if surveyed else {}
         self.guide.prepare(self.order + [goal for _, _, goals in self.phases.values() for goal in goals.values()])
         # What a state that cannot act is followed with (settle): the stick held to a side, or let go, and
         # out of an aerial the shield pressed on alternate ticks as expand() presses it, for the landing it halves.
@@ -3138,6 +3152,8 @@ def argument_parser():
                         help='share of the beam kept for states on the ground, whatever else is nearer its target')
     parser.add_argument('--hold', type=float, default=0.0,
                         help='share of the beam kept for states with an item in hand, which may then also be later than the stage after them by what it took to come by it')
+    parser.add_argument('--throw-plan', type=Path,
+                        help='a plan of throw_plan.py: its throws from about where it has them, for the targets it takes by them')
     parser.add_argument('--band', type=int, default=1,
                         help="how many of the order's next targets a state may make for: 1 holds it to the order, 2 lets "
                              "any two targets next to each other fall the other way round, 3 any three in any order")

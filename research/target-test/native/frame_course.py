@@ -67,6 +67,9 @@ def ticks_of(path):
     return len(json.loads(Path(path).read_text())['pads'])
 
 
+PLANS = 60       # plans asked of throw_plan.py, of which a round takes those unlike each other
+ALIKE = 0.12     # share of the pairs of targets in which two plans' orders differ for one to be searched after the other
+PLANNED = 1.15   # how far past the best route's ticks a plan's first search may go
 DEFERRED = 0.15  # how far behind the best a base a phase skipped may be and still be an escape's
 SURVEYED = ('shots', 'commit', 'behind', 'aims', 'volleys', 'windows', 'shot_outcomes')   # what shot_survey writes to a vocabulary, per course
 SURVEYS = tuple(key for key in SURVEYED if key not in ('shots', 'commit')) + ('relative', 'strikes', 'outcomes', 'launches', 'throws')   # and every other survey's
@@ -359,6 +362,60 @@ class Course:
         (folder / 'screen.json').write_text(json.dumps(rows, indent=1) + '\n')
         found = sorted((row['screened'], row['order']) for row in rows if row['screened'] and not row.get('reference'))
         return [order for _, order in found[:args.lanes]]
+
+    def unplanned(self, count):
+        """The next `count` plans built round the fighter's throws that no round has searched, soonest first (throw_plan.py), each
+        of an order at least ALIKE of its pairs from those before it: the soonest few are one plan with a place or two changed."""
+        path = self.out / 'plans.json'
+        if not path.exists():
+            self.run('throw_plan.py', [*self.shared, '--vocabulary', self.vocabularies[0], '--output', path, '--count', PLANS], self.out / 'plans.log').wait()
+        listed = json.loads(path.read_text())['plans'] if path.exists() else []
+
+        def apart(one, other):
+            place = {slot: index for index, slot in enumerate(other)}
+            pairs = [(a, b) for index, a in enumerate(one) for b in one[index + 1:]]
+            return sum(place[a] > place[b] for a, b in pairs) >= ALIKE * len(pairs)
+
+        taken, found = [list(order) for order in self.state.get('planned', [])], []
+        for plan in listed:
+            if len(found) < count and all(apart(plan['order'], order) for order in taken):
+                taken.append(plan['order'])
+                found.append(plan)
+        return found
+
+    def planned(self, number, plans):
+        """A round of searches of plans, --first-jobs at once, each its own report as a round's searches have theirs: from the
+        origin, its throws from about where the plan has them."""
+        import polish
+        args, folder = self.args, self.out / f'round-{number:02d}'
+        folder.mkdir(exist_ok=True)
+        self.pool(share=True)
+        lanes = max(1, min(args.first_jobs or 2, len(plans), len(self.vocabularies)))
+        waiting, running = list(enumerate(plans)), {}
+        while waiting or running:
+            for lane in range(lanes):
+                if lane in running and running[lane][0].poll() is not None:
+                    _, plan, out = running.pop(lane)
+                    route, reached, log = out / 'plan.json', out / 'plan.reached.json', out / 'plan.log.jsonl'
+                    ticks = ticks_of(route) if route.exists() else None
+                    entry = {'order': plan['order'], 'plan': plan['ticks'], 'own': True, 'first': ticks, 'again': [], 'ticks': ticks, 'route': str(route) if ticks else None}
+                    if ticks:
+                        entry['found'] = list(polish.breaks(args.case, args.build_dir, args.asset_root, route)[0])
+                    elif reached.exists() and log.exists():
+                        entry.update(gave='late', reached=str(reached))
+                    (out / 'report.json').write_text(json.dumps({'origin': self.state['origin'], 'searched': [entry], 'surveyed': []}) + '\n')
+                    self.state.setdefault('planned', []).append(plan['order'])
+                    self.save()
+                if lane not in running and waiting:
+                    index, plan = waiting.pop(0)
+                    out = folder / f'plan-{index}'
+                    out.mkdir(exist_ok=True)
+                    (out / 'plan-asked.json').write_text(json.dumps(plan) + '\n')
+                    running[lane] = (self.run('frame_beam.py', [
+                        *self.shared, *self.tables, '--order', ','.join(map(str, plan['order'])), '--throw-plan', out / 'plan-asked.json', '--output', out / 'plan.json',
+                        '--beam', args.order_beam, '--arena', args.arena // lanes, '--vocabulary', self.vocabularies[lane], *self.flags,
+                        *(['--limit', int(self.state['ticks'] * PLANNED)] if self.state['ticks'] else [])], out / 'plan.out'), plan, out)
+            time.sleep(args.poll)
 
     def candidates(self, number):
         """The routes of a round worth refining, soonest first: the soonest of each order that is within
@@ -664,6 +721,15 @@ class Course:
         while len(self.state['rounds']) < args.rounds and idle < args.idle and room(longest):
             if args.target and self.state['ticks'] and self.state['ticks'] <= args.target:
                 break
+            plans = self.unplanned(args.plans) if args.plans and args.throws and (idle or not self.state.get('planned')) else []
+            if plans:
+                # The first round, for a fighter whose throws say more of the course than the ways between its targets, and
+                # again once a round has kept nothing, while there are plans left.
+                number, began = max((int(path.name.split('-')[1]) for path in self.out.glob('round-*')), default=0) + 1, time.time()
+                self.planned(number, plans)
+                entry, near = {'round': number, 'best': self.state['ticks'], 'asked': None, 'plans': [plan['order'] for plan in plans], 'refined': []}, self.candidates(number)
+                idle = 0 if self.keep(entry, near, self.refine(near, number) if near else [], began) else idle + 1
+                continue
             if args.noise and idle and self.state['best'] is not None and self.state.get('noised') != self.state['best'] and room(longest):
                 # A round that kept nothing: the best order searched again with ranking noise, once for each best
                 # route. On Game & Watch's stalled 369 of Ganondorf's course six such searches of six came sooner
@@ -1216,6 +1282,9 @@ def argument_parser():
     parser.add_argument('--launch-ticks', default='130,250,370', help='as launch_survey --ticks')
     parser.add_argument('--throws', action='store_true',
                         help='survey first how the fighter comes by items and what each throw of one breaks (throw_survey.py), for a fighter that does: Peach')
+    parser.add_argument('--plans', type=int, default=0,
+                        help='with --throws: a first round of this many plans built round the throws surveyed (throw_plan.py), and another each time '
+                             'a round has kept nothing, in place of orders by the distances between targets')
     parser.add_argument('--shots', action=argparse.BooleanOptionalAction, default=True,
                         help="survey the fighter's projectiles first (shot_survey.py), where the vocabulary has no record of "
                              "what firing costs: seconds for a fighter with none")

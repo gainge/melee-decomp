@@ -502,6 +502,41 @@ def check_pooled(folder):
     return len(C.SURVEYS)
 
 
+def check_planned(folder):
+    """A loop asked for plans searches them first, unlike ones, one at a time to each lane; refines what comes near; and searches the next
+    ones only once a round has kept nothing."""
+    import polish
+    asked, listed = [], [{'ticks': 500 + index, 'order': order, 'breaks': [], 'throws': []} for index, order in
+                         enumerate(([0, 1, 2, 3, 4], [0, 1, 2, 4, 3], [4, 3, 2, 1, 0], [2, 1, 0, 3, 4]))]
+
+    def run(tool, arguments, log):
+        arguments = list(map(str, arguments))
+        out = Path(arguments[arguments.index('--output') + 1]) if '--output' in arguments else None
+        if tool == 'throw_plan.py':
+            out.write_text(json.dumps({'origin': 'o', 'plans': listed}))
+        elif '--throw-plan' in arguments:
+            order = [int(slot) for slot in arguments[arguments.index('--order') + 1].split(',')]
+            assert json.loads(Path(arguments[arguments.index('--throw-plan') + 1]).read_text())['order'] == order
+            asked.append(order)
+            if order[0] == 0:
+                out.write_text(json.dumps({'pads': ['0'] * 600, 'order': order}))
+        return Done()
+
+    course = C.Course(C.parse(['--case', str(folder / 'case.json'), '--output', str(folder / 'planned'), '--build-dir', str(folder), '--poll', '0', '--plans', '2', '--throws',
+                               '--first-jobs', '2']), run)
+    breaks, polish.breaks = polish.breaks, lambda case, build, assets, path: (json.loads(Path(path).read_text())['order'], [])
+    try:
+        first = course.unplanned(2)
+        assert [plan['order'] for plan in first] == [[0, 1, 2, 3, 4], [4, 3, 2, 1, 0]], 'not the second, which is the first with two turned about'
+        (course.out / 'round-01').mkdir()
+        course.planned(1, first)
+    finally:
+        polish.breaks = breaks
+    assert asked == [plan['order'] for plan in first] == course.state['planned']
+    assert [(ticks, order) for ticks, _, order in course.candidates(1)] == [(600, [0, 1, 2, 3, 4])], 'the one that came through is the round\'s to refine'
+    assert [plan['order'] for plan in course.unplanned(2)] == [[2, 1, 0, 3, 4]], 'then those left'
+
+
 def check_descended(folder):
     """What a descent's searches given up had reached is there for the rounds after it, by the order each was asked; one that
     came through, and one without a log, are not."""
@@ -701,6 +736,8 @@ def main():
         report['pooled'] = check_pooled(case(folder))
     with tempfile.TemporaryDirectory() as folder:
         check_descended(case(folder))
+    with tempfile.TemporaryDirectory() as folder:
+        check_planned(case(folder))
     with tempfile.TemporaryDirectory() as folder:
         report['descents_fit'] = check_descents_fit(case(folder))
     with tempfile.TemporaryDirectory() as folder:

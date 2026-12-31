@@ -182,6 +182,18 @@ def still(entries, moved):
     return dict(kept)
 
 
+def volleys(entries, moved):
+    """[(x, y, standing, {target: ticks})] of the same entries, for the targets not in `moved`: every set of targets one throw
+    breaks from each place, by the throw that has the last of them soonest (throw_plan)."""
+    soonest = {}
+    for _, x, y, grounded, *_, breaks in entries:
+        still = {slot: ticks for slot, ticks in breaks.items() if slot not in moved}
+        key = (tuple(sorted(still)), round(x / S.CELL), round(y / S.CELL), grounded)
+        if still and (key not in soonest or max(still.values()) < max(soonest[key][3].values())):
+            soonest[key] = (x, y, grounded, still)
+    return [soonest[key] for key in sorted(soonest)]
+
+
 def split(entries, track):
     """(relative, timed) of [(tick of the press, x, y, ..., breaks)]: `relative` [(dx, dy, ticks)], the place less the
     target's at the break, where the same offset broke a target as many ticks on from places APART or more
@@ -251,7 +263,7 @@ def main(argv=None):
                                   'seconds': round(time.time() - started, 1)}), flush=True)
     vocabulary = F.vocabulary_of(origin, args.vocabulary)
     vocabulary.throws[origin.id] = {'ways': ways, 'items': {
-        hand: {**dict(zip(('relative', 'timed'), split(rows, track))), 'still': still(rows, moved)} for hand, rows in entries.items()}}
+        hand: {**dict(zip(('relative', 'timed'), split(rows, track))), 'still': still(rows, moved), 'volleys': volleys(rows, moved)} for hand, rows in entries.items()}}
     vocabulary.save(args.vocabulary)
     print(json.dumps({'origin': origin.id, 'seconds': round(time.time() - started, 1), 'items': {
         hand: {'entries': len(entries[hand]), 'relative': len(kept['relative']), 'timed': sum(map(len, kept['timed'].values())),
