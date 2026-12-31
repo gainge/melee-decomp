@@ -6,6 +6,10 @@ the next begins from many ends that are as soon as they can be. After the last i
 moves left out.
 
     ./btt search sheik@captain-falcon --strategy stages --stages 5,4,8/7,6,9/0,1/3,2 --minutes 5
+    ./btt search captain-falcon@dr-mario --strategy stages --stages 9/@-57:-105/3/... --minutes 10
+
+A stage @X:Y is a place to stand on the way, which is often what a search has to be told: where to land after a
+target, what to climb from.
 
 Without --stages the likeliest orders by `lab.legs` are cut in threes, one after another. That table is rough and an order
 that reasons about the course is mostly better. With --route it goes on from --from-tick of a route, for what is left.
@@ -18,7 +22,7 @@ import tweak
 
 
 def arguments(parser):
-    parser.add_argument('--stages', help='targets by stage, as 5,4,8/7,6,9/0,1/3,2')
+    parser.add_argument('--stages', help='targets by stage, as 5,4,8/7,6,9/0,1/3,2, and places to stand between them, as @-57:-105')
     parser.add_argument('--width', type=int, default=300, help='states kept a step, at first')
     parser.add_argument('--holds', default='4,5', help='ticks to a move: each is a search of its own')
     parser.add_argument('--ends', type=int, default=48, help='ends of a stage that the next begins from')
@@ -28,15 +32,17 @@ def arguments(parser):
 
 def through(lab, starts, targets, then, width, holds, ends, rng, without):
     """Trimmed ends of a stage, the soonest first: from `starts`, with `targets` broken, and able to go on."""
-    found = []
+    found, place = [], isinstance(targets, tuple)
+    goals = [targets] if place else targets
+    done = (lambda e: e.standing & e.near(*targets, 10)) if place else None
     for hold in holds:
         moves = [move for move in lab.presses(hold) if rng.random() >= without]
-        some = lab.reach(starts, targets, toward=lab.way(*targets, then=then, each=len(targets) > 1), moves=moves, width=width,
-                         ticks=140 * len(targets) + 80, spare=20, ends=ends, patience=160)
+        some = lab.reach(starts, goals, done=done, toward=lab.way(*goals, then=then, each=len(goals) > 1), moves=moves, width=width,
+                         ticks=140 * len(goals) + 80, spare=20, ends=ends, patience=160)
         if not some:
             print(f'            {targets} by {hold}s: {some.why}', flush=True)
             continue
-        found += lab.trim(some, starts, done=lambda e: (e.targets == 0) | (lab.short(e) == 0), seconds=2 + len(targets) * 2)
+        found += lab.trim(some, starts, done=done or (lambda e: (e.targets == 0) | (lab.short(e) == 0)), seconds=2 + len(goals) * 2)
         lab.free(*some)
     # Those far behind the first come to nothing.
     found.sort(key=lambda state: state.tick)
@@ -51,8 +57,9 @@ def search(lab, args, best):
     first = lab.play(best[:args.from_tick]) if best is not None and args.from_tick > lab.begin.tick else lab.begin
     left = [target for target in range(10) if target not in first.broken]
     if args.stages:
-        plans = [[[int(target) for target in stage.split(',')] for stage in args.stages.split('/')]]
-        if sorted(target for stage in plans[0] for target in stage) != left:
+        plans = [[tuple(map(float, stage[1:].split(':'))) if stage.startswith('@') else [int(target) for target in stage.split(',')]
+                  for stage in args.stages.split('/')]]
+        if sorted(target for stage in plans[0] if isinstance(stage, list) for target in stage) != left:
             raise SystemExit(f'--stages has to have each of {left} once')
     else:
         plans = []
@@ -71,13 +78,13 @@ def search(lab, args, best):
         for plan in plans:
             starts = [first]
             for at, targets in enumerate(plan):
-                then = plan[at + 1][0] if at + 1 < len(plan) else None
+                then = None if at + 1 >= len(plan) else plan[at + 1] if isinstance(plan[at + 1], tuple) else plan[at + 1][0]
                 ends = through(lab, starts, targets, then, width, holds, args.ends, rng, 0.08 if again else 0.0)
                 lab.free(*(state for state in starts if state is not first))
                 starts = ends
                 if not ends:
                     break
-                print(f'{minutes()}width {width}: {"/".join(",".join(map(str, stage)) for stage in plan[:at + 1])} at tick {ends[0].tick}', flush=True)
+                print(f'{minutes()}width {width}: {"/".join("@%g:%g" % stage if isinstance(stage, tuple) else ",".join(map(str, stage)) for stage in plan[:at + 1])} at tick {ends[0].tick}', flush=True)
                 if ends[0].targets < fewest:
                     fewest = ends[0].targets
                     yield ends[0].pads

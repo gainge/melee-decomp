@@ -409,6 +409,28 @@ class Clock:
         signal.setitimer(signal.ITIMER_REAL, 0)
 
 
+def slack(args):
+    from lab import Lab
+    simulator()
+    start, route = start_and_route(args.route)
+    folder = args.out
+    with Lab(start, build=BUILD, workers=args.workers) as lab:
+        print('ticks sooner than the route that a fresh search of each stretch comes to by itself:\n')
+        def told(row):
+            sooner, goals, first, last, ends = row
+            if not ends:
+                print(f'    -  {",".join(map(str, goals)):<8} from {first}: not there by {last + 12}', flush=True)
+                return
+            path = folder / f'slack-{first}-{"-".join(map(str, goals))}.json'
+            lab.save(path.resolve(), ends)
+            end = ends[0]
+            print(f'{sooner:>5}  {",".join(map(str, goals)):<8} from {first} to {last - sooner} (route {last})   ends ({end.x:.0f}, {end.y:.0f}) '
+                  f'{"standing" if end.standing else "in the air"}, {end["jumps_used"]} jumps used   {path}', flush=True)
+            lab.free(*ends)
+        lab.slack(lab.whole(route.pads), most=args.most, seconds=args.seconds, told=told)
+    print('\nIt need not fit what follows: lab.join(lab.load(FILE), route) tries.')
+
+
 def splice(args):
     from lab import Lab
     from tidy import publish
@@ -613,6 +635,12 @@ def main(argv=None):
     one = commands.add_parser('replay', help='play a route and say what it comes to')
     one.add_argument('route', metavar='START|ROUTE', help='a start with a registered run, a route or run file, or a search\'s folder')
     one.add_argument('--json', action='store_true')
+    one = commands.add_parser('slack', help='which stretches of a route a fresh search does sooner, and by how much')
+    one.add_argument('route', metavar='START|ROUTE')
+    one.add_argument('--most', type=int, default=2, help='targets in a stretch, at most')
+    one.add_argument('--seconds', type=float, default=4, help='for each search of a stretch, of which there are two')
+    one.add_argument('--out', type=Path, default=ROOT / 'build/btt/slack', help='folder for the ends found, a file to a stretch')
+    one.add_argument('--workers', type=int, help='default: one for each fast processor core')
     one = commands.add_parser('splice', help='the soonest route to be had by going from one of some routes on to another')
     one.add_argument('routes', nargs='+', metavar='ROUTE')
     one.add_argument('--out', type=Path, default=Path('spliced.json'))

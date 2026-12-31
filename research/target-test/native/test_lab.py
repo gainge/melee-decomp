@@ -189,6 +189,10 @@ def joined(build, assets):
         for ends in (lab.along(sooner, late, tries=20, width=12), lab.join(sooner, late, seconds=6)):
             assert ends and ends[0].won and lab.check(lab.whole(ends[0].pads)).ticks <= len(pads) + 4
         assert not lab.take(lab.ask(lab.begin, [[right]]), [])
+        far = lab.evolve(lab.begin, [[right] * 5 + [lab.neutral] * 25], lambda e: -e.x, seconds=1, tries=200)
+        assert far and far[0].x >= lab.look(lab.begin, [[right] * 5 + [lab.neutral] * 25])[0].x and len(far[0].pads) == far[0].tick
+        rows = lab.slack(pads, most=1, width=20, holds=(4,), seconds=0.5)
+        assert rows == sorted(rows, key=lambda row: -row[0]) and all(row[4][0].broken >= set(row[1]) for row in rows)
         away, end = lab.play([right] * 100), lab.play([lab.neutral] * 110)
         refuses(ValueError, lambda: lab.trim(end, away))
 
