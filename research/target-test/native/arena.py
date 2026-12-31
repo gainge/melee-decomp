@@ -34,6 +34,15 @@ KEYS = ('tick', 'terminal', 'outcome', 'remaining_targets', 'broken_targets', 'b
         'wall_jumps_used', 'can_wall_jump', 'items', 'own_items', 'flying', *R.STEER_KEYS, *R.HAND_KEYS)
 
 
+def columns(names, layout):
+    """The numpy layout of a struct format's record, a field to a name."""
+    kinds = {'B': 'u1', 'I': '<u4', 'i': '<i4', 'Q': '<u8', 'd': '<f8'}
+    return [(name, kinds[code]) for name, code in zip(names, layout.lstrip('<'), strict=True)]
+
+
+RECORD = columns(('status', *KEYS, 'x', 'y', 'vx', 'vy', 'hash'), R.STATE_RECORD.format)
+
+
 def state_of(fields):
     """The route server's state dict of one unpacked record (as route.decode_state)."""
     state = dict(zip(KEYS, fields[1:1 + len(KEYS)]))
@@ -165,9 +174,15 @@ class Arena:
         held = self.head + struct.unpack_from('<I', self._map, at)[0] * PAGE
         self._map.madvise(mmap.MADV_REMOVE, at, min(self.slot_bytes, -(-held // PAGE) * PAGE))
 
-    def _request(self, op, slot, items):
+    def _request(self, op, slot, items, packed_items):
         """One request's bytes and, per item, the slot it keeps into (or None)."""
         rows, payload, kept = self.origin.rows, bytearray(op + struct.pack('<II', slot, len(items))), []
+        if op == b'B':
+            # The same branches are mostly asked of every state of a frontier: packed once a call.
+            body = packed_items.get(id(items))
+            if body is None:
+                body = packed_items[id(items)] = b''.join(struct.pack('<I', len(item)) + rows(item) for item in items)
+            return payload + body, kept
         for item in items:
             if op == b'N':
                 # A program asked for again is sent as it was packed: a search follows its states with a few
@@ -213,19 +228,29 @@ class Arena:
                 out.append((fields[0], state))
         return out, at
 
-    def run(self, requests):
+    @staticmethod
+    def _records(op, count, kept, data, at):
+        """As _parse for b'B' and b'K', the records left as they came: ((bytes, slots kept into), end)."""
+        end = at + count * R.STATE_RECORD.size
+        return (bytes(data[at:end]), kept), end
+
+    def run(self, requests, records=False):
         """Each (op, slot, items) request's replies, in order. `op` is b'B' (items are pad sequences:
         (status, state) each), b'N' (items are route.Programs: (status, state, stop, marks) each, the
         marks being the (tick, targets broken) of the program's checkpoints) or b'K' (items are pad
         sequences, which may be empty: (status, Park) each) or b'S' (as b'B', each then stopped as the
         game stops itself, for tests). A status other than 0 comes with None:
         1 where the game stopped, 2 where the slot's run had already ended. `slot` is a Park's, or
-        ORIGIN. Requests are dealt out a share at a time to whichever worker is free."""
+        ORIGIN. Requests are dealt out a share at a time to whichever worker is free.
+        With `records`, a b'B' or b'K' request is answered by (its replies' bytes, an item to a RECORD,
+        the slots kept into), and a slot whose status is not 0 is the caller's to release."""
+        parse = self._records if records else self._parse
         requests = list(requests)
         out = [None] * len(requests)
         if not requests:
             return out
-        built = [self._request(op, slot, items) for op, slot, items in requests]
+        packed = {}
+        built = [self._request(op, slot, items, packed) for op, slot, items in requests]
         batches = self._batches([len(payload) for payload, _ in built], len(self._sockets))
         batch = next(batches, None)
         selector, idle, busy, replied = selectors.DefaultSelector(), list(self._sockets), {}, []
@@ -247,9 +272,9 @@ class Arena:
                     selector.unregister(connection)
                     idle.append(connection)
                 if replied and not (idle and batch is not None):
-                    self._replies(requests, built, out, *replied.pop())
+                    self._replies(parse, requests, built, out, *replied.pop())
             for batch, data in replied:
-                self._replies(requests, built, out, batch, data)
+                self._replies(parse, requests, built, out, batch, data)
         finally:
             selector.close()
         return out
@@ -270,11 +295,11 @@ class Arena:
             left -= held
             yield batch
 
-    def _replies(self, requests, built, out, batch, data):
+    def _replies(self, parse, requests, built, out, batch, data):
         at = 0
         for index in batch:
             op, _, items = requests[index]
-            out[index], at = self._parse(op, len(items), built[index][1], data, at)
+            out[index], at = parse(op, len(items), built[index][1], data, at)
             self.items += len(items)
         R.require(at == len(data), 'route arena reply length')
 

@@ -23,6 +23,7 @@ state and roadmap. Current per-recording parity is in
 | Document | Use it for |
 |---|---|
 | [Quick start](quick-start.md) | New here: set up on a Mac or Linux with `./btt`, replay, search, view, no Dolphin needed |
+| [Agent guide](agent-guide.md) | Reasoning about a route with the simulator: what can be asked of it, what each question costs, what to know of the game |
 | [Strategies](strategies/README.md) | The example searches and how to write one on the search API (`native/lab.py`) |
 | [Native plan](native-plan.md) | Goals, scope and HUD/dependency boundaries, implementation rules, roadmap |
 | [Portable simulator plan](portable-plan.md) | Experimental branch: macOS support, starts without Dolphin, an open search foundation |

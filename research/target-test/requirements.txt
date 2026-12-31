@@ -1,4 +1,5 @@
 # Build orchestration and the native FMA contraction rewriter (libclang typed AST).
-# Research scripts otherwise use Python's stdlib.
+# The search API (native/lab.py) answers in numpy arrays. Research scripts otherwise use Python's stdlib.
 ninja==1.13.2
 libclang==18.1.1
+numpy==2.3.5

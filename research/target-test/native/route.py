@@ -1231,7 +1231,15 @@ class Snapshot:
 
 
 def load_route(path, origin):
-    route = Route.from_json(json.loads(Path(path).read_text()))
+    """The route of a file, bare or in a registered run. A run's is of a captured origin: from a fixed start of the
+    same setup it is that start's own route."""
+    value = json.loads(Path(path).read_text())
+    route = Route.from_json(value.get('route', value))
+    if 'route' in value and route.origin_id != origin.id and not origin.captured:
+        from replay_runs import stand_in
+        stand = stand_in(route)
+        if stand is not None and stand.id == origin.id:
+            return Route(origin.id, route.pads)
     require(route.origin_id == origin.id, f'route origin {route.origin_id} is not {origin.id}')
     return route
 

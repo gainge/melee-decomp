@@ -41,7 +41,7 @@ def search(lab, args, best):
         raise SystemExit('tweak shortens a route that breaks all ten targets, and this one does not')
     while True:
         # States along the route, so that a try costs only what follows the change.
-        points = list(range(110, len(pads) - 2, 10))
+        points = list(range(lab.begin.tick, len(pads) - 2, 10))
         along = lab.keep(lab.root, [pads[:tick] for tick in points])
         if soonest is None:
             soonest = lab.look(along[-1], [pads[points[-1]:]])[0].tick

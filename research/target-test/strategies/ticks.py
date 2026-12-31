@@ -1,0 +1,68 @@
+"""Every input on every tick, along a route or an order of targets: the course loop's own refiner.
+
+The strongest search here for how to do something, once what to do is settled (frame_beam.py):
+it holds states by a fine cell and tries the fighter's whole vocabulary on each tick. Give it
+a route with --route and it looks for a sooner one that breaks the targets in about that order,
+from --from-tick on; or an order with --order, from the start or after that tick of the route.
+It takes some half a second a tick of the route at a --beam of a hundred or two, and more in
+proportion; the first search of a fighter surveys what it can climb, about a minute.
+
+    ./btt search fox@mario --strategy ticks --route R --from-tick 520 --minutes 3
+    ./btt search fox@mario --strategy ticks --order 1,4,2,0,3,7,9,5,6,8 --beam 300
+
+With --until N it stops where N targets are first broken, and what it finds is a piece of a
+route: the file `until.json` it names, to go on from with `lab.load`. Anything after `--` goes
+to frame_beam.py as written; `--band 2` lets neighbours in the order change places.
+"""
+import json
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+NATIVE = Path(__file__).resolve().parents[1] / 'native'
+
+
+def arguments(parser):
+    parser.add_argument('--order', help='every target, as 3,9,7,...: the order to search')
+    parser.add_argument('--from-tick', type=int, default=0, help="the route's inputs before this tick are kept")
+    parser.add_argument('--until', type=int, help='stop where this many targets are first broken')
+    parser.add_argument('--beam', type=int, default=300, help='states kept per stage and tick')
+
+
+def search(lab, args, best):
+    import route as R
+    import tidy
+    if best is None and not args.order:
+        raise SystemExit('ticks needs a route to better (--route) or an order to search (--order)')
+    out = args.output / 'ticks.json'
+    # Its tables of the course are the next search's as well.
+    tables = lab.build.parent / 'tables'
+    command = [sys.executable, '-B', NATIVE / 'frame_beam.py', '--case', lab.start.id, '--build-dir', lab.build, '--output', out,
+               '--arena', lab.workers, '--scorers', lab.workers, '--beam', args.beam, '--lift', '--steer', '--tables', tables,
+               '--minutes', max(0.1, args.minutes - 0.2)]
+    if best is not None:
+        seed = lab.write(args.output / 'seed.json', best)
+        command += ['--route', seed, '--from-tick', args.from_tick]
+    if args.order:
+        command += ['--order', args.order]
+    if args.until is not None:
+        command += ['--until', args.until]
+    log = args.output / 'ticks.log'
+    print(f'its log is {out.with_suffix(".log.jsonl")}', flush=True)
+    with open(log, 'w') as stream:
+        running = subprocess.Popen([*map(str, command), *args.rest], stdout=stream, stderr=subprocess.STDOUT, preexec_fn=tidy.tethered)
+    try:
+        while running.poll() is None:
+            time.sleep(0.2)
+        if running.returncode:
+            raise SystemExit(f'frame_beam.py stopped:\n{log.read_text()[-1500:]}')
+        for name in ('.json', '.until.json', '.reached.json'):
+            path = out.with_suffix(name)
+            if path.exists():
+                print(f'{name[1:-5] or "whole"}: {path}', flush=True)
+                yield R.Route.from_json(json.loads(path.read_text())).pads
+    finally:
+        if running.poll() is None:
+            running.terminate()
+            running.wait()

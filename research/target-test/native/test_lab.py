@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """The search API (lab.py), the example strategies and the `btt` command, from fixed starts.
 
+What is asked in columns is what is asked a state at a time; a search ends where it says, saved
+states come back as they were, and a fighter put somewhere never gets into a route.
+
 States looked at, kept and branched from again are those a cold run of their pads reaches;
 beam breaks targets with routes that check; tweak shortens a registered run given with time
 to lose; and `btt` says a wrong start in words, searches and exports."""
@@ -15,6 +18,8 @@ from types import SimpleNamespace
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(1, str(HERE.parent / 'strategies'))
+
+import numpy as np
 
 import beam
 from lab import Lab
@@ -42,13 +47,69 @@ def states(build, assets):
         assert (result.ticks, result.remaining_targets) == (onward.tick, onward.targets)
         assert set(lab.distances(kept[0])) == set(range(10)) and len(lab.target_positions(130)) == 10
         lab.free(*kept)
-        for refused, wrong in ((ValueError, lambda: lab.look(kept[0], [[right]])),
-                               (MemoryError, lambda: lab.keep(begin, [[right]] * 65))):
-            try:
-                wrong()
-            except refused:
-                continue
-            raise AssertionError(f'{refused.__name__} expected')
+        refuses(ValueError, lambda: lab.look(kept[0], [[right]]))
+        refuses(MemoryError, lambda: lab.keep(begin, [[right]] * 65))
+
+
+def refuses(error, wrong):
+    try:
+        wrong()
+    except error:
+        return
+    raise AssertionError(f'{error.__name__} expected')
+
+
+def questions(build, assets):
+    with Lab(START, build=build, assets=assets, workers=2, slots=1024) as lab, tempfile.TemporaryDirectory() as folder:
+        # The next pad after `begin` is the first that acts, and the timer has not started.
+        assert lab.begin['input_disabled'] and not lab.look(lab.begin, [[lab.neutral]])[0]['input_disabled'] and not lab.begin.frames
+        moves = lab.presses()[:12]
+        two = lab.keep(lab.begin, [[lab.neutral] * 3, [lab.pad(stick=(80, 0))] * 9])
+        ends = lab.ask(two, moves)
+        single = [state for asked in lab.look_all([(state, moves) for state in two]) for state in asked]
+        assert [ends.state(i).fields for i in range(len(ends))] == [state.fields for state in single]
+        assert (ends.x == [state.x for state in single]).all() and (ends.standing == [state.standing for state in single]).all()
+        some = [20, 3]
+        kept = lab.take(ends, some)
+        assert [state.fields for state in kept] == [single[i].fields for i in some] and all(state.kept for state in kept)
+        on = lab.follow(ends[some], [lab.neutral] * 5)
+        assert [on.state(i).fields for i in range(2)] == [lab.look(state, [[lab.neutral] * 5])[0].fields for state in kept]
+
+        # A route's targets, asked for by number: from before the registered run's third break, that break.
+        pads = tuple(lab.start.recorded.pads)
+        states = lab.trace(pads)
+        assert states[-1].won and states[-1].over and states[-1].pads == pads
+        third = next(state for state in states if state.targets == 7)
+        goal = min(third.broken - states[third.tick - 2].broken)
+        near = lab.play(pads[:third.tick - 12])
+        found = lab.reach(near, goal, width=40, ticks=60)
+        assert found and all(goal in state.broken and state.kept for state in found) and found[0].tick <= third.tick + 8, found
+        cold = lab.look(lab.root, [found[0].pads])[0]
+        assert cold.fields == found[0].fields
+        held = len(lab._arena._free)
+        nowhere = lab.reach(near, done=lambda e: e.y > 1e6, toward=lambda e: -e.y, width=10, ticks=20)
+        assert not nowhere and nowhere.why and nowhere.nearest and len(lab._arena._free) == held
+
+        path = lab.save(Path(folder) / 'found.json', found)
+        assert [state.fields for state in lab.load(path)] == [state.fields for state in found]
+        route = lab.write(Path(folder) / 'route.json', pads)
+        # (The hash is of the process's own memory, and a trace is another process.)
+        assert {**lab.load(route)[0].fields, 'hash': 0} == {**states[-1].fields, 'hash': 0}
+
+        put = lab.place(0, 60)
+        assert abs(put.x) < 1 and abs(put.y - 60) < 3
+        assert lab.place(lab.root.x, lab.root.y + 5, stand=True).standing
+        for wrong in (lambda: lab.check(put.pads), lambda: lab.save('never', put), lambda: lab.write('never', put)):
+            refuses(ValueError, wrong)
+        places = lab.where(goal, [lab.pad(('A',))], follow=8)
+        x, y = lab.target_positions(130)[goal]
+        assert places and all(np.hypot(px - x, py - y) < 40 for px, py, *_ in places)
+        px, py, side, took = places[0]
+        base = lab.play([lab.neutral] * 130)
+        assert goal in lab.look(base, [[lab.put(px, py, side, lab.pad(('A',)))] + [lab.neutral] * (took - 1)])[0].broken
+        assert lab.picture(Path(folder) / 'course.png', routes=[pads], places=places).read_bytes()[:4] == b'\x89PNG'
+        far = lab.distances(lab.begin)
+        assert all(far[slot] == lab.distance(slot, [lab.begin.x], [lab.begin.y], lab.begin.tick)[0] for slot in far if far[slot])
 
 
 def strategies(build, assets):
@@ -73,7 +134,17 @@ def command(build):
         return subprocess.run([sys.executable, '-B', HERE / 'btt.py', *words], env=environment, capture_output=True, text=True)
     wrong = btt('replay', 'nobody@link')
     assert wrong.returncode == 1 and "no fighter 'nobody'" in wrong.stderr and 'Traceback' not in wrong.stderr
+    shown = json.loads(btt('show', START, '--json').stdout)
+    assert shown['end']['won'] and sum(len(leg['targets']) for leg in shown['legs']) == 10 and not shown['end']['left']
+    assert json.loads(btt('replay', START, '--json').stdout)['match_frames'] == shown['end']['frames']
+    assert json.loads(btt('fighter', START, '--json').stdout)['ground']['full hop']['rises'] > 20
+    assert btt('python', '-c', 'from lab import Lab; print(Lab("mario@link").start.id)').stdout.strip() == R.open_start(START).id
     with tempfile.TemporaryDirectory() as folder:
+        drawn = json.loads(btt('map', START, '--json', '--out', str(Path(folder) / 'map.png')).stdout)
+        assert len(drawn['targets']) == 10 and drawn['floors'] and Path(drawn['picture']).is_file()
+        run = next((R.ROOT / 'research/target-test/runs/mario/link-targets').glob('*.json'))
+        start = R.open_start(START)
+        assert R.load_route(run, start).origin_id == start.id
         done = btt('search', START, '--minutes', '0.3', '--workers', '2', '--output', folder, '--width', '40')
         assert not done.returncode, done.stdout + done.stderr
         report = json.loads((Path(folder) / 'report.json').read_text())
@@ -100,9 +171,10 @@ def main():
     args = parser.parse_args()
     build = args.executable.resolve().parent
     states(build, args.asset_root)
+    questions(build, args.asset_root)
     strategies(build, args.asset_root)
     command(build)
-    print('lab: states, strategies and the btt command hold')
+    print('lab: states, questions, strategies and the btt command hold')
 
 
 if __name__ == '__main__':
