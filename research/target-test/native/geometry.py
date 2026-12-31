@@ -28,9 +28,12 @@ import math
 import mmap
 import multiprocessing
 import os
+import random
 from pathlib import Path
 import resource
 import struct
+
+import numpy as np
 
 CELL = 4.0          # grid spacing, in stage units
 MARGIN = 40.0       # free space kept around the geometry's bounds
@@ -66,7 +69,7 @@ def table(parts, make):
     """The doubles `make()` gives, as an array, or under keep() as a file named for `parts` (bytes that
     say all it is made from) and mapped: made here if no one has yet."""
     if TABLES is None:
-        return array('d', make())
+        return memoryview(np.asarray(make(), float))
     name = hashlib.blake2b(digest_size=16)
     for part in parts:
         name.update(struct.pack('<Q', len(part)))
@@ -76,7 +79,7 @@ def table(parts, make):
         # Whole before it has its name: another search may map it the moment it does.
         scratch = path.with_suffix(f'.{os.getpid()}')
         with open(scratch, 'wb') as out:
-            array('d', make()).tofile(out)
+            np.asarray(make(), float).tofile(out)
         os.replace(scratch, path)
     with open(path, 'rb') as held:
         return memoryview(mmap.mmap(held.fileno(), 0, access=mmap.ACCESS_READ)).cast('d')
@@ -88,6 +91,8 @@ PREPARING = None    # (fields, lift) of the guide being prepared: a maker's from
 def _prepare(asked):
     field, slot = asked
     PREPARING[0][field].climbed(slot, PREPARING[1])
+    # A maker's own maps are of no use to it again.
+    PREPARING[0][field]._lifted.clear()
 
 
 class Field:
@@ -475,104 +480,19 @@ class Field:
         jumps already made in this air. `launched` is the moves begun away from a wall that end in a jump
         off it, each (how many cells from the wall it is begun, how many it rises, how many up it meets
         the wall): a way up from that far out for a fighter with its special to spend."""
-        width, height, blocked, stands = self.width, self.height, self.blocked, self.stands()
-        size, blocks = width * height * levels, len(walled) + 1
-        distance = array('d', [math.inf]) * (size * blocks)
-        queue = []
+        import climbing
+        sources, size = {}, self.width * self.height * levels
         for cell in cells:
-            for left in range(strike, levels):
-                distance[cell * levels + left] = 0.0
-                queue.append((0.0, cell * levels + left))
+            sources.update((cell * levels + left, 0.0) for left in range(strike, levels))
             # After a jump off a wall the fighter can strike, whatever its climb left says of its special.
-            for at in range(size + cell * levels, size * blocks, size):
-                for left in range(levels):
-                    distance[at + left] = 0.0
-                    queue.append((0.0, at + left))
+            sources.update((at + left, 0.0) for at in range(size + cell * levels, size * (len(walled) + 1), size) for left in range(levels))
         for cell, cost in shots:
             # Whatever climb is left: the place is one a shot was fired from, not one to strike from.
-            for at in range(cell * levels, size * blocks, size):
+            for at in range(cell * levels, size * (len(walled) + 1), size):
                 for left in range(levels):
-                    if cost < distance[at + left]:
-                        distance[at + left] = cost
-                        queue.append((cost, at + left))
-        heapq.heapify(queue)
-        moves = [(di, dj, CELL * math.hypot(di, dj * (UPWARD if dj < 0 else 1.0)))
-                 for di in (-1, 0, 1) for dj in (-1, 0, 1) if di or dj]
-        top = levels - 1
-        # What a cell of climb costs by which of the fighter's climbs it is taken to be: its jumps first,
-        # then the moves that leave it able to act, and its last move with what is left. A cell climbed
-        # is as far as any other, and not as long: Mario's down special carries him eighteen units in
-        # the time his jumps carry him ninety, and priced alike a way up by it was as good as one by a
-        # wall, which a search then took at three times the ticks.
-        dear = [slow[2] if level <= strike else slow[1] if level <= strike + slow[0] else 1.0 for level in range(levels + 1)]
-        beside = bytearray(width * height)      # open cells with a wall beside them: a blocked cell to a side, and another over or under that
-        for cell in range(width * height) if walled else ():
-            i, j = cell % width, cell // width
-            beside[cell] = not blocked[cell] and any(
-                0 <= i + di < width and blocked[j * width + i + di] and any(
-                    0 <= j + dj < height and blocked[(j + dj) * width + i + di] for dj in (-1, 1)) for di in (-1, 1))
-
-        def reach(at, d):
-            if d < distance[at]:
-                distance[at] = d
-                heapq.heappush(queue, (d, at))
-
-        while queue:
-            d, state = heapq.heappop(queue)
-            if d > distance[state]:
-                continue
-            used, state = divmod(state, size)
-            cell, left = divmod(state, levels)
-            for touched, cost in self.leaps.get(cell, ()):
-                # Thrown, the fighter keeps what it had left of its climb.
-                reach(used * size + touched * levels + left, d + cost)
-            if left == top and not used and stands[cell]:
-                # Standing gives the whole climb back, and the walls' jumps: from this cell with any climb
-                # left and any of them made, it is as far.
-                for at in range(cell * levels, size * blocks, size):
-                    for less in range(levels):
-                        reach(at + less, d)
-            for out, rise, contact in launched if used and left + strike <= top else ():
-                # From where a move was begun away from the wall, its special unspent, to where it left
-                # the fighter: beside the wall and `rise` cells up, having met the wall `contact` cells up.
-                # The wall has only to be where the fighter meets it. It need not come down to where the move
-                # is begun (one that begins over a ledge or a bevel is met only from the side, part way
-                # up), nor go on up to where the jump off it carries the fighter: a short face of wall with
-                # room beside it is enough.
-                i, j = cell % width, cell // width
-                for side in (-1, 1):
-                    oi, oj, mj = i - side * out, j - rise, j - rise + contact
-                    if (0 <= oi < width and 0 <= oj and 0 <= mj < height and 0 <= i + side < width
-                            and blocked[mj * width + i + side] and not blocked[mj * width + i] and not blocked[oj * width + oi]):
-                        reach((used - 1) * size + (oj * width + oi) * levels + left + strike, d + CELL * (out + rise * UPWARD))
-            if used and beside[cell]:
-                # From before this jump off the wall to after it: the climb it gave, up to the whole.
-                gave, before = walled[used - 1], (used - 1) * size + cell * levels
-                if left - gave >= 0:
-                    reach(before + left - gave, d)
-                for less in range(max(0, top - gave + 1), levels) if left == top else ():
-                    reach(before + less, d)
-            i, j = cell % width, cell // width
-            for di, dj, step in moves:
-                ni, nj = i + di, j + dj
-                if not (0 <= ni < width and 0 <= nj < height):
-                    continue
-                neighbour = nj * width + ni
-                if blocked[neighbour] or (di and dj and (blocked[j * width + ni] or blocked[nj * width + i])):
-                    continue
-                # From `neighbour` to `cell`: a step up spends a cell of climb, which it must have had.
-                before = left + 1 if dj < 0 else left
-                if before > top:
-                    continue
-                if dj < 0 and dear[before] != 1.0:
-                    step = CELL * math.hypot(di, UPWARD * dear[before])
-                if dj < 0 and before == strike and slow[3]:
-                    # Its last move begun: one that leaves it helpless holds it again where it lands, for
-                    # as long as that move's landing does. (A jump off a wall out of the move is a way of
-                    # its own, and is not charged for a landing it does not make.)
-                    step += slow[3]
-                reach(used * size + neighbour * levels + before, d + step)
-        return distance
+                    sources[at + left] = min(cost, sources.get(at + left, math.inf))
+        return climbing.table(self.width, self.height, self.blocked, self.stands(), list(sources.items()), levels, strike, walled, launched,
+                              slow, self.leaps, CELL, UPWARD)
 
 
 FLOOR_TOLERANCE = 2.0
@@ -687,8 +607,11 @@ class Guide:
             # forty arrangements has four hundred.
             global PREPARING
             PREPARING = (fields, self.lift)
+            # In an order of this process's own: searches begun together mostly find each other's done.
+            asked = [(index, slot) for index in range(len(fields)) for slot in slots if self.kept(slot, fields[index])]
+            random.Random(os.getpid()).shuffle(asked)
             with multiprocessing.get_context('fork').Pool(min(MAKERS, os.cpu_count() or 1)) as makers:
-                makers.map(_prepare, [(index, slot) for index in range(len(fields)) for slot in slots if self.kept(slot, fields[index])], chunksize=1)
+                makers.map(_prepare, asked, chunksize=1)
             PREPARING = None
         for field in fields:
             for slot in slots:

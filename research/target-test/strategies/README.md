@@ -12,9 +12,10 @@ A strategy is a Python file that looks for routes. `btt search` runs one:
 |---|---|
 | [`beam`](beam.py) | Tries everything from the best few hundred states, again and again. Short, plain, and a place to start |
 | [`scout`](scout.py) | Finds an order: measures what each target costs from each other, carries out the likely orders and learns from what their legs took |
-| [`tweak`](tweak.py) | Shortens a route it is given by small random changes. Has mostly done what it can in half a minute |
+| [`tweak`](tweak.py) | Shortens a route it is given by small random changes. Mostly done in a minute or two, and worth another go whenever something else has changed the route |
 | [`rework`](rework.py) | Looks for a better way through one stretch of a route after another and fits the rest on. Goes on finding for longer |
 | [`ticks`](ticks.py) | Tries every input on every tick along a route or an order it is given: the course loop's refiner, a stretch at a time |
+| [`relay`](relay.py) | Several `ticks` at once, each on a stretch of a route, joined as they come in. For a route that `rework` has done with |
 | [`course`](course.py) | The [course loop](../course-loop.md) that found the registered records. Hours, and much memory |
 
 ## Writing one

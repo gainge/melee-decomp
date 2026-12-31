@@ -409,6 +409,23 @@ class Clock:
         signal.setitimer(signal.ITIMER_REAL, 0)
 
 
+def splice(args):
+    from lab import Lab
+    from tidy import publish
+    import route as R
+    simulator()
+    loaded = [start_and_route(path) for path in args.routes]
+    start = loaded[0][0]
+    if any(origin.setup != start.setup for origin, _ in loaded):
+        raise Problem('these are routes of different starts')
+    with Lab(start, build=BUILD, workers=args.workers) as lab:
+        pads = lab.whole(lab.splice(*(route.pads for _, route in loaded)))
+        for path, (_, route) in zip(args.routes, loaded):
+            print(f'{said(lab.check(lab.whole(route.pads)))}: {path}')
+        print(f'{said(lab.check(pads))}: {args.out}')
+        publish(args.out, json.dumps(R.Route(start.id, pads).to_json()) + '\n')
+
+
 def search(args, rest):
     import route as R
     from lab import Lab
@@ -475,7 +492,8 @@ def search(args, rest):
                     if pads is not None:
                         with limit:
                             consider(lab, pads)
-                ended = 'the strategy had nothing left to try'
+                # A tool a strategy runs is given a little less than its minutes.
+                ended = 'its minutes were up' if time.monotonic() - began > 60 * args.minutes - 20 else 'the strategy had nothing left to try'
             except Stop:
                 ended = 'stopped by the clock or by hand'
             except Exception:
@@ -595,6 +613,11 @@ def main(argv=None):
     one = commands.add_parser('replay', help='play a route and say what it comes to')
     one.add_argument('route', metavar='START|ROUTE', help='a start with a registered run, a route or run file, or a search\'s folder')
     one.add_argument('--json', action='store_true')
+    one = commands.add_parser('splice', help='the soonest route to be had by going from one of some routes on to another')
+    one.add_argument('routes', nargs='+', metavar='ROUTE')
+    one.add_argument('--out', type=Path, default=Path('spliced.json'))
+    one.add_argument('--workers', type=int, help='default: one for each fast processor core')
+    one.set_defaults(run=splice)
     one = commands.add_parser('search', help='look for a route', epilog='Flags of the strategy itself may follow: --own-help lists them.')
     one.add_argument('start', metavar='START', help='FIGHTER@COURSE')
     one.add_argument('--strategy', default='beam', help='a name in strategies/, or a Python file (default: beam)')

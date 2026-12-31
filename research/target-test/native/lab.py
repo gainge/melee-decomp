@@ -80,6 +80,10 @@ WAIT = 14                  # standing with nothing under way
 STRIKES = range(44, 70)    # attacks, which say themselves when they can be acted out of
 
 
+# What Ends has as columns of their own and a state's fields as pairs.
+APART = {'x': ('position', 0), 'y': ('position', 1), 'vx': ('velocity', 0), 'vy': ('velocity', 1)}
+
+
 class State:
     """A moment of a run. `lab.free` lets a kept one go; what it says of itself stays readable.
 
@@ -90,6 +94,9 @@ class State:
         self.fields, self.parent, self.move, self._park = fields, parent, move, park
 
     def __getitem__(self, name):
+        if name in APART:
+            field, axis = APART[name]
+            return self.fields[field][axis]
         return self.fields[name]
 
     @property
@@ -442,6 +449,20 @@ class Lab:
             raise ValueError(f'{over} is over: nothing follows it')
         return Ends(rows, states, moves)
 
+    def ask_each(self, asks):
+        """What some states' own moves would come to, `asks` being [(state, moves)]: Ends, as `ask` gives for moves
+        that are the same for all."""
+        asks = [(state, [tuple(move) for move in moves]) for state, moves in asks]
+        states = [state for state, _ in asks]
+        self._kept(states)
+        replies = self._arena.run([(b'B', state._park.slot, moves) for state, moves in asks if moves], records=True)
+        rows = np.frombuffer(b''.join(data for data, _ in replies), A.RECORD)
+        self.moves += len(rows)
+        if (rows['status'] == 2).any():
+            raise ValueError('one of the states is over: nothing follows it')
+        moves = [move for _, some in asks for move in some]
+        return Ends(rows, states, moves, np.repeat(np.arange(len(states)), [len(some) for _, some in asks]), np.arange(len(moves)))
+
     def follow(self, ends, pads):
         """The same entries, each gone on with by the same `pads`: "and then what?", of moves already asked
         about and with nothing kept. What a shot breaks, whether a jump lands, is seen some ticks on."""
@@ -550,7 +571,34 @@ class Lab:
                   for name in ('n', 'r', 'l', 'ur', 'ul', 'dr', 'dl')]
         return moves
 
-    def reach(self, starts, goal=None, *, done=None, toward=None, moves=None, width=200, ticks=300, spare=12, ends=24, alike=None, seconds=None):
+    def sticks(self, count=16, buttons=()):
+        """Pads with the stick held all the way out, each of `count` ways round from the right."""
+        turn = 2 * math.pi / count
+        return [self.pad(buttons, (round(80 * math.cos(way * turn)), round(80 * math.sin(way * turn)))) for way in range(count)]
+
+    def timings(self, *parts, most=20000, seed=0):
+        """The moves that are some known motion at every timing: a list for `ask`. A part is (pad, ticks), where
+        either may be one or several to choose from; there are all the ways to choose, or `most` of them at random.
+
+            run, up, b = lab.pad(stick=(80, 0)), lab.pad(('X',)), lab.pad(('B',), (0, 80))
+            lab.timings((run, range(2, 30)), (up, 1), (run, range(1, 20)), (b, 1), (lab.neutral, 40))     # when to
+            lab.timings((b, 1), (lab.neutral, range(0, 40, 4)), (lab.sticks(32), 60))                    # a special steered
+
+        For what turns on a tick, where a search in steps of several is always beside it."""
+        import itertools
+        import random
+        choices = [([pads] if isinstance(pads, R.Pad) else list(pads), [ticks] if isinstance(ticks, int) else list(ticks)) for pads, ticks in parts]
+        every = [[(pad, count) for pad in pads for count in counts] for pads, counts in choices]
+        if math.prod(map(len, every)) <= most:
+            chosen = itertools.product(*every)
+        else:
+            rng = random.Random(seed)
+            chosen = {tuple(rng.randrange(len(part)) for part in every) for _ in range(most)}
+            chosen = ([part[at] for part, at in zip(every, one)] for one in sorted(chosen))
+        moves = (tuple(pad for pad, count in one for _ in range(count)) for one in chosen)
+        return [move for move in dict.fromkeys(moves) if move]
+
+    def reach(self, starts, goal=None, *, done=None, toward=None, moves=None, width=200, ticks=300, spare=12, ends=24, alike=None, seconds=None, patience=None):
         """Search from kept states for ones that are wanted: a Reach of them, kept, soonest first.
 
         `goal` is a target's number, a place (x, y), or a list of these to be come to in any order.
@@ -573,14 +621,20 @@ class Lab:
 
         A target that a projectile on its way will break counts as broken to `lab.way` (`e.promised`), found
         by following each shot as it is fired. After `seconds` it gives the ends it has, and where it was in
-        `front`. With moves all of one length, starts at different ticks fall into step: the first of a late
+        `front`; after `patience` ticks in which nothing came nearer, the same. With moves all of one length, starts at different ticks fall into step: the first of a late
         one is cut short. Moves of different lengths hold states at every tick, a search step to each, and
         several widths of them at once:
         short of room (`Lab(slots=...)`) fewer go on, and `why` says so."""
         began, asked = time.monotonic(), self.moves
         starts = [starts] if isinstance(starts, State) else list(starts)
         if not starts:
-            raise ValueError('no states to start from: did the reach before this come to anything?')
+            # So that legs in a row need no asking after each.
+            out = Reach()
+            out.why = 'no states to start from: what was before this came to nothing'
+            return out
+        if all(state.over for state in starts):
+            raise ValueError(f'{starts[0]} is over: nothing follows it')
+        starts = [state for state in starts if not state.over]
         goals = [goal] if isinstance(goal, (int, np.integer, tuple)) else list(goal or ())
         if done is None:
             if not goals:
@@ -597,7 +651,8 @@ class Lab:
         waiting, given, best, died = defaultdict(list), {id(state) for state in starts}, math.inf, 0
         for state in starts:
             waiting[state.tick].append(((-math.inf,), 0, state, (0, 0)))
-        soonest, last, late, narrowed = None, None, False, False
+        soonest, last, late, narrowed, came = None, None, False, False, first
+        ours = sum(1 << goal for goal in goals if isinstance(goal, (int, np.integer)))
 
         def promise(e, shots):
             had = np.array(shots, np.int64)[e.parent]       # each state's projectiles in flight, the targets they will break
@@ -610,7 +665,8 @@ class Lab:
         while waiting:
             tick = min(waiting)
             late = seconds is not None and time.monotonic() - began > seconds
-            if tick >= first + ticks or late or soonest is not None and tick > soonest + spare:
+            stuck = patience is not None and tick > came + patience and not found
+            if tick >= first + ticks or late or stuck or soonest is not None and tick > soonest + spare:
                 break
             here, last = waiting.pop(tick), tick
             # (A start has no cost of its own, and goes before all that have.)
@@ -642,8 +698,10 @@ class Lab:
             if len(on):
                 on = on[self._apart((e.tick[on], *(column[on] for column in alike(e))))]
                 cost = np.atleast_2d(np.asarray(toward(e[on]), float))
-                if cost[0].min() < best:
-                    best, out.nearest = float(cost[0].min()), e.state(int(on[cost[0].argmin()]))
+                # With one more of its goals broken a state is nearer, whatever the measure makes of the way on.
+                near = cost[0] - 1e6 * np.bitwise_count(e.broken_targets[on] & ours)
+                if near.min() < best:
+                    best, came, out.nearest = float(near.min()), tick, e.state(int(on[near.argmin()]))
                 kinds = e.broken_targets.astype(np.int64) << 10 | e.promised
                 for ending in np.unique(e.tick[on]):
                     these = np.flatnonzero(e.tick[on] == ending)
@@ -678,35 +736,46 @@ class Lab:
         elif late:
             out.why = f'not there in {seconds} seconds, at tick {last}'
         elif waiting:
-            out.why = f'not there within {ticks} ticks'
+            out.why = f'not there within {last - first if stuck else ticks} ticks'
         else:
             out.why = f'not there: nothing was left to go on from after tick {last}, {died:,} ways having ended in a fall'
+        if not out and last is not None and last - came > 30:
+            out.why += f'; nothing came nearer after tick {came}'
         if narrowed:
             out.why += f'; there was not room for {width} states a tick'
         out.asked, out.seconds = self.moves - asked, time.monotonic() - began
         return out
 
     def trim(self, ends, base, done=None, rounds=15, tries=60, seed=0, seconds=None):
-        """The same ends come to sooner: a Reach, those of `ends` (States that began at `base`) with their inputs
-        since then tidied, a few at a time dropped, repeated or changed for as long as it helps.
+        """The same ends come to sooner: a Reach, those of `ends` (States that began at `base`, or each at one of
+        several) with their inputs since then tidied, a few at a time dropped, repeated or changed for as long as it helps.
 
         A search in steps of four ticks is late by some at every turn, and this is most of what it is late by. An end must
-        still have broken what it had, with no more jumps used, and stand if it stood; `done` (as `reach`
+        still have broken what it had, with no more jumps used, and stand at that height if it stood; `done` (as `reach`
         takes) can ask for more. Only the stretch is played, so it costs a tenth of what trimming a whole route does; it stops after `seconds`."""
         import random
         rng, began, asked = random.Random(seed), time.monotonic(), self.moves
         ends = [ends] if isinstance(ends, State) else list(ends)
-        now = [tuple(end.pads[base.tick:]) for end in ends]
-        here = base if base.kept else self.again([base])[0]
+        if not ends:
+            return Reach()
+        bases = [base] if isinstance(base, State) else list(base)
+        begun, whole = [one.pads for one in bases], [end.pads for end in ends]
+        from_ = [next((at for at, pads in enumerate(begun) if way[:len(pads)] == pads), None) for way in whole]
+        if None in from_:
+            raise ValueError(f'{ends[from_.index(None)]} did not begin at {"that state" if len(bases) == 1 else "any of those states"}')
+        now = [way[len(begun[at]):] for way, at in zip(whole, from_)]
+        here = [one if one.kept else self.again([one])[0] for one in bases]
+        heights = np.array([end.y for end in ends])
         for _ in range(rounds):
             if seconds is not None and time.monotonic() - began > seconds:
                 break
             moves = [tuple(move) for pads in now for move in [pads[:-1], pads[:-2]] + [varied(rng, pads) for _ in range(tries - 2)]]
             moves = [move or (self.neutral,) for move in moves]
-            e = self.ask(here, moves)
             whose = np.arange(len(moves)) // tries
+            e = self.ask_each([(here[from_[index]], moves[index * tries:(index + 1) * tries]) for index in range(len(ends))])
             like = np.array([[end['broken_targets'], end['jumps_used'], end['ground_or_air']] for end in ends])[whose]
             good = e.ok & (e.alive | e.won) & (e.broken_targets & like[:, 0] == like[:, 0]) & (e.jumps_used <= like[:, 1]) & (e['ground_or_air'] <= like[:, 2])
+            good &= (like[:, 2] == 1) | (np.abs(e.y - heights[whose]) < 12)
             if done is not None:
                 good &= np.asarray(done(e), bool)
             for index in range(len(ends)):
@@ -714,11 +783,11 @@ class Lab:
                 if len(mine):
                     # One no later is somewhere else to look from.
                     best = mine[np.argmin(e.tick[mine])]
-                    if e.tick[best] <= here.tick + len(now[index]):
-                        now[index] = moves[best][:e.tick[best] - here.tick]
-        if here is not base:
-            self.free(here)
-        out = Reach(sorted(self.again([State(end.fields, base, pads) for end, pads in zip(ends, now)]), key=lambda state: state.tick))
+                    at = here[from_[index]].tick
+                    if e.tick[best] <= at + len(now[index]):
+                        now[index] = moves[best][:e.tick[best] - at]
+        self.free(*(one for one, was in zip(here, bases) if one is not was))
+        out = Reach(sorted(self.again([State(end.fields, bases[at], pads) for end, at, pads in zip(ends, from_, now)]), key=lambda state: state.tick))
         out.asked, out.seconds = self.moves - asked, time.monotonic() - began
         if out:
             out.why = f'there at tick {out[0].tick}, {min(end.tick for end in ends) - out[0].tick} sooner'
@@ -790,15 +859,17 @@ class Lab:
         self.free(*(state for state in front if state not in starts))
         return found
 
-    def legs(self, width=150, ticks=360, told=None):
+    def legs(self, width=150, ticks=360, told=None, measure=True):
         """What it takes from each target to each other: {None: {target: ticks}, 0: {...}, ...}, None the start.
 
         From where a target is, the fighter is put in the air at rest with its air jump, facing either way, soon after the
-        start: a leg as a rough price, on a course that moves rougher still. It is measured once for a start and kept."""
+        start: a leg as a rough price, on a course that moves rougher still. It is measured once for a start and kept; without `measure`, None where it has not been."""
         name = f'legs-3-{self.start.id}-{self.session.executable_sha256[:12]}-{width}-{ticks}.json'
         path = KEPT / 'ways' / name
         if path.exists():
             value = json.loads(path.read_text())
+        elif not measure:
+            return None
         else:
             value = {'null': self.soonest(self.begin, width=width, ticks=ticks)}
             for target, (x, y) in self.target_positions(130).items():
@@ -848,7 +919,7 @@ class Lab:
                         heapq.heappush(heap, (beyond, ticks, gone | 1 << target, (*order, target)))
         return out
 
-    def tour(self, order=None, legs=None, spots=None, each=False, land=True, missing=400):
+    def tour(self, order=None, legs=None, spots=None, each=False, land=True, missing=400, strict=False):
         """A measure of all that is left of the course, a function of Ends, in ticks: the way to some target and then
         the least that `legs` adds up to for the rest from there, for whichever target comes out least.
 
@@ -856,6 +927,10 @@ class Lab:
         be of the whole course. Held to an `order` of the ten it is at its best: of one way round, at one width and in
         one time, `reach(lab.begin, range(10), toward=lab.tour(order), width=200, ticks=900)` came in at tick 688, where
         a reach to each target in turn came in at 929 and a tour of any order at 866.
+
+        `spots` are as for `way`. Give those of the targets that are to be shot: a search told of every shot there is
+        (`lab.spots()`) crowds where they are from and comes in later. With `strict` a state that broke a target out of
+        its turn is let go, where otherwise what breaks on the way is so much the better.
 
         With `each`, a row more to every target as the next. Change `legs` to have your own say in it: a leg priced
         high is not taken, and a copy with a few entries made better known is worth the making."""
@@ -865,6 +940,7 @@ class Lab:
             # Only onward: to the next, or to one after it where those between are broken.
             legs = {a: {b: legs.get(a, {}).get(b, missing) for b in order[(order.index(a) + 1 if a is not None else 0):]} for a in [None, *order]}
             missing = 5 * MANY
+        turns = {sum(1 << goal for goal in order[:gone]) for gone in range(TARGETS + 1)} if strict and order is not None else None
         spots = {goal: tuple(tuple(place[:2]) for place in places) for goal, places in (spots or {}).items() if places}
         whole = (1 << TARGETS) - 1
         price = np.array([[legs.get(a, {}).get(b, missing) for b in range(TARGETS)] for a in range(TARGETS)], float)
@@ -888,6 +964,8 @@ class Lab:
                     rows[goal, still] = np.where(np.isfinite(far), far, MANY) * rate + rest[gone[still] | 1 << goal, goal]
             cost = np.where(gone == whole, 0.0, rows.min(0))
             lost = MANY * np.minimum(self.short(e) / FAR_SHORT, 1.0) * (e.targets > 1) if land else 0.0
+            if turns is not None:
+                lost = lost + np.where(np.isin(e.broken_targets, list(turns)), 0.0, np.inf)
             return np.vstack([cost + lost, rows + lost]) if each else cost + lost
         measure.rate = rate
         return measure
@@ -902,17 +980,24 @@ class Lab:
 
         A state goes on with the route's pads from where the route, with as many targets left, was nearest to it
         in place and speed, and from `offsets` ticks to either side: a tick or two is often what the other way
-        in was out by."""
-        states = [states] if isinstance(states, State) else list(states)
+        in was out by. Only those go on that break the route's next target about when it would."""
+        states = [state for state in ([states] if isinstance(states, State) else states) if not state.over]
         pads = route.pads if isinstance(route, State) else tuple(route)
         trace, asks = self.trace(pads), []
+        ticks = [one.tick for one, before in zip(trace[1:], trace) if one.targets < before.targets]
         for state in states:
             like = [one for one in trace if one.targets == state.targets]
             if not like:
                 continue
             at = min(like, key=lambda one: math.hypot(one.x - state.x, one.y - state.y) +
                      4 * math.dist(one['velocity'], state['velocity'])).tick
-            asks.append((state, [pads[at + offset:] for offset in offsets if 0 <= at + offset < len(pads)]))
+            rests = [pads[at + offset:] for offset in offsets if 0 <= at + offset < len(pads)]
+            following = next((tick for tick in ticks if tick > like[-1].tick), None)
+            if rests and following is not None:
+                ahead = self.look(state, [rest[:following - at + 30] for rest in rests])
+                rests = [rest for rest, end in zip(rests, ahead) if end is not None and end.targets < state.targets]
+            if rests:
+                asks.append((state, rests))
         ends = [end for answers in self.look_all(asks) for end in answers if end is not None and (end.won or not end.over)]
         out = Reach()
         if not ends:
@@ -991,9 +1076,56 @@ class Lab:
         `step` apart, still or with a speed (`drift`, forward, and `rising`, as `put`), and what breaks only at
         another speed is not in the answer. The `follow` ticks after the move are waited out, for a projectile.
         `after` is a state to ask at, for what moves and what is already broken."""
+        base = self._then(after)
+        found = list(self._sweep(base, [target], move, step, facing, follow, drift, rising))
+        cuts = range(1, len(move) + follow + 1)
+        e = self.ask(base, [pads[:cut] for _, pads, _ in found for cut in cuts])
+        took = e.broke(target).reshape(len(found), -1).argmax(1) + 1 if found else []
+        self.free(base)
+        return sorted(((*place, int(ticks)) for (place, _, _), ticks in zip(found, took)), key=lambda entry: entry[3])
+
+    def hits(self, moves=None, targets=None, step=8.0, facing=(1, -1), after=None, follow=30, drift=0.0, rising=0.0):
+        """What each of `moves` (default: every attack and special of `presses`) breaks, and from where: {the targets
+        it breaks, as a tuple: [(x, y, facing, which move)]}, the move by its place in the list. As `where` in all else,
+        which asks one move of one target and says how soon.
+
+        For a target no way is found to, or two that one move might break; a rising or falling fighter's moves
+        reach otherwise than a still one's, so ask at a speed as well (`rising=-2`)."""
+        moves = self.attacks() if moves is None else moves
+        base, out = self._then(after), defaultdict(list)
+        wanted = [target for target in (range(TARGETS) if targets is None else targets) if target not in base.broken]
+        for index, move in enumerate(moves):
+            for place, _, broken in self._sweep(base, wanted, move, step, facing, follow, drift, rising):
+                out[tuple(target for target in range(TARGETS) if broken >> target & 1)].append((*place, index))
+        self.free(base)
+        return dict(sorted(out.items()))
+
+    def attacks(self, hold=4):
+        """The moves of `presses` that press A or B: a list."""
+        both = R.RECORD.unpack(self.pad(('A', 'B')).record)[0] & ~R.RECORD.unpack(self.neutral.record)[0]
+        return [move for move in self.presses(hold) if R.RECORD.unpack(move[0].record)[0] & both]
+
+    def spots(self):
+        """{target: places} from which the fighter's plain special breaks it from far off, for `way` and `tour`; none for
+        a fighter that has no such shot. Measured once for a start and kept. A target behind another is not in it."""
+        path = KEPT / 'ways' / f'spots-2-{self.start.id}-{self.session.executable_sha256[:12]}.json'
+        if not path.exists():
+            found, at, press = {}, self.target_positions(130), self.pad(('B',))
+            shoots = self.ask(self.begin, [[press] + [self.neutral] * wait for wait in range(60)]).flying.any()
+            for targets, places in (self.hits([[press]], follow=60) if shoots else {}).items():
+                for target in targets:
+                    found.setdefault(target, []).extend((x, y) for x, y, *_ in places)
+            found = {target: sorted(set(places)) for target, places in found.items() if max(math.dist(place, at[target]) for place in places) > 40}
+            tidy.publish(path, json.dumps(found) + '\n')
+        return {int(target): [tuple(place) for place in places] for target, places in json.loads(path.read_text()).items()}
+
+    def _then(self, after):
         after = after or self.root
-        base = self.keep(after, [[self.neutral] * max(0, 130 - after.tick)])[0]
-        grid = self._ways.grid(int(self._ways.sample(base.tick)))
+        return self.keep(after, [[self.neutral] * max(0, 130 - after.tick)])[0]
+
+    def _sweep(self, base, wanted, move, step, facing, follow, drift, rising):
+        """((x, y, facing), pads, targets broken) of each place that `move` breaks one of `wanted` from."""
+        grid, wants = self._ways.grid(int(self._ways.sample(base.tick))), sum(1 << target for target in wanted)
         # (Rows twice as close as columns: what a flat shot hits it hits from a narrow band of heights, a long way along.)
         i, j = np.meshgrid(np.arange(grid.width * CELL // step, dtype=int), np.arange(2 * grid.height * CELL // step, dtype=int))
         i, j = i.ravel(), j.ravel()
@@ -1001,26 +1133,23 @@ class Lab:
         x, y = grid.x0 + 2 + i * step, grid.y0 + 2 + j * step / 2
         open_ = (grid.cells(x, y, lifts=1) >= 0) & np.isfinite(self.distance((self.root.x, self.root.y + 6), x, y, base.tick))
         cells = set(zip(i[open_].tolist(), j[open_].tolist()))
-        whole, places, moves, hits = tuple(move) + (self.neutral,) * follow, [], [], []
+        whole = tuple(move) + (self.neutral,) * follow
         # A third of them first, then those about any that did: the places that do lie together. Along
         # diagonals, for a flat shot's lie in one row.
         asking = {(i, j) for i, j in cells if not (i + j) % 3}
         asked = set()
         while asking:
-            fresh = [(float(grid.x0 + 2 + i * step), float(grid.y0 + 2 + j * step / 2), side) for i, j in sorted(asking) for side in facing]
+            order = sorted(asking)
+            fresh = [(float(grid.x0 + 2 + i * step), float(grid.y0 + 2 + j * step / 2), side) for i, j in order for side in facing]
             tried = [(self.put(x, y, side, whole[0], drift * side, rising), *whole[1:]) for x, y, side in fresh]
             e = self.ask(base, tried)
-            did = np.flatnonzero(e.ok & e.broke(target)).tolist()
-            hits += [len(places) + index for index in did]
-            places, moves, asked = places + fresh, moves + tried, asked | asking
-            order = sorted(asking)
+            broken = e.broken_targets.astype(int) & ~base['broken_targets']
+            did = np.flatnonzero(e.ok & (broken & wants > 0)).tolist()
+            for index in did:
+                yield fresh[index], tried[index], int(broken[index])
+            asked |= asking
             asking = {(order[index // len(facing)][0] + di, order[index // len(facing)][1] + dj)
                       for index in did for di in (-1, 0, 1) for dj in (-1, 0, 1)} & cells - asked
-        cuts = range(1, len(whole) + 1)
-        e = self.ask(base, [moves[hit][:cut] for hit in hits for cut in cuts])
-        took = e.broke(target).reshape(len(hits), -1).argmax(1) + 1 if hits else []
-        self.free(base)
-        return sorted(((*places[hit], int(ticks)) for hit, ticks in zip(hits, took)), key=lambda entry: entry[3])
 
     # ------------------------------------------------------------------
     # The course
@@ -1188,8 +1317,54 @@ class Lab:
         pads = pads.pads if isinstance(pads, State) else tuple(pads)
         if placed(pads):
             raise ValueError('a route cannot put the fighter somewhere')
-        tidy.publish(path, json.dumps(R.Route(self.start.id, pads).to_json()) + '\n')
+        tidy.publish(path, json.dumps(R.Route(self.start.id, self.whole(pads)).to_json()) + '\n')
         return Path(path)
+
+    def whole(self, pads):
+        """The pads of a way that breaks the last target, to the tick its time stands on and no further, which
+        is a route's end to every tool; those of any other way as they are."""
+        end = self.look(self.root, [tuple(pads) + (self.neutral,) * LAST])[0]
+        return tuple(pads) if end is None or not end.won else end.pads[:end.tick]
+
+    def splice(self, *routes, most=400):
+        """The soonest way to be had of several routes by going on from some tick of one as another does: its pads,
+        or the soonest of them as it was. For what two searches found in different stretches of a route.
+
+        The `most` likeliest joins are tried, those where the two are nearest in place and speed with the same
+        targets broken and something to be gained, and then joins to what came of that."""
+        routes = [route.pads if isinstance(route, State) else tuple(route) for route in routes]
+        traces = [self.trace(route) for route in routes]
+        won = [at for at, trace in enumerate(traces) if trace[-1].won]
+        if not won:
+            raise ValueError('none of these breaks all ten targets')
+        at = min(won, key=lambda one: traces[one][-1].tick)
+        best, best_trace, better = routes[at], traces[at], True
+        def columns(trace):
+            return np.array([(one.tick, one['broken_targets'], one.x, one.y, *(4 * v for v in one['velocity']), 8 * one['jumps_used'], 8 * one['ground_or_air'])
+                             for one in trace if one.tick >= self.begin.tick and not one.over], float)
+        while better:
+            joins = []
+            for front in range(len(routes) + 1):
+                for rear in [*won, len(routes)]:
+                    if front == rear:
+                        continue
+                    a, b = (columns(best_trace if one == len(routes) else traces[one]) for one in (front, rear))
+                    ends = (best_trace if rear == len(routes) else traces[rear])[-1].tick
+                    # What the join comes to if it holds: a's ticks and then b's.
+                    total = a[:, None, 0] + ends - b[None, :, 0]
+                    apart = np.where((a[:, None, 1] == b[None, :, 1]) & (total < best_trace[-1].tick), np.abs(a[:, None, 2:] - b[None, :, 2:]).sum(2), np.inf)
+                    for i, j in zip(*np.unravel_index(np.argsort(apart, axis=None)[:most], apart.shape)):
+                        if np.isfinite(apart[i, j]):
+                            joins.append((float(apart[i, j]), front, rear, int(a[i, 0]), int(b[j, 0])))
+            named = [*routes, best]
+            tried = [named[front][:i] + named[rear][j:] + (self.neutral,) * 8 for _, front, rear, i, j in sorted(joins)[:most]]
+            ends = [end for end in self.look(self.root, tried) if end is not None and end.won] if tried else []
+            soonest = min(ends, key=lambda end: end.tick, default=None)
+            better = soonest is not None and soonest.tick < best_trace[-1].tick
+            if better:
+                best = soonest.pads[:soonest.tick]
+                best_trace = self.trace(best)
+        return best
 
     def check(self, pads):
         """A route run whole in a process of its own: route.RouteResult. A claim is what this says."""
