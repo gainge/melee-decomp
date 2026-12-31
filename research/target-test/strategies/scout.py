@@ -30,11 +30,11 @@ def search(lab, args, best):
     minutes = lambda: f'{(time.monotonic() - began) / 60:6.1f} min  '
     legs = lab.legs(told=lambda target, row: print(f'{minutes()}measured the legs from {target}', flush=True))
     prices, taken, tried = {at: dict(row) for at, row in legs.items()}, set(), set()
-    first, last, fewest, patience = lab.begin.tick, 1200, 10, 1.5
+    first, last, fewest, patience = lab.begin.tick, 1 << 30, 10, 1.5
     if best is not None and not lab.check(best).remaining_targets:
         last, fewest = max(lab.breaks(best).values()), 0
     while True:
-        priced, order = next(((ticks, order) for ticks, order in lab.orders(200, prices) if order not in tried and first + 0.9 * ticks < last), (0, None))
+        priced, order = next(((ticks, order) for ticks, order in lab.orders(400, prices) if order not in tried and first + 0.9 * ticks < last), (0, None))
         if order is None:
             width, patience, tried = int(width * 1.6), patience + 0.5, set()
             continue

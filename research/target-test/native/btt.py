@@ -325,6 +325,9 @@ def show(args):
     simulator()
     start, route = start_and_route(args.route)
     with Lab(start, build=BUILD, workers=1) as lab:
+        if args.ticks:
+            print(see.ticks_text(lab, route.pads, *args.ticks))
+            return
         value = see.run(lab, route.pads)
         text = said(lab.check(route.pads))
         if args.out:
@@ -586,6 +589,7 @@ def main(argv=None):
     one = commands.add_parser('show', help='what a route does: its breaks, where its time goes, its actions')
     one.add_argument('route', metavar='START|ROUTE')
     one.add_argument('--out', type=Path, help='a picture of the way it went')
+    one.add_argument('--ticks', nargs=2, type=int, metavar=('FROM', 'TO'), help='the state after each of these ticks instead')
     one.add_argument('--json', action='store_true')
     commands.add_parser('python', help='run a script (or -c, or - for stdin) on the search API')
     one = commands.add_parser('replay', help='play a route and say what it comes to')

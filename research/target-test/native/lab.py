@@ -46,6 +46,7 @@ there can be; the default is what the memory now free has room for.
 """
 from collections import defaultdict
 from functools import cached_property
+import heapq
 import json
 import math
 import os
@@ -365,8 +366,12 @@ class Lab:
 
     def place(self, x, y, facing=1, drift=0.0, rising=0.0, after=None, stand=False):
         """A kept state with the fighter put at a place. `after` is the state it is taken from (what is broken,
-        where moving things are), else soon after the start. With `stand`, once it has landed on what is under it."""
+        where moving things are), else soon after the start. With `stand`, once it has landed on what is under it.
+        A place inside solid ground is refused; `put`, being a pad, cannot tell, and what it answers from there means nothing."""
         after = after or self.root
+        ways = self._ways
+        if ways.grid(int(ways.sample(max(after.tick, 130)))).cells(x, y)[()] < 0:
+            raise ValueError(f'({x}, {y}) is inside the ground or off the course')
         wait = max(0, 130 - after.tick) if after is self.root else 0
         first = [self.neutral] * wait + [self.put(x, y, facing, None, drift, rising)]
         if not stand:
@@ -757,7 +762,7 @@ class Lab:
         self.free(*(state for ends in done.values() if isinstance(ends, Reach) and id(ends) not in last for state in ends))
         return out
 
-    def soonest(self, starts, goals=None, width=150, ticks=240, moves=None):
+    def soonest(self, starts, goals=None, width=150, ticks=360, moves=None):
         """{target: ticks} to each of `goals` (default: all still standing) from the first of some states, each by
         itself and with nothing asked of what follows: one search for all of them, its width shared. One it did not
         come to is not in the answer. What a leg takes when it is a leg of a route is mostly more."""
@@ -765,7 +770,7 @@ class Lab:
         goals = [goal for goal in (range(TARGETS) if goals is None else goals) if goal not in starts[0].broken]
         moves = [tuple(move) for move in moves or self.presses()]
         matters, first, found = self.matters(moves), min(state.tick for state in starts), {}
-        measures, front = {goal: self.way(goal, land=False) for goal in goals}, starts
+        measures, front = {goal: self.way(goal) for goal in goals}, starts
         while front and front[0].tick < first + ticks and measures:
             e = self.ask(front, moves, matters)
             for goal in list(measures):
@@ -785,12 +790,12 @@ class Lab:
         self.free(*(state for state in front if state not in starts))
         return found
 
-    def legs(self, width=150, ticks=240, told=None):
+    def legs(self, width=150, ticks=360, told=None):
         """What it takes from each target to each other: {None: {target: ticks}, 0: {...}, ...}, None the start.
 
         From where a target is, the fighter is put in the air at rest with its air jump, facing either way, soon after the
         start: a leg as a rough price, on a course that moves rougher still. It is measured once for a start and kept."""
-        name = f'legs-{self.start.id}-{self.session.executable_sha256[:12]}-{width}-{ticks}.json'
+        name = f'legs-3-{self.start.id}-{self.session.executable_sha256[:12]}-{width}-{ticks}.json'
         path = KEPT / 'ways' / name
         if path.exists():
             value = json.loads(path.read_text())
@@ -805,24 +810,43 @@ class Lab:
             tidy.publish(path, json.dumps(value) + '\n')
         return {None if key == 'null' else int(key): {int(goal): took for goal, took in row.items()} for key, row in value.items()}
 
+    @staticmethod
+    def _rest(price, allowed=None):
+        """[targets gone, the one it is at] = the least that `price` ([from][to]) adds up to for the rest. `allowed(place,
+        target)` is whether a target may be the one gone to so many places into the order."""
+        whole = (1 << TARGETS) - 1
+        rest = np.zeros((1 << TARGETS, TARGETS))
+        for gone in range(whole - 1, 0, -1):
+            onward = [slot for slot in range(TARGETS) if not gone >> slot & 1 and (allowed is None or allowed(gone.bit_count(), slot))]
+            rest[gone] = (price[:, onward] + [rest[gone | 1 << slot, slot] for slot in onward]).min(1) if onward else np.inf
+        return rest
+
     def orders(self, count=10, legs=None, first=(), last=(), missing=400):
         """The orders of the targets that `legs` adds up to least for: [(ticks, order)]. `first` and `last` are targets it
-        must begin and end with, in order. A leg not known costs `missing`. They are for `compare`, which plays them."""
-        legs = legs or self.legs()
-        def leg(a, b):
-            return legs.get(a, {}).get(b, missing)
-        # {(targets gone to, the one it is at): the best few ways there}
-        ways = {(frozenset(), None): [(0, ())]}
-        for place in range(TARGETS):
-            following = defaultdict(list)
-            for (gone, at), some in ways.items():
-                for target in set(range(TARGETS)) - gone:
-                    if place < len(first) and target != first[place] or (place >= TARGETS - len(last)) != (target in last) or \
-                            target in last and target != last[place - TARGETS + len(last)]:
-                        continue
-                    following[gone | {target}, target] += [(ticks + leg(at, target), (*order, target)) for ticks, order in some]
-            ways = {key: sorted(some)[:count] for key, some in following.items()}
-        return sorted(way for some in ways.values() for way in some)[:count]
+        must begin and end with, in order. A leg not known costs `missing`. They are for `compare` and `tour`, which play them."""
+        legs, first, last = legs or self.legs(), list(first), list(last)
+        def allowed(place, target):
+            if place < len(first):
+                return target == first[place]
+            if place >= TARGETS - len(last):
+                return target == last[place - TARGETS + len(last)]
+            return target not in first and target not in last
+        price = np.array([[legs.get(a, {}).get(b, missing) for b in range(TARGETS)] for a in [*range(TARGETS), None]], float)
+        rest = self._rest(price[:TARGETS], allowed)
+        # The rest being known to the tick, whole orders come off the heap best first and no other is looked at for long.
+        heap, out = [(0.0, 0.0, 0, ())], []
+        while heap and len(out) < count:
+            total, so_far, gone, order = heapq.heappop(heap)
+            if len(order) == TARGETS:
+                out.append((int(total), order))
+                continue
+            for target in range(TARGETS):
+                if not gone >> target & 1 and allowed(len(order), target):
+                    ticks = so_far + price[order[-1] if order else TARGETS, target]
+                    beyond = ticks + rest[gone | 1 << target, target]
+                    if beyond < math.inf:
+                        heapq.heappush(heap, (beyond, ticks, gone | 1 << target, (*order, target)))
+        return out
 
     def tour(self, order=None, legs=None, spots=None, each=False, land=True, missing=400):
         """A measure of all that is left of the course, a function of Ends, in ticks: the way to some target and then
@@ -843,11 +867,8 @@ class Lab:
             missing = 5 * MANY
         spots = {goal: tuple(tuple(place[:2]) for place in places) for goal, places in (spots or {}).items() if places}
         whole = (1 << TARGETS) - 1
-        rest = np.zeros((1 << TARGETS, TARGETS))       # [targets gone, the one it is at]
         price = np.array([[legs.get(a, {}).get(b, missing) for b in range(TARGETS)] for a in range(TARGETS)], float)
-        for gone in range(whole - 1, 0, -1):
-            onward = [slot for slot in range(TARGETS) if not gone >> slot & 1]
-            rest[gone] = (price[:, onward] + [rest[gone | 1 << slot, slot] for slot in onward]).min(1)
+        rest = self._rest(price)
         # What a unit of way is in ticks, by the legs themselves.
         places, pairs = self.target_positions(130), [(a, b) for a in legs if a is not None for b in legs[a]]
         ways = np.array([float(self.distance(b, *places[a], 130)) for a, b in pairs])
@@ -973,10 +994,11 @@ class Lab:
         after = after or self.root
         base = self.keep(after, [[self.neutral] * max(0, 130 - after.tick)])[0]
         grid = self._ways.grid(int(self._ways.sample(base.tick)))
-        i, j = np.meshgrid(np.arange(grid.width * CELL // step, dtype=int), np.arange(grid.height * CELL // step, dtype=int))
+        # (Rows twice as close as columns: what a flat shot hits it hits from a narrow band of heights, a long way along.)
+        i, j = np.meshgrid(np.arange(grid.width * CELL // step, dtype=int), np.arange(2 * grid.height * CELL // step, dtype=int))
         i, j = i.ravel(), j.ravel()
         # Somewhere the fighter could be: joined to where it starts.
-        x, y = grid.x0 + 2 + i * step, grid.y0 + 2 + j * step
+        x, y = grid.x0 + 2 + i * step, grid.y0 + 2 + j * step / 2
         open_ = (grid.cells(x, y, lifts=1) >= 0) & np.isfinite(self.distance((self.root.x, self.root.y + 6), x, y, base.tick))
         cells = set(zip(i[open_].tolist(), j[open_].tolist()))
         whole, places, moves, hits = tuple(move) + (self.neutral,) * follow, [], [], []
@@ -985,7 +1007,7 @@ class Lab:
         asking = {(i, j) for i, j in cells if not (i + j) % 3}
         asked = set()
         while asking:
-            fresh = [(float(grid.x0 + 2 + i * step), float(grid.y0 + 2 + j * step), side) for i, j in sorted(asking) for side in facing]
+            fresh = [(float(grid.x0 + 2 + i * step), float(grid.y0 + 2 + j * step / 2), side) for i, j in sorted(asking) for side in facing]
             tried = [(self.put(x, y, side, whole[0], drift * side, rising), *whole[1:]) for x, y, side in fresh]
             e = self.ask(base, tried)
             did = np.flatnonzero(e.ok & e.broke(target)).tolist()

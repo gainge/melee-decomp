@@ -65,6 +65,8 @@ searched wide. A wider search or an earlier start mostly ends sooner, not always
 - **The controller works before the clock.** `lab.begin` is tick 84; the match timer starts at
   tick 125. What is done in the forty ticks between is free, and good runs break a target in them.
   A time is the ticks after 125, sixty to the second.
+- **A strategy left to run beats an idle processor.** Once there is a whole route, `rework` on it with a worker or two
+  goes on finding ticks while you think about the next idea, and an idea that beats it is a route to rework in turn.
 - **A run ends when the last target breaks.** The fighter need not survive it, so a target that
   can be reached and not come back from costs least at the end.
 - **Falling is death below the course**, and there is one life. `way` holds a state that can no longer land for
@@ -80,6 +82,8 @@ searched wide. A wider search or an earlier start mostly ends sooner, not always
   fighter at the wrong end for the next. Asking for two or three together (`reach(s, [8, 5, 1])`), or for a
   break that ends on the way to the next (`way(8, then=5)`), has found much that single legs did not.
 - **The C-stick does nothing** in a single-player mode: aerials are A and the stick.
+- **A target stops a shot** like a wall does until it is broken: `where(3, move, after=...)` a state with the one in front
+  gone finds places that asking at the start does not.
 - **Facing matters** to a projectile and to most attacks, and turning takes a tilt of the stick.
 - **A landing holds the fighter**, for longest after a special or an air dodge.
 - **Some courses move.** `map` gives lifts a timetable, and `map` and `where` answer for a tick (`--tick`,
@@ -95,6 +99,10 @@ A reach that fails says why, and shows the state that came nearest. What that ha
   `done=lambda e: e.broke(8) & (e.jumps_used < 2)`. (`Ends.names` lists all that can be asked of a state.)
 - **The target is broken from elsewhere**: through a wall, or by a shot. `where` finds the places and `spots=` has
   `way` go to them.
+- **It turns on a tick.** A shot from a jump, a dodge into a landing: say the motion and ask it at every timing, thousands in a
+  second. `lab.ask(s, [[jump] + [drift] * t + [shoot] + [lab.neutral] * 40 for t in range(30) for drift in sticks])`, and
+  `ends[ends.broke(3)]` are those that did. What comes of it is as good a start for a `reach` as any.
+- **It has to dive.** Where the way goes under the course a state counts as lost: `way(..., land=False)`.
 - **The moves lack an input.** No width finds what no move does. `presses` is plain: it has no
   tether, no smash, no steered special, and changes its mind every four ticks. Try `presses(2)`, or add
   the pads you mean.

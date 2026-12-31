@@ -234,9 +234,18 @@ def run_text(value, said):
 
 
 def legs_text(table, orders):
-    rows = ['ticks to each target from each other, by itself and from rest (- : not within 240)', '', '  from' + ''.join(f'{to:>5}' for to in range(10))]
+    rows = ['ticks to each target from each other, by itself and from rest (- : not within 360)', '', '  from' + ''.join(f'{to:>5}' for to in range(10))]
     rows += [f'{"start" if at is None else at:>6}' + ''.join(f'{row.get(to, "-"):>5}' for to in range(10)) for at, row in table.items()]
     return '\n'.join(rows + ['', 'orders this adds up to least for:'] + [f'{ticks:>6}  {",".join(map(str, order))}' for ticks, order in orders])
+
+
+def ticks_text(lab, pads, first, last):
+    names, rows = actions(lab), ['  tick        x        y      vx      vy  jumps used  acts  action']
+    for state in lab.trace(pads)[max(first, 1) - 1:last]:
+        vx, vy = state['velocity']
+        rows.append(f'{state.tick:>6} {state.x:>8.1f} {state.y:>8.1f} {vx:>7.2f} {vy:>7.2f} {state["jumps_used"]:>11}  {"yes" if can_act(state.fields) else "no":<4}  '
+                    f'{names.get(state["motion_id"], state["motion_id"])}{"" if state.standing else " (air)"}, targets left {sorted(set(range(10)) - state.broken)}')
+    return '\n'.join(rows)
 
 
 def fighter(lab):
