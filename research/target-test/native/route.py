@@ -15,7 +15,7 @@ schedule or conversion error stops here rather than at capture import.
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import cached_property, lru_cache
 import hashlib
 import json
@@ -346,10 +346,10 @@ class RouteResult:
     match_frames: int
     timer_seconds: int
     timer_subframes: int
-    terminal_json: bytes | None
-    stdout: bytes
+    terminal_json: bytes | None = field(repr=False)
+    stdout: bytes = field(repr=False)
     seconds: float
-    console: tuple[bytes, ...] = ()
+    console: tuple[bytes, ...] = field(default=(), repr=False)
 
     @property
     def centiseconds(self):

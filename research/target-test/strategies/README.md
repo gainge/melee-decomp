@@ -27,7 +27,8 @@ def search(lab, args, best):
 ```
 
 `lab` is the simulator ([`lab.py`](../native/lab.py) says what it can do), `args` its flags
-(what follows a bare `--` is in `args.rest`, `args.output` is a folder of its own),
+(`args.output` is a folder of its own; one that starts another tool sets `PASSES_ON`, and what follows a bare
+`--` is then in `args.rest` for it),
 `best` the pads of the route given with `--route`, or None. Yield a route whenever one looks
 better than the last, and go on: the clock (`--minutes`) or Ctrl-C ends the search wherever it
 is. What it yields need not be right: the runner plays each route from

@@ -90,6 +90,8 @@ def questions(build, assets):
         nowhere = lab.reach(near, done=lambda e: e.y > 1e6, toward=lambda e: -e.y, width=10, ticks=20)
         assert not nowhere and nowhere.why and nowhere.nearest and len(lab._arena._free) == held
 
+        # Short of time or room it gives what it has and says so.
+        assert 'seconds' in lab.reach(near, done=lambda e: e.y > 1e6, seconds=0).why
         path = lab.save(Path(folder) / 'found.json', found)
         assert [state.fields for state in lab.load(path)] == [state.fields for state in found]
         route = lab.write(Path(folder) / 'route.json', pads)
@@ -108,8 +110,12 @@ def questions(build, assets):
         base = lab.play([lab.neutral] * 130)
         assert goal in lab.look(base, [[lab.put(px, py, side, lab.pad(('A',)))] + [lab.neutral] * (took - 1)])[0].broken
         assert lab.picture(Path(folder) / 'course.png', routes=[pads], places=places).read_bytes()[:4] == b'\x89PNG'
+        assert any(one['strikes'] and one['vx'] > 0 for one in lab.flight(base, [lab.pad(('B',))] + [lab.neutral] * 30))
+        assert lab.names[lab.look(put, [[lab.pad(('A',))] * 2])[0]['motion_id']] == 'AttackAirN'
         far = lab.distances(lab.begin)
         assert all(far[slot] == lab.distance(slot, [lab.begin.x], [lab.begin.y], lab.begin.tick)[0] for slot in far if far[slot])
+    with Lab(START, build=build, assets=assets, workers=2, slots=64) as lab:
+        assert 'not room' in lab.reach(lab.begin, 3, ticks=40).why
 
 
 def strategies(build, assets):
