@@ -372,6 +372,7 @@ def main(argv=None):
             if row.get('event') in ('tried', 'base') and row.get('order'):
                 tried.add(tuple(row['order']))
     stale = 0       # asks answered since the base last changed
+    asks = 0        # searches begun, by which each is named: `tried` has a near miss's endings before they are asked
     while time.time() - began < args.hours * 3600:
         sooner = known(base, reached, corpus([*args.known, out])) if args.known else ()
         if sooner:
@@ -389,7 +390,8 @@ def main(argv=None):
                 # placed, which the stage after shows. Past that it is never far behind, and at the last stage sooner.
                 last_stage = len(order)
                 deadlines = [1 << 30] * (judged - 1) + [reached[stage] + (LATE if stage == judged else SLACK) for stage in range(judged, last_stage)] + [reached[last_stage] - GAIN]
-                name = f'try-{number:02d}-{len(tried):03d}'
+                asks += 1
+                name = f'try-{number:02d}-{asks:03d}'
                 frontier = out / f'frontiers-{number:02d}' / f'stage-{first:02d}.pkl' if first else None
                 if near:
                     # Another ending of a near miss, from its own frontier: only its end is held to the base's.

@@ -4,7 +4,7 @@
 The order model (frame_orders.Costs) adds up pairs of targets, each a place to go to and to go on from. A throw is neither:
 it takes the fighter a pull and a moment, it can break several targets, and they fall behind the fighter as it goes on. On
 Samus's course over a thousand places throw a Beam Sword that takes the three targets of the right side, and no sum of pairs
-says so; the first of Peach's loop there ran two days of host time on orders that took them one at a time.
+says so; Peach's first loop there spent some eighteen hours on orders that took them one at a time.
 
 Here the whole course is reckoned at once. From where the fighter is, a target is gone to, or an item come by on a floor on the
 way and thrown from a place the throw survey found (throw_survey's `volleys`), alone or with others; the soonest way to every
