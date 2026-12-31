@@ -1,7 +1,7 @@
 """Take a route that works and look for a better way through one stretch of it after another.
 
 A stretch begins at some tick of the route and has one to four targets in it. They are searched
-for afresh (`lab.reach`), in any order, what is found is trimmed (`lab.trim`), and the rest of the route is played from each of those (`lab.graft`). What does
+for afresh (`lab.reach`), in any order, what is found is trimmed (`lab.trim`), and the rest of the route is played from each of those with small changes (`lab.along`). What does
 not fit on to the rest is taken on through the targets after, for as long as it is not behind. A better route is trimmed as
 `tweak` does and is the route from then on.
 
@@ -91,7 +91,7 @@ def stretch(lab, rng, args, pads, trace, breaks, order):
             kept += ends
             if ends[0].tick > last + args.behind:
                 return None
-            wins = ends if not left else [state for state in lab.graft(ends, pads) if state.won]
+            wins = ends if not left else lab.along(ends, pads, tries=40, width=24, seconds=6)
             kept += wins
             routes = [state.pads for state in wins if state.won and max(lab.breaks(state).values()) <= max(breaks.values())]
             if routes:

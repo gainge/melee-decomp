@@ -40,6 +40,7 @@ from an M2 Pro with eight workers.
 | Can the same be done sooner? | `trim` | a second or two for a stretch |
 | Which of these orders, or these ways to begin? | `compare` | a `reach` to each leg they do not share |
 | Does the rest of that route still work from here? | `graft` | 0.1 seconds |
+| It does not quite: can its inputs be made to fit, or a way be found into it? | `along`, `join` | 1 to 20 seconds |
 | What is the best of these routes, joined? | `splice` | a second or two |
 | Can I go on from here later? | `save`, `load` | nothing: a script begins where the last one ended |
 
@@ -73,6 +74,11 @@ searched wide. A wider search or an earlier start mostly ends sooner, not always
   an edge, is a `done` (`lambda e: e.broke(8) & (e.x > 119)`), and has bettered routes that no wider search did.
 - **Try each attack on a target, not only the plain one.** Which may be cancelled into a jump, which reaches through a wall, which
   breaks two at once: `hits` says from where, and what follows soonest is the one to have.
+- **How it recovers is most of a leg.** Look at what follows a break (`show ROUTE --ticks A B`): a landing cuts short a shot's
+  lag and gives the jumps back, a wall to jump from or a special along the floor may save a long way round, and none of it is in the
+  measures (`way`, `climb` and `short` know no walls or ledges). A search goes where the measure falls, so give it the platform to land on
+  as a leg of its own. The largest gains here came of such a plan, and then of polishing it.
+- **A stick held through a landing's lag comes out of it as a walk**, one pressed afresh as a dash.
 - **What one search finds joins with what another did.** Several stretches at once, each on a worker or two, and `splice` or
   `graft` for the joins, make more of a computer than one search along the whole route.
 - **A strategy left to run beats an idle processor.** Once there is a whole route, `rework` on it with a worker or two
@@ -85,9 +91,10 @@ searched wide. A wider search or an earlier start mostly ends sooner, not always
 - **Jumps come back on the ground.** Two states at the same break differ in what can follow: one
   that stands, or has a jump left, may be worth several ticks. Hence `reach` returns many, and
   takes several to start from; carry more than one from leg to leg.
-- **A whole order is one search.** `lab.reach(lab.begin, range(10), toward=lab.tour(order), width=200, ticks=900)` carries
-  states at every stage at once, and came in a quarter sooner than the same order target by target. It works from any
-  state, for what is left. The table under it (`legs`) is measured from rest: correct a copy by what your own runs took.
+- **Two to four targets make a good stage.** Search them together, wide, by moves of two lengths, `trim` what is found, and go on from
+  many of its ends: that is what `stages` does with an order you give it, and has come in a fifth sooner than either one search of a whole order
+  (`lab.reach(lab.begin, range(10), toward=lab.tour(order))`, quicker to tell orders apart) or a search to each target by itself. A width of
+  200 answers a question; one of 1000 has been worth most of a second in a route. The table under it (`legs`) is measured from rest: correct a copy by what your own runs took.
 - **The soonest leg is not the soonest route.** Each target taken as soon as can be may leave the
   fighter at the wrong end for the next. Asking for two or three together (`reach(s, [8, 5, 1])`), or for a
   break that ends on the way to the next (`way(8, then=5)`), has found much that single legs did not.

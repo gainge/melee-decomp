@@ -200,8 +200,9 @@ class Landing:
                 continue
             left_, right, height, solid = floors.T[:, None, :]
             px, py, top, which = x[these, None], y[these, None], self.tops[row[these], None], row[these, None]
-            up = height - py
-            gap = np.maximum(0, np.maximum(left_ - px, px - right))
+            # What was measured is told to a step of height, and a floor's edge holds a fighter a little way off it.
+            up = height - py - 1.5 * STEP
+            gap = np.maximum(0, np.maximum(left_ - px, px - right) - 2.0)
             # Under solid ground the way up is round its end.
             under = (solid > 0) & (up > 0) & (gap == 0)
             gap = np.where(under, np.minimum(px - left_, right - px), gap)

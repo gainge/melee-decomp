@@ -6,8 +6,8 @@ a route with --route and it looks for a sooner one that breaks the targets in ab
 from --from-tick on; or an order with --order, from the start or after that tick of the route.
 It is slow: one to two seconds a tick of the route at a --beam of a hundred or two, more in
 proportion, and first some measuring for a course or a fighter it has not met (half a minute with eight workers, more with fewer). It
-says how fast it goes. At each target it comes to, the way so far is written (`leader.json`) and the rest of
-the route it was given is tried from there (`lab.graft`), so one that is stopped has not been for nothing.
+says how fast it goes. At each target it comes to, the way so far is written (`ticks.leader-N.json`, N targets broken) and the rest of
+the route it was given is tried from there (`lab.join`), so one that is stopped has not been for nothing.
 
     ./btt search fox@mario --strategy ticks --route R --from-tick 520 --minutes 3
     ./btt search fox@mario --strategy ticks --order 1,4,2,0,3,7,9,5,6,8 --beam 300
@@ -73,13 +73,16 @@ def search(lab, args, best):
                 pads = R.Route.from_json(json.loads(leader.read_text())).pads
                 breaks = lab.breaks(pads)
                 if breaks:
+                    # One to each target: a lead may be lost by the next, and is still somewhere to go on from.
+                    lab.write(out.with_suffix(f'.leader-{len(breaks)}.json'), pads)
                     print(f'{(time.monotonic() - began) / 60:6.1f} min  ' + ', '.join(f'{target} at {tick}' for target, tick in breaks.items()), flush=True)
                     yield pads
                     if best is not None:
                         here = lab.play(pads)
-                        for state in lab.graft(here, best)[:1]:
-                            yield state.pads
-                        lab.free(here)
+                        ends = lab.join(here, best, seconds=8) if not here.over else []
+                        if ends:
+                            yield ends[0].pads
+                        lab.free(here, *ends)
         if running.returncode:
             raise SystemExit(f'frame_beam.py stopped:\n{out.with_suffix('.log').read_text()[-1500:]}')
         for name in ('.json', '.until.json', '.reached.json'):

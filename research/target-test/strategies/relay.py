@@ -3,7 +3,7 @@
 `ticks` is the strongest search here for how to do something and takes a second or two a tick, so along a
 whole route it is slow and what it finds early waits for the end. This runs a few of them beside each other, each
 through a target or two of the route. What ways it finds are
-joined to the rest of the best route so far (`lab.graft`), or where none fits searched on from through the
+joined to the rest of the best route so far (`lab.join`), or where none fits searched on from through the
 targets after for as long as they are not behind, and a better route is trimmed a little and is what the next stretch is cut from.
 
     ./btt search fox@peach --strategy relay --route R --minutes 15
@@ -52,7 +52,7 @@ def search(lab, args, best):
             here = [state for state in here if state.tick <= latest + 8]
             if not here:
                 return []
-            whole = [state for state in here if state.won] or [state for state in lab.graft(here, pads) if state.won]
+            whole = [state for state in here if state.won] or lab.along(here, pads, slack=1, seconds=6)
             if whole:
                 return whole
         return []
@@ -62,8 +62,10 @@ def search(lab, args, best):
         nonlocal pads
         breaks = lab.breaks(pads)
         soonest = max(breaks.values())
-        here = [state for state in lab.keep(lab.root, ways) if state is not None and (state.won or not state.over)]
-        ends = [state for state in here if state.won] or [end for end in lab.graft(here, pads) if end.won]
+        # One that is behind the route by more than trimming gives is of no use to it.
+        when = sorted(breaks.values())
+        here = [state for state in lab.keep(lab.root, ways) if state is not None and (state.won or not state.over and state.tick <= when[9 - state.targets] + 1)]
+        ends = [state for state in here if state.won] or (lab.join(here, pads, seconds=10) if carry else lab.along(here, pads, seconds=5))
         if not ends and here and carry:
             ends = onward(here, breaks)
         if not ends:
@@ -136,7 +138,7 @@ def search(lab, args, best):
                     broke = lab.breaks(way)
                     if len(broke) > one['at']:
                         was = list(lab.breaks(pads).values())[len(broke) - 1]
-                        print(f'{minutes():6.1f} min  stretch {one["count"]}: {len(broke)} targets at {max(broke.values())}, the route has them at {was}', flush=True)
+                        print(f'{minutes():6.1f} min  stretch {one["count"]}: {len(broke)} broken by {max(broke.values())}, by {was} in the route', flush=True)
                     yield from judge([way])
                 if over:
                     ways = [read(path) for path in (out, *sorted(out.parent.glob(f'{out.stem}.arrival-*.json'))) if path.exists()]

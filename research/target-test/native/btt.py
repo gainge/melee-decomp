@@ -637,7 +637,7 @@ def main(argv=None):
         parser.error('unrecognized: ' + ' '.join(args.own + rest))
     try:
         if args.command == 'search':
-            if args.own_help:
+            if args.own_help or {'-h', '--help'} & {*args.own, *rest}:
                 args.own = ['--help']
             return search(args, rest) or 0
         return {'map': course_map}.get(args.command, globals().get(args.command))(args) or 0
