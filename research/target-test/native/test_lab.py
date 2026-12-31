@@ -103,8 +103,9 @@ def questions(build, assets):
         # What a limit stopped can be gone on from; what plans have in common is searched once.
         stopped = lab.reach(near, done=lambda e: e.y > 1e6, ticks=8)
         assert not stopped and stopped.front and lab.again(stopped.front[:2])[0].kept
-        ranked = lab.compare(near, [[goal, (1e5, 1e5)], [goal]], width=20, ticks=60)
-        assert [bool(ends) for _, ends in ranked] == [True, False] and ranked[1][1].why.startswith('leg 2 of 2')
+        legs = []
+        ranked = lab.compare(near, [[goal, (1e5, 1e5)], [goal]], told=lambda *leg: legs.append(leg), width=20, ticks=60)
+        assert [bool(ends) for _, ends in ranked] == [True, False] and ranked[1][1].why.startswith('leg 2 of 2') and len(legs) == 2
         # The rest of a route from a state of its own way is that route.
         whole = lab.start.recorded.pads if lab.start.recorded else None
         if whole:

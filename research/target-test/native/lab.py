@@ -568,12 +568,16 @@ class Lab:
         # Those that cannot land are given where there is room, or nothing else.
         found.sort(key=lambda one: (one[0], one[1].tick))
         hopeless = bool(found) and found[0][0]
-        seen, best_ends = set(), []
-        for _, state in found:
+        seen, turns, dealt = set(), defaultdict(int), []
+        for lost, state in found:
             kind = tuple(int(column) for column in self._ends_apart(state))
-            if kind not in seen and len(best_ends) < ends:
+            if kind not in seen:
                 seen.add(kind)
-                best_ends.append(state)
+                # By turns among those with different jumps left: the soonest have mostly spent theirs.
+                having = state['jumps_used'], state.standing
+                dealt.append((lost, turns[having], state.tick, len(dealt), state))
+                turns[having] += 1
+        best_ends = [state for *_, state in sorted(dealt, key=lambda one: one[:4])[:ends]]
         best_ends.sort(key=lambda state: state.tick)
         if best_ends:
             # A won run is played to its end, a tick or so on, where its time stands.
@@ -594,14 +598,15 @@ class Lab:
         """States that were let go, kept once more: played from the start, a few hundred in a second."""
         return [state for state in self.keep(self.root, [state.pads for state in states]) if state is not None]
 
-    def compare(self, starts, plans, **settings):
+    def compare(self, starts, plans, told=None, **settings):
         """Each of some plans carried out: [(plan, Reach)], the soonest first and those that broke down last.
 
         A plan is a list of legs, each what `reach` takes for a goal, or a dict of its arguments; every leg
         goes on from all the ends of the one before. `settings` are for the legs that do not say. What plans
-        have in common at their beginning is searched once.
+        have in common at their beginning is searched once. `told(legs, reach)` is called as each leg is done,
+        to print it or to save its ends: a script that is stopped has then lost nothing.
 
-            for plan, ends in lab.compare(lab.begin, itertools.permutations([3, 7, 8]), width=60):
+            for plan, ends in lab.compare(lab.begin, itertools.permutations([3, 7, 8]), width=60, told=print):
                 print(plan, ends.why)
 
         Narrow, it tells orders apart and not what each is worth at its best: a plan a little behind may be
@@ -614,6 +619,8 @@ class Lab:
                 if key not in done:
                     before = done[repr(legs[:count - 1]) if count > 1 else ()]
                     done[key] = self.reach(before, **{**settings, **(leg if isinstance(leg, dict) else {'goal': leg})})
+                    if told:
+                        told(legs[:count], done[key])
                 ends = done[key]
                 if not ends:
                     ends.why = f'leg {count} of {len(legs)}: ' + ends.why.removeprefix(f'leg {count} of {len(legs)}: ')
