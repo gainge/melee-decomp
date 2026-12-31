@@ -23,7 +23,7 @@ What can be asked, from the engine's own answers up:
     reach                a search for anything that can be said of a state
     where                the places on the course from which a move would break a target
     place                the fighter put somewhere: "if it were here, could it...?"
-    trace                a route tick by tick
+    trace, flight        a route tick by tick; where a shot goes
     distance, way        how far things are, round the walls
     picture              the course drawn, with routes and places on it
 
@@ -304,6 +304,19 @@ class Lab:
             raise ValueError(f'nothing under ({x}, {y}) to stand on')
         return self.take(falls, [int(down.argmax())])[0]
 
+    def flight(self, state, pads):
+        """What the fighter's own projectiles and items do while `pads` are played from a state:
+        [{'tick', 'kind', 'x', 'y', 'vx', 'vy', 'strikes'}], an entry to each tick each is there. Where a shot
+        goes, and where it is stopped. What does not strike is in hand or spent (Fox's gun, beside his laser)."""
+        out = []
+        with R.RouteServer(self.session) as server, server.keep(state.pads) as walker:
+            for pad in pads:
+                if walker.step((pad,), binary=True)['terminal']:
+                    break
+                out += [{'tick': walker.tick, 'kind': kind, 'x': x, 'y': y, 'vx': vx, 'vy': vy, 'strikes': hits > 0}
+                        for kind, _, x, y, vx, vy, _, own, *_, hits in walker.items() if own]
+        return out
+
     def play(self, pads):
         """The state a route's pads come to, kept."""
         return self.keep(self.root, [tuple(pads)])[0]
@@ -446,7 +459,7 @@ class Lab:
                   for name in ('n', 'r', 'l', 'ur', 'ul', 'dr', 'dl')]
         return moves
 
-    def reach(self, starts, goal=None, *, done=None, toward=None, moves=None, width=200, ticks=300, spare=12, ends=24, alike=None):
+    def reach(self, starts, goal=None, *, done=None, toward=None, moves=None, width=200, ticks=300, spare=12, ends=24, alike=None, seconds=None):
         """Search from kept states for ones that are wanted: a Reach of them, kept, soonest first.
 
         `goal` is a target's number, a place (x, y), or a list of these to be come to in any order.
@@ -466,7 +479,9 @@ class Lab:
         takes longer in proportion; moves of fewer ticks, the same.
 
         A target that a projectile on its way will break counts as broken to `lab.way` (`e.promised`), found
-        by following each shot as it is fired."""
+        by following each shot as it is fired. After `seconds` it gives what it has. States wait for the
+        search to come to their tick, so moves of different lengths hold several widths of them at once:
+        short of room (`Lab(slots=...)`) fewer go on, and `why` says so."""
         began, asked = time.monotonic(), self.moves
         starts = [starts] if isinstance(starts, State) else list(starts)
         if not starts:
@@ -483,7 +498,7 @@ class Lab:
         waiting, given, best, died = defaultdict(list), {id(state) for state in starts}, math.inf, 0
         for state in starts:
             waiting[state.tick].append((-math.inf, 0, state, (0, 0)))
-        soonest = last = None
+        soonest, last, late, narrowed = None, None, False, False
 
         def promise(e, shots):
             had = np.array(shots, np.int64)[e.parent]       # each state's projectiles in flight, the targets they will break
@@ -495,7 +510,8 @@ class Lab:
             e.promised[:] &= ~e.broken_targets
         while waiting:
             tick = min(waiting)
-            if tick >= first + ticks or soonest is not None and tick > soonest + spare:
+            late = seconds is not None and time.monotonic() - began > seconds
+            if tick >= first + ticks or late or soonest is not None and tick > soonest + spare:
                 break
             here, last = waiting.pop(tick), tick
             chosen = set(self._cut(np.array([cost for cost, *_ in here]), np.array([kind for _, kind, *_ in here]), width).tolist())
@@ -521,7 +537,10 @@ class Lab:
                 kinds = e.broken_targets.astype(np.int64) << 10 | e.promised
                 for ending in np.unique(e.tick[on]):
                     these = np.flatnonzero(e.tick[on] == ending)
-                    these = these[self._cut(cost[these], kinds[on[these]], width)]
+                    # Room is left for the ends to be kept and for other ticks' states.
+                    room = min(width, max(1, (len(self._arena._free) - ends) // 2))
+                    narrowed |= room < min(width, len(these))
+                    these = these[self._cut(cost[these], kinds[on[these]], room)]
                     for state, price, will in zip(self.take(e, on[these]), cost[these].tolist(), e.promised[on[these]].tolist()):
                         if state is not None:
                             waiting[int(ending)].append((price, state['broken_targets'] << 10 | will, state, (state['flying'], will)))
@@ -538,10 +557,14 @@ class Lab:
             # A won run is played to its end, a tick or so on, where its time stands.
             out.extend(self.keep(self.root, [state.pads + ((self.neutral,) * LAST if state.won else ()) for state in best_ends]))
             out.why = f'there at tick {out[0].tick}, {out[0].tick - first} on'
+        elif late:
+            out.why = f'not there in {seconds} seconds, at tick {last}'
         elif waiting:
             out.why = f'not there within {ticks} ticks'
         else:
             out.why = f'not there: nothing was left to go on from after tick {last}, {died:,} ways having ended in a fall'
+        if narrowed:
+            out.why += f'; there was not room for {width} states a tick'
         out.asked, out.seconds = self.moves - asked, time.monotonic() - began
         return out
 
@@ -574,10 +597,12 @@ class Lab:
         rest = order[width // 2:]
         return np.concatenate([half, rest[np.lexsort((cost[rest], turn[rest]))][:width - len(half)]])
 
-    def where(self, target, move, step=8.0, facing=(1, -1), after=None, follow=60):
+    def where(self, target, move, step=8.0, facing=(1, -1), after=None, follow=60, drift=0.0, rising=0.0):
         """The places on the course from which `move` (a list of pads) would break a target, soonest first:
-        [(x, y, facing, ticks from the press to the break)]. The fighter is put still in the air at each
-        open place `step` apart, and the `follow` ticks after the move are waited out, for a projectile.
+        [(x, y, facing, ticks from the press to the break)]. A place is where the fighter is as it presses; it
+        falls on through the move, so a shot leaves from lower. The fighter is put in the air at each open place
+        `step` apart, still or with a speed (`drift`, forward, and `rising`, as `put`), and what breaks only at
+        another speed is not in the answer. The `follow` ticks after the move are waited out, for a projectile.
         `after` is a state to ask at, for what moves and what is already broken."""
         after = after or self.root
         base = self.keep(after, [[self.neutral] * max(0, 130 - after.tick)])[0]
@@ -595,7 +620,7 @@ class Lab:
         asked = set()
         while asking:
             fresh = [(float(grid.x0 + 2 + i * step), float(grid.y0 + 2 + j * step), side) for i, j in sorted(asking) for side in facing]
-            tried = [(self.put(x, y, side, whole[0]), *whole[1:]) for x, y, side in fresh]
+            tried = [(self.put(x, y, side, whole[0], drift * side, rising), *whole[1:]) for x, y, side in fresh]
             e = self.ask(base, tried)
             did = np.flatnonzero(e.ok & e.broke(target)).tolist()
             hits += [len(places) + index for index in did]
@@ -622,10 +647,11 @@ class Lab:
         the walls: an array, inf where there is no way. A guide: it knows nothing of what the fighter can climb."""
         return self._ways.distance(goal, x, y, tick)
 
-    def way(self, *goals, spots=None):
+    def way(self, *goals, spots=None, then=None):
         """The measure `reach` goes by for goals in any order, a function of Ends: how many are left before
         all else, then the way to the nearest and a part of the mean way to the rest. When none is left,
-        being high with jumps to spare is better, for a `done` that asks for more than the goals.
+        it is the way to `then` (a target or a place: back on a platform, on toward what comes next), and
+        without one, being high with jumps to spare, for a `done` that asks for more than the goals.
 
         `spots` is {target: places}, where else than beside it a target is known to be broken from: what
         `where` found of a projectile. `toward=lab.way(9, spots={9: lab.where(9, [lab.pad(('B',))])})`."""
@@ -649,7 +675,8 @@ class Lab:
             some = to_go.any(0)
             nearest = np.where(some, left.min(0), 0.0)
             rest = (np.where(to_go, left, 0.0).sum(0) - nearest) / np.maximum(1, to_go.sum(0) - 1)
-            return np.where(some, to_go.sum(0) * MANY + nearest + 0.3 * rest, 10.0 * e.jumps_used - 0.3 * e.y)
+            after = 10.0 * e.jumps_used - 0.3 * e.y if then is None else np.minimum(self.distance(then, e.x, e.y, e.tick), MANY - 1)
+            return np.where(some, to_go.sum(0) * MANY + nearest + 0.3 * rest, after)
         return measure
 
     def target_positions(self, tick):
@@ -660,6 +687,12 @@ class Lab:
     def _where(self, target, ticks):
         track = self._ways.track
         return track[np.clip(ticks, 1, len(track)) - 1, target].T
+
+    @cached_property
+    def names(self):
+        """{motion_id: the action's name}, as the decompiled game has them."""
+        import see
+        return see.actions(self)
 
     @property
     def moving_targets(self):

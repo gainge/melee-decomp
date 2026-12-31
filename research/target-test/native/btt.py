@@ -403,6 +403,9 @@ def search(args, rest):
     own = argparse.ArgumentParser(prog=f'btt search ... --strategy {args.strategy}', description=module.__doc__,
                                   formatter_class=argparse.RawDescriptionHelpFormatter)
     getattr(module, 'arguments', lambda parser: None)(own)
+    if not getattr(module, 'PASSES_ON', None):
+        # Nothing else is there to take them.
+        args.own, rest = args.own + rest, []
     settings = own.parse_args(args.own)
     start = R.open_start(args.start)
     given = None

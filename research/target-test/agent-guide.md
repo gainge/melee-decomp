@@ -29,8 +29,10 @@ from an M2 Pro with eight workers.
 | From where would this move break that target? | `where` | 2 to 3 seconds with a projectile, less with a short `follow` |
 | If the fighter were here, could it...? | `place`, `put` | as `ask` |
 | How far is it, round the walls? | `distance`, `way` | microseconds, after 0.1 s the first time |
-| What did this route do, tick by tick? | `trace` | 0.1 seconds |
+| What did this route do, tick by tick? Where does this shot go? | `trace`, `flight` | 0.1 seconds |
 | Can I go on from here later? | `save`, `load` | nothing: a script begins where the last one ended |
+
+A cost goes by the ticks played, not by the moves: a sixty-tick move is fifteen four-tick ones.
 
 ```python
 from lab import Lab
@@ -45,7 +47,8 @@ with Lab('fox@mario') as lab:
 
 `reach` is one search among those that could be written on `ask` and `take`, and every part of it
 is an argument: what is wanted, what looks nearer, the moves, the width, what counts as alike.
-[`beam.py`](strategies/beam.py) is thirty lines and shows how one is made.
+[`beam.py`](strategies/beam.py) is thirty lines and shows how one is made. A narrow `reach` (`width=60`) answers in
+under a second, badly but in proportion: enough to tell a few orders or openings apart before giving one a wide one.
 
 ## What to know of the game
 
@@ -58,6 +61,10 @@ is an argument: what is wanted, what looks nearer, the moves, the width, what co
 - **Jumps come back on the ground.** Two states at the same break differ in what can follow: one
   that stands, or has a jump left, may be worth several ticks. Hence `reach` returns many, and
   takes several to start from; carry more than one from leg to leg.
+- **The soonest leg is not the soonest route.** Each target taken as soon as can be may leave the
+  fighter at the wrong end for the next. Asking for two or three together (`reach(s, [8, 5, 1])`), or for a
+  break that ends on the way to the next (`way(8, then=5)`), has found much that single legs did not.
+- **The C-stick does nothing** in a single-player mode: aerials are A and the stick.
 - **Facing matters** to a projectile and to most attacks, and turning takes a tilt of the stick.
 - **A landing holds the fighter**, for longest after a special or an air dodge.
 - **Some courses move.** `map` and `where` answer for a tick (`--tick`, `after=`); a platform that
@@ -74,6 +81,8 @@ A reach that fails says why, and shows the state that came nearest. What that ha
   the pads you mean.
 - **The measure leads the wrong way.** `way` goes round walls and knows nothing of what a fighter can
   climb. Name a place on the way, or give `toward=` yourself.
+- **It ran short of room or time.** `why` says so. `Lab(slots=...)` is the room, `seconds=` a limit that keeps what
+  was found, where killing a script loses it.
 - **It was not possible from there.** `place` the fighter where it would have to be and ask if it
   works from any such place, before looking for a way to it.
 

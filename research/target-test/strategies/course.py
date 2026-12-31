@@ -13,6 +13,7 @@ import sys
 import time
 from pathlib import Path
 
+PASSES_ON = 'frame_course.py'      # what a bare `--` is followed by goes to this tool
 NATIVE = Path(__file__).resolve().parents[1] / 'native'
 
 
@@ -28,9 +29,9 @@ def search(lab, args, best):
     width = max(200, min(1500, int(memory * 120) // 100 * 100))
     folder = args.output / 'course'
     command = [sys.executable, '-B', NATIVE / 'frame_course.py', '--case', lab.start.id, '--build-dir', lab.build, '--output', folder,
-               '--arena', tidy.cores(), '--memory', memory, '--order-beam', width, '--beam', min(width, 1000), '--hours', args.minutes / 60,
+               '--arena', lab.workers, '--memory', memory, '--order-beam', width, '--beam', min(width, 1000), '--hours', args.minutes / 60,
                '--moves', 1, '--tries', 1, '--lift', '--steer', '--near', 0.06, '--idle', 4, '--deep', 2, '--stale', 0.01, '--apart', 0.33,
-               '--first-jobs', 1 if tidy.cores() < 16 else 2]
+               '--first-jobs', 1 if lab.workers < 16 else 2]
     if best is not None:
         seed = args.output / 'seed.json'
         seed.write_text(json.dumps(R.Route(lab.start.id, tuple(best)).to_json()))

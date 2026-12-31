@@ -4,8 +4,10 @@ The strongest search here for how to do something, once what to do is settled (f
 it holds states by a fine cell and tries the fighter's whole vocabulary on each tick. Give it
 a route with --route and it looks for a sooner one that breaks the targets in about that order,
 from --from-tick on; or an order with --order, from the start or after that tick of the route.
-It takes some half a second a tick of the route at a --beam of a hundred or two, and more in
-proportion; the first search of a fighter surveys what it can climb, about a minute.
+It is slow: one to two seconds a tick of the route at a --beam of a hundred or two, more in
+proportion, and first about a minute of measuring for a course or a fighter it has not met. It
+says how fast it goes. What it found is written when it gets to the end (or --until), and nothing
+if it is stopped before: give it a stretch it has the minutes for.
 
     ./btt search fox@mario --strategy ticks --route R --from-tick 520 --minutes 3
     ./btt search fox@mario --strategy ticks --order 1,4,2,0,3,7,9,5,6,8 --beam 300
@@ -20,6 +22,7 @@ import subprocess
 import sys
 import time
 
+PASSES_ON = 'frame_beam.py'        # what a bare `--` is followed by goes to this tool
 NATIVE = Path(__file__).resolve().parents[1] / 'native'
 
 
@@ -53,8 +56,15 @@ def search(lab, args, best):
     with open(log, 'w') as stream:
         running = subprocess.Popen([*map(str, command), *args.rest], stdout=stream, stderr=subprocess.STDOUT, preexec_fn=tidy.tethered)
     try:
+        began, told = time.monotonic(), 0.0
         while running.poll() is None:
             time.sleep(0.2)
+            if time.monotonic() - began > told + 20:
+                told = time.monotonic() - began
+                rows = [json.loads(line) for line in out.with_suffix('.log.jsonl').read_text().splitlines()[-40:] if line.endswith('}')]
+                at = next((row for row in reversed(rows) if row.get('event') == 'tick'), None)
+                print(f'{told / 60:6.1f} min  ' + (f'{at["depth"]} ticks past tick {args.from_tick}, {at["seconds"] / max(1, at["depth"]):.1f} s a tick'
+                                                    if at else 'measuring the course and the fighter'), flush=True)
         if running.returncode:
             raise SystemExit(f'frame_beam.py stopped:\n{log.read_text()[-1500:]}')
         for name in ('.json', '.until.json', '.reached.json'):
