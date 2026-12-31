@@ -579,7 +579,7 @@ def main(argv=None):
     one.add_argument('--strategy', default='beam', help='a name in strategies/, or a Python file (default: beam)')
     one.add_argument('--minutes', type=float, default=5)
     one.add_argument('--route', help='a route to begin from')
-    one.add_argument('--output', help='folder to keep it in (default: a new one under build/btt/searches)')
+    one.add_argument('--output', '--out', help='folder to keep it in (default: a new one under build/btt/searches)')
     one.add_argument('--workers', type=int, help='default: one for each fast processor')
     one.add_argument('--own-help', action='store_true', help='the strategy\'s own flags')
     one = commands.add_parser('view', help='watch runs in the browser')

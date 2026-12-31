@@ -84,6 +84,10 @@ A reach that fails says why, and shows the state that came nearest. What that ha
 
 - **The end was wrong for what follows**: a target broken in a fall with nothing left. Ask for more
   of the end (`done=`), or put that target elsewhere in the order.
+- **Every end had spent its jumps.** `jumps_used` is 0 on the ground, 1 off it, and one more for each jump in the air:
+  `done=lambda e: e.broke(8) & (e.jumps_used < 2)`. (`Ends.names` lists all that can be asked of a state.)
+- **The target is broken from elsewhere**: through a wall, or by a shot. `where` finds the places and `spots=` has
+  `way` go to them.
 - **The moves lack an input.** No width finds what no move does. `presses` is plain: it has no
   tether, no smash, no steered special, and changes its mind every four ticks. Try `presses(2)`, or add
   the pads you mean.

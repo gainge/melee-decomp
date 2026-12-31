@@ -63,10 +63,27 @@ Loading another state costs 0.1 to 0.4 ms, nearly all of it copying memory.
 
 ## What the examples do
 
-From nothing, on the same Mac with other searches running beside them (2026-12-30, three
-workers each): `beam` cleared Mario on Link's course in 13.82 after 2.2 minutes and Luigi's own in
-10.53 after 1.9. A minute of `tweak` with four workers brought Mario's to 12.90. The registered best on that pairing is
-6.40, so the examples are places to begin and no rival to the course loop.
+From nothing, on the same Mac, two at once with four workers each (2026-12-31): `beam` cleared Mario on
+Link's course in 13.28 after 0.8 minutes and Luigi's own in 7.40 after 0.5, and bettered neither in the minute
+after. The registered best on the first is 6.40, so the examples are places to begin and no rival to the course loop.
+
+## What agents do with it
+
+The [search API](agent-guide.md) is judged by what an agent new to it gets from a plain request: "the fastest
+run you can get me in about 15 minutes". Opus 5.6 at medium effort, four workers, 2026-12-31, on pairings with no
+registered run. "Without" is the simulator with branching, distances and the example strategies only. All are
+native predictions, one trial of each, so a small difference means nothing.
+
+| Request | Without | With |
+|---|---|---|
+| Fox on Peach's course | 8.11, first clear at 4.4 min | 7.41, first clear at 1.3 min |
+| Captain Falcon on Dr. Mario's | 7 of 10 targets | 8 of 10 targets; 20.05 once `short`, shared width and `compare` were there |
+| Sheik on Captain Falcon's | 17.46, first clear at 2 min | 10.70, first clear at 3.1 min |
+
+What was learned of the tools: an agent's gain is in choosing an order and in asking for several targets at once,
+and its loss is in searches that fail without a reason it can use. Each of them asked for two things that are not there: a table
+of what each leg costs from each other, which jumps left and the time of a lift make more than a table, and
+a least time for a leg, to know which one is worth more minutes.
 
 ## What a fixed start is
 
