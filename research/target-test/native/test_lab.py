@@ -226,7 +226,7 @@ def command(build):
         report = json.loads((Path(folder) / 'report.json').read_text())
         assert report['settings']['width'] == '40' and report['found'] and report['moves']
         again = btt('replay', folder)
-        assert f"{10 - report['final']['remaining_targets']} of 10 targets" in again.stdout, again.stdout + again.stderr
+        assert (f"{10 - left} of 10 targets" if (left := report['final']['remaining_targets']) else 'cleared in') in again.stdout, again.stdout + again.stderr
         broken = Path(folder) / 'broken.py'
         broken.write_text('def search(lab, args, best):\n    yield [lab.neutral] * 130\n    raise ValueError("mine")\n')
         kept = Path(folder) / 'kept'
