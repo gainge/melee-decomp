@@ -87,11 +87,29 @@ def alive(pid):
     return True
 
 
+class Scratch(tempfile.TemporaryDirectory):
+    """Removed by the process it is named for and by no other. One forked from that and told to end before it has begun its
+    own work unwinds through what the first was doing, and took the folder from under it."""
+
+    @classmethod
+    def _cleanup(cls, name, *args, **kwargs):
+        if _owner(name) == os.getpid():
+            super()._cleanup(name, *args, **kwargs)
+
+    def cleanup(self):
+        if _owner(self.name) == os.getpid():
+            super().cleanup()
+
+
+def _owner(folder):
+    return int(Path(folder).name[len(PREFIX):].split('-')[0])
+
+
 def scratch():
     """A scratch folder named for this process (a tempfile.TemporaryDirectory), once the folders of
     processes that are gone have been removed."""
     sweep()
-    return tempfile.TemporaryDirectory(prefix=f'{PREFIX}{os.getpid()}-')
+    return Scratch(prefix=f'{PREFIX}{os.getpid()}-')
 
 
 def sweep(root=None):

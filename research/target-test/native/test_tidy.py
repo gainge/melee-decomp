@@ -11,7 +11,22 @@ from pathlib import Path
 import tidy
 
 
+def forked():
+    """A folder is not taken from its owner by a process forked from it, however that one ends."""
+    folder = tidy.scratch()
+    for end in (folder.cleanup, folder._finalizer, lambda: folder.__exit__(None, None, None)):
+        child = os.fork()
+        if not child:
+            end()
+            os._exit(0)
+        os.waitpid(child, 0)
+        assert Path(folder.name).is_dir()
+    folder.cleanup()
+    assert not Path(folder.name).exists()
+
+
 def main():
+    forked()
     with tempfile.TemporaryDirectory() as root:
         root = Path(root)
         gone = subprocess.Popen([sys.executable, '-c', 'pass'])
