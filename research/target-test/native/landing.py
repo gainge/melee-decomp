@@ -155,7 +155,9 @@ class Landing:
         """How far above where it is each state can still get."""
         row, spent = self._row(motion, frame, jumps_used)
         rise = self.tops[row] + np.where(~spent & (vy > 0), vy * vy / (2 * self.gravity), 0.0)
-        return np.where(standing, self.whole, np.clip(rise, 0, self.whole))
+        # A special still under way carries it level at the least, and what only falls does not.
+        under_way = spent & ~((motion >= FALL_SPECIAL.start) & (motion < FALL_SPECIAL.stop))
+        return np.where(standing, self.whole, np.clip(rise, np.where(under_way, STEP, 0.0), self.whole))
 
     def short(self, x, y, vy, motion, frame, jumps_used, acts, standing, tick):
         """How many units short of any floor the fighter comes down from each state: 0 where it can land."""
