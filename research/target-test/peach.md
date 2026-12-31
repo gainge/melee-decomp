@@ -16,8 +16,7 @@ prediction until captured), *code* (read in the original source), *player* (told
 | Throw a Beam Sword | Dolphin | can, by the throw survey; on Luigi's course the 371 breaks three targets by one throw |
 | Drop an item (Z alone, in the air) | native | can, by the throw survey |
 | Boost throw | Dolphin | can; no survey looks for it |
-| Catch a thrown item | native, on the ground | can press it, is led to none |
-| Pick an item up off the floor | player | not measured |
+| Catch a thrown item, or pick it up as it comes to rest | Dolphin, standing and in the air | does, and is led to none |
 | Bomb-boost | Dolphin | can stumble on it; no survey looks for it |
 | Hold an item through a boost | Dolphin | does, on a start with the holding rule |
 
@@ -89,13 +88,18 @@ to the same tick and place and one parted by 15 units after touching the course.
 
 ## Catching and picking up
 
-A press of A takes a thrown turnip out of the air as it comes back within reach, seen on the ground. The
-engine does this by itself wherever a search presses A in reach, so throwing one item twice may come
-out of the search once it tells states apart by the item in hand. Whether it does is to be measured before
-anything is built for it.
+Standing, A takes a thrown item that is within reach; in the air, A or Z. Turnips, Mr. Saturn and Beam Swords all come back so (*native*). An item is still the
+one it was: its throws are counted on, and a turnip's time runs on.
+
+**A search does it unprompted.** On Samus's course the loop's 611 (*Dolphin*, `beam-peach-samus-486-01`) pulls three items and throws five times. One sword breaks 1 from a throw up, is taken
+from the floor by the start 123 ticks later, breaks 8, is caught in the air beside 0 as it comes off 8, and breaks 0 and 7. Two pulls of 30 ticks are saved.
+
+**It is found by accident.** Z and A are among a search's buttons, and an item once in hand counts for what it can be thrown at. Nothing tells of one before that: a fighter
+with nothing in hand is priced a pull away from every throw, however near a thrown sword is coming down, and the plans of `throw_plan.py` pull for every throw.
 
 ## Open
 
 - A sword's bounces over a long flight, checked in Dolphin.
 - Do throw angles follow the stick within a direction?
-- Catching in the air; picking up off the floor; a bomb-boost off a wall.
+- A bomb-boost off a wall.
+- Catching a Bob-omb.
