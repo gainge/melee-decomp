@@ -12,10 +12,11 @@ about it is yours to decide.
 | Command | Answers |
 |---|---|
 | `./btt map START [ROUTE...]` | Where the targets, floors and moving floors are, and a picture to look at, with routes drawn on it |
-| `./btt legs START` | What each target costs from each other, and the orders that adds up to least for. A minute the first time |
+| `./btt legs START` | What each target costs from each other by itself, and the orders that adds up to least for: a rough first idea. A minute or two the first time |
 | `./btt fighter START` | How high and far the fighter's plain moves go, how long they hold it |
 | `./btt show ROUTE` | What a route does: each break, the ticks to it, how many the fighter stood still or could not act, each action. A start names its registered run |
 | `./btt replay ROUTE` | What a route comes to |
+| `./btt slack ROUTE` | Which stretches a fresh search does sooner, and by how much. One to three minutes: what to do first with a route to better |
 | `./btt splice A B... --out FILE` | The soonest route to be had by going from one of these on to another, at any tick where they are nearly alike |
 | `./btt search START --strategy S` | A search that runs by itself ([strategies](strategies/README.md)) |
 | `./btt python FILE` | A script of yours on the search API; `-` reads it from stdin |
@@ -40,6 +41,7 @@ from an M2 Pro with eight workers.
 | Can the same be done sooner? | `trim` | a second or two for a stretch |
 | Which of these orders, or these ways to begin? | `compare` | a `reach` to each leg they do not share |
 | Does the rest of that route still work from here? | `graft` | 0.1 seconds |
+| Can this motion be made to do it, or sooner? | `evolve`, with a score of yours | as long as it is given, 10 seconds |
 | It does not quite: can its inputs be made to fit, or a way be found into it? | `along`, `join` | 1 to 20 seconds |
 | What is the best of these routes, joined? | `splice` | a second or two |
 | Can I go on from here later? | `save`, `load` | nothing: a script begins where the last one ended |
@@ -78,6 +80,9 @@ searched wide. A wider search or an earlier start mostly ends sooner, not always
   lag and gives the jumps back, a wall to jump from or a special along the floor may save a long way round, and none of it is in the
   measures (`way`, `climb` and `short` know no walls or ledges). A search goes where the measure falls, so give it the platform to land on
   as a leg of its own. The largest gains here came of such a plan, and then of polishing it.
+- **Ask at a speed.** An attack rising or falling reaches where the same one at rest does not: `hits(rising=1)` (a full jump's speed)
+  and `hits(rising=-2)` as well as `hits()`.
+- **`trim` for longer is often worth more than a wider search**, on many ends at once, and the soonest end is not always the one that joins.
 - **A stick held through a landing's lag comes out of it as a walk**, one pressed afresh as a dash.
 - **What one search finds joins with what another did.** Several stretches at once, each on a worker or two, and `splice` or
   `graft` for the joins, make more of a computer than one search along the whole route.
@@ -144,5 +149,6 @@ A reach that fails says why, and shows the state that came nearest. What that ha
 - A registered run may be a yardstick (`./btt show START`), a thing to better, or a thing to leave
   alone; say which it was.
 
-A processor's worth of work is what one search takes. Two at once share it: give each `Lab` or
-`./btt search` its `workers`.
+A processor's worth of work is what one search takes. Two at once share it: give each `Lab` its
+`workers`, and each command that has them `--workers`: they take every processor otherwise. Keep the process id of what you start (`$!`), to stop that
+and nothing else.

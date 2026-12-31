@@ -715,7 +715,7 @@ class Lab:
                         if state is not None:
                             waiting[int(ending)].append((price, state['broken_targets'] << 10 | will, state, (state['flying'], will)))
             self.free(*(state for state in front if id(state) not in given))
-        out.front = [state for here in waiting.values() for _, _, state, _ in sorted(here, key=lambda one: one[0])]
+        out.front = [state for here in waiting.values() for _, _, state, _ in sorted(here, key=lambda one: tuple(one[0]))]
         self.free(*(state for state in out.front if id(state) not in given))
         # Those that cannot land are given where there is room, or nothing else.
         found.sort(key=lambda one: (one[0], one[1].tick))
@@ -796,6 +796,39 @@ class Lab:
         out.asked, out.seconds = self.moves - asked, time.monotonic() - began
         if out:
             out.why = f'there at tick {out[0].tick}, {min(end.tick for end in ends) - out[0].tick} sooner'
+        return out
+
+    def evolve(self, state, moves, score, keep=60, tries=3000, seconds=10, seed=0):
+        """Whole motions from a state, bettered by small changes for as long as `seconds`: a Reach of what the best came to,
+        the best first.
+
+        `moves` are some to begin with (`timings`, or the pads of a way already found) and `score` a function of
+        Ends, the less the better and inf where it will not do. A smooth score is worth the thought: how far off it is
+        for those that miss, and the tick for those that do not, `np.where(e.broke(0), e.tick, 1000 + distance)`.
+
+        For what `reach` steps over: a run and a jump and an aerial that turn on a tick each, all of them together."""
+        import random
+        rng, began, asked = random.Random(seed), time.monotonic(), self.moves
+        pool, asking = [], [tuple(move) for move in moves]
+        while True:
+            e = self.ask(state, asking)
+            cost = np.where(e.ok, np.asarray(score(e), float), np.inf)
+            best = np.argsort(cost, kind='stable')
+            best = best[np.isfinite(cost[best])]
+            # Those alike come of one idea, and would soon be all there is.
+            some = best[self._apart([column[best] for column in (np.round(e.x), np.round(e.y), np.round(2 * e.vx), np.round(2 * e.vy), e.tick)])]
+            pool = sorted(pool + [(float(cost[index]), asking[index]) for index in some[:keep].tolist()], key=lambda one: one[0])[:keep]
+            if not pool or time.monotonic() - began > seconds:
+                break
+            asking = []
+            while len(asking) < tries:
+                move = pool[int(len(pool) * rng.random() ** 2)][1]
+                for _ in range(rng.choice([1, 1, 2, 3])):
+                    move = tuple(varied(rng, move)) or move
+                asking.append(move)
+        out = Reach(end for end in self.keep(state, [move for _, move in pool[:24]]) if end is not None) if pool else Reach()
+        out.why = f'the best scores {pool[0][0]:.1f}' if pool else 'none of these scores at all'
+        out.asked, out.seconds = self.moves - asked, time.monotonic() - began
         return out
 
     def again(self, states):
@@ -1117,7 +1150,7 @@ class Lab:
                 cost = (np.hypot(some.x[:, None] - there[:, 2], some.y[:, None] - there[:, 3])
                         + 4 * np.hypot(some.vx[:, None] - there[:, 4], some.vy[:, None] - there[:, 5])
                         + 12 * np.maximum(0, some.jumps_used[:, None].astype(int) - there[:, 6]) + 12 * (some.ground_or_air[:, None] != there[:, 7]))
-                cost[some.tick[:, None] + ahead > there[:, 0]] = np.inf
+                cost[some.tick[:, None].astype(int) + ahead > there[:, 0]] = np.inf
                 far[these] = cost.min(1)
             if len(far):
                 nearest[0] = min(nearest[0], float(far.min()))
@@ -1454,6 +1487,41 @@ class Lab:
         is a route's end to every tool; those of any other way as they are."""
         end = self.look(self.root, [tuple(pads) + (self.neutral,) * LAST])[0]
         return tuple(pads) if end is None or not end.won else end.pads[:end.tick]
+
+    def slack(self, route, most=2, width=300, holds=(3, 4), seconds=6, told=None):
+        """Where a route could be sooner: [(ticks sooner, targets, from tick, to tick, Reach)], the most first. Every stretch
+        of one to `most` of its targets is searched afresh from where the route enters it, for `seconds` at each length of
+        move, and set beside what the route takes; `told(row)` is called as each is done, with None and no ends for one that did not get there.
+
+        What is found is trimmed, and is not made to fit what follows: it may leave the fighter badly off, or wait there for
+        something that moves. The ends are kept, for `join` or for a look at how it was done."""
+        pads = route.pads if isinstance(route, State) else tuple(route)
+        breaks, out = self.breaks(pads), []
+        order, ticks = list(breaks), [self.begin.tick, *breaks.values()]
+        for count in range(1, most + 1):
+            for at in range(len(order) - count + 1):
+                goals, first, last = order[at:at + count], max(ticks[at], self.begin.tick), ticks[at + count]
+                base, found = self.play(pads[:first]), []
+                for hold in holds if last > first else ():
+                    then = order[at + count] if at + count < len(order) else None
+                    ends = self.reach(base, goals, toward=self.way(*goals, then=then, each=count > 1), moves=self.presses(hold),
+                                      width=width, ticks=last - first + 12, seconds=seconds)
+                    if ends:
+                        found += self.trim(ends[:12], base, seconds=seconds / 3)
+                    self.free(*ends)
+                self.free(base)
+                if not found:
+                    if told:
+                        told((None, goals, first, last, Reach()))
+                    continue
+                ends = Reach(sorted(found, key=lambda state: state.tick))
+                # A won run is played on to where its time stands.
+                soonest = max(self.breaks(ends[0]).values())
+                ends.why = f'there at tick {soonest}, {last - soonest} sooner than the route'
+                out.append((last - soonest, goals, first, last, ends))
+                if told:
+                    told(out[-1])
+        return sorted(out, key=lambda row: -row[0])
 
     def splice(self, *routes, most=400):
         """The soonest way to be had of several routes by going on from some tick of one as another does: its pads,

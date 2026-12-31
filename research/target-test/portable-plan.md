@@ -83,15 +83,18 @@ registered run. All are native predictions of directed routes, one trial of each
 | Captain Falcon on Dr. Mario's | 15 | the first of all these | 7 of 10 targets |
 | | 15 | the second | 20.05 |
 | | 45 | as the 6.23 | 16.72 |
+| | 45 | with `join`, `along`, `stages`, given a 16.36 to better | 13.38 |
 | Sheik on Captain Falcon's | 15 | the first | 17.46 |
 | | 15 | the second | 10.70 |
 | | 45 | as the 5.62 | 9.90 |
+| | 45 | as the 13.38, given a 9.85 to better | 9.83 |
 
 What was learned of the tools:
 
 - Time alone was worth little (7.41 to 7.35), and time with better questions to ask a good deal.
 - The largest single gain, from 6.23 to 5.62, was an idea about one recovery (land on a moving platform, two jumps, a jump off a wall, a
-  side special through the next target) that no search had come to. The searches made it fit and took the last ticks off.
+  side special through the next target) that no search had come to. The searches made it fit and took the last ticks off. Captain Falcon's 13.38 was another: one climb of the
+  left side in place of two. Where no such idea came (Sheik's 9.83), forty-five minutes were worth a frame.
 - An agent's gain is in choosing an order, in saying where a leg should leave the fighter, and in seeing which stretch of a
   route is slow. What it loses is mostly to searches that fail without a reason it can use, or that lose what they found.
 - A table of what legs cost is a place to begin and no more: it is measured from rest, and neither of the two last orders
