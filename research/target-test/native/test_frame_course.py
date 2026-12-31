@@ -502,6 +502,25 @@ def check_pooled(folder):
     return len(C.SURVEYS)
 
 
+def check_descended(folder):
+    """What a descent's searches given up had reached is there for the rounds after it, by the order each was asked; one that
+    came through, and one without a log, are not."""
+    course = C.Course(C.parse(['--case', str(folder / 'case.json'), '--output', str(folder / 'descended'), '--build-dir', str(folder), '--poll', '0']), lambda *_: Done())
+    assert course.descended() == [], 'no descent, no report'
+    asks = course.out / 'descent-01'
+    asks.mkdir()
+    rows = [{'event': 'base', 'order': [0, 1, 2], 'ticks': 300}, {'event': 'tried', 'order': [1, 0, 2], 'ticks': None}, {'event': 'tried', 'order': [2, 0, 1], 'ticks': 290}]
+    asks.with_suffix('.log').write_text('\n'.join(map(json.dumps, rows)) + '\nTraceback\n')
+    for name, order in (('try-00-002', [1, 0, 2]), ('try-00-003', [2, 0, 1])):
+        (asks / f'{name}.log.jsonl').write_text(json.dumps({'event': 'start', 'order': order}) + '\n')
+        (asks / f'{name}.reached.json').write_text('{}')
+    (asks / 'try-00-004.reached.json').write_text('{}')
+    (made,) = course.descended()
+    report = json.loads(made.read_text())
+    assert [(entry['order'], entry['descent']) for entry in report['searched']] == [([1, 0, 2], True)] and report['origin'] == course.state['origin']
+    assert made not in course.reports(), 'a round\'s report is a round\'s'
+
+
 def check_failed(folder):
     """A round whose searches all fail ends the loop and says where to look; one that lost some goes on."""
     class Failed(Done):
@@ -680,6 +699,8 @@ def main():
         report['failed'] = check_failed(case(folder))
     with tempfile.TemporaryDirectory() as folder:
         report['pooled'] = check_pooled(case(folder))
+    with tempfile.TemporaryDirectory() as folder:
+        check_descended(case(folder))
     with tempfile.TemporaryDirectory() as folder:
         report['descents_fit'] = check_descents_fit(case(folder))
     with tempfile.TemporaryDirectory() as folder:

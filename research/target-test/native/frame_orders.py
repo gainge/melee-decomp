@@ -235,6 +235,30 @@ def segments(order):
     return out
 
 
+def grafts(starts, routes, leg, joined):
+    """The orders that go on from what a search given up had reached as a whole route does with the targets left, soonest
+    hoped first: (the ticks hoped, the order, how many of the search's targets are kept, that search). `starts` are what each
+    had reached (begun), `routes` as joins(), `leg` what a pair of targets is expected to take, `joined` as joins().
+
+    A search given up is a beginning measured and an end that was not found, and its end says nothing against the beginning.
+    joins() needs a route with the same targets broken from the same place, and a beginning no route has is the one
+    worth going on from: a throw from the start had two targets down on Samus's course that the best route takes 450 ticks
+    apart. Hoped at the search's ticks to there and what each leg after is expected to take."""
+    found = {}
+    for head in starts:
+        for count in range(1, len(head[0]) + 1):
+            begun, tick = tuple(head[0][:count]), head[1][count - 1]
+            for tail in routes:
+                rest = tuple(slot for slot in tail[0] if slot not in begun)
+                candidate = begun + rest
+                if candidate == tuple(tail[0]):
+                    continue
+                hoped = tick + sum(leg(before, after) for before, after in zip((begun[-1],) + rest, rest)) + 1
+                if hoped < joined.get(candidate, math.inf) * (1 - GAIN):
+                    found[candidate] = min(found.get(candidate, (math.inf,)), (hoped, candidate, count, head), key=lambda graft: graft[0])
+    return sorted(found.values(), key=lambda graft: graft[:2])
+
+
 def joins(routes, stands, joined):
     """The orders that join one searched route's way to some of its targets with another's way on from
     them, soonest hoped first: (the ticks hoped, the order, how many targets of the first route's are
@@ -277,7 +301,7 @@ def known_sooner(found, asked, ticks, routes):
     return tuple(found) != tuple(asked) and any(tuple(known[0]) == tuple(found) and known[1][-1] + 1 <= ticks for known in routes)
 
 
-def begin(candidate, routes, starts, legs, start, route):
+def begin(candidate, routes, starts, legs, start, route, took=None):
     """Where an order is searched from: a tick at which a searched route has broken some of the order's
     first targets, in its order, and that route. Of every such tick of every route in `routes` (each an
     order, its breaks and its path), the one from which the order is expected to finish soonest, `legs`
@@ -290,13 +314,22 @@ def begin(candidate, routes, starts, legs, start, route):
     (`starts`: what each had reached, less its last target), the order is begun from what that search
     had reached. Its ticks there are a first search's, which the order's own from the origin would be
     too, and the model's hope of those pairs is no reason to spend that search again: every pick after
-    an order given up at its fifth target would else break the same four first, a third of its search."""
+    an order given up at its fifth target would else break the same four first, a third of its search. But what whole
+    routes have done is no hope: with `took` (what one of them took each of its pairs in, None for a pair none has), it is
+    begun before a stretch of that search that they are quicker over. On Samus's course one of Peach's had four targets
+    down by tick 218 as no route had, and then spent 285 on three that the best route takes in 60."""
     def together(known):
         return next((k for k, (a, b) in enumerate(zip(known[0], candidate)) if a != b), min(len(known[0]), len(candidate)))
 
     count, known = max(((together(known), known) for known in starts), key=lambda shared: shared[0], default=(0, None))
     if count > max(map(together, routes), default=0):
-        return known[1][count - 1], Path(known[2])
+        chosen, reached = count, lambda shared: known[1][shared - 1] + sum(took[shared:count])
+        for shared in range(count - 1, 0, -1) if took else ():
+            if took[shared] is None:
+                break
+            if reached(shared) < reached(chosen) * (1 - EARLY):
+                chosen = shared
+        return known[1][chosen - 1], Path(known[2])
     # The soonest any route has the order's first `count` targets down, in turn, for each count.
     soonest = {0: (0, str(route) if route else '')}
     for known in routes:
@@ -1220,12 +1253,15 @@ def main(argv=None):
                 walked[path] = F.breaks_of(walker, R.load_route(path, origin).pads)[:3]
         return walked[path]
 
-    def begun(path):
+    def begun(path, learned=True):
         """The inputs a search given up had made when it reached its last stage: the targets broken before
         the last of them, in order, each break's tick, and the path. An order that starts the same way may
         be begun from any of those breaks (the last is the first state through its stage, which is seldom
         one to go on from; each before it did go on). What its pairs took is learned on the way."""
         found, breaks, places = walk(path)
+        if not learned:
+            # (A descent's: at a narrow beam, held to another order's stages. That it got there is all it says.)
+            return tuple(found[:-1]), breaks[:-1], path
         # Where its fighter stood to each target it broke, and what each pair took between those places:
         # what a route searched whole teaches, as a first search's. A target broken from where the
         # fighter already stood (the one beside the spawn on Samus's course, by a jab) is otherwise
@@ -1378,6 +1414,7 @@ def main(argv=None):
     routes = [(tuple(order), breaks, kept)] if kept else []      # every route searched whole: its order as it broke them, its breaks, its path
     stands = {str(kept): stood} if kept else {}                  # where each such route's fighter stood to each target, by path
     joined = {}     # what was hoped of each order the last time it was joined (joins)
+    grafted = []    # and of those a descent gave up, which are begun from by a graft alone (grafts)
     surveyed = set()    # the pairs asked about on their own stretch (--survey)
     starts = []     # the same of what each search given up had reached: first targets to begin other orders from
     if args.seed or kept is None:
@@ -1411,8 +1448,8 @@ def main(argv=None):
             # an order already searched, was never searched as itself: it may be picked again.)
             if entry.get('join'):
                 joined[tuple(entry['order'])] = min(entry['hoped'], joined.get(tuple(entry['order']), math.inf))
-            if entry.get('own') or tuple(entry.get('found') or entry['order']) == tuple(entry['order']) \
-                    or tuple(entry['found']) not in searched:
+            if not entry.get('descent') and (entry.get('own') or tuple(entry.get('found') or entry['order']) == tuple(entry['order'])
+                                             or tuple(entry['found']) not in searched):
                 searched.add(tuple(entry['order']))
             if 'estimate' in entry and came(entry) is not None:
                 if isinstance(entry.get('untried'), list):
@@ -1426,6 +1463,10 @@ def main(argv=None):
                     tried = set().union(*known.values())
                     pairs = list(zip([None] + entry['order'], entry['order']))
                     records.append((tuple(entry['order']), came(entry), [pair for pair in pairs if pair not in tried]))
+            if entry.get('descent'):
+                if Path(entry['reached']).exists():
+                    grafted.append(begun(Path(entry['reached']), learned=False))
+                continue
             if entry.get('reached') and Path(entry['reached']).exists():
                 starts.append(begun(Path(entry['reached'])))
                 ways.append(Path(entry['reached']))
@@ -1482,7 +1523,8 @@ def main(argv=None):
         for before, after in zip((None,) + tuple(candidate), candidate):
             legs.append(costs.leg(before, after, tick, True))
             tick += legs[-1]
-        tick, path = begin(candidate, routes, starts, legs, costs.start, args.route)
+        took = [costs.taken.get(pair) for pair in zip((None,) + tuple(candidate), candidate)]
+        tick, path = begin(candidate, routes, starts, legs, costs.start, args.route, took)
         return (standing(path, tick), path) if path is not None and tick else (tick, path)
 
     def standing(path, tick):
@@ -1709,6 +1751,10 @@ def main(argv=None):
             break
         join = next((join for join in joins(routes, stands, joined) if join[0] <= best * JOIN and mine(join[1])), None)
         if join is None:
+            join = next(((hoped, candidate, count, head, None) for hoped, candidate, count, head in
+                         grafts(starts + grafted, [known[:2] for known in based()], costs.leg, joined)
+                         if hoped < best and candidate not in searched and mine(candidate)), None)
+        if join is None:
             break
         hoped, candidate, count, head, tail = join
         # From the break before the last target kept: the way on begins with how that one is come to
@@ -1716,9 +1762,10 @@ def main(argv=None):
         tick, name = head[1][count - 2] if count > 1 else 0, f'join-{number:02d}'
         joined[candidate] = hoped
         entry = {'order': list(candidate), 'hoped': hoped, 'best': finite(best), 'own': True, 'from': tick, 'of': str(head[2]),
-                 'join': {'count': count, 'tail': str(tail[2])}, 'first': None, 'again': [], 'route': None}
+                 'join': {'count': count, 'tail': tail and str(tail[2])}, 'first': None, 'again': [], 'route': None}
         if args.dry:
             report['searched'].append(entry)
+            searched.add(candidate)
             print(json.dumps(entry))
             continue
         first, path = search(candidate, head[2], tick, name, best * slack(tick))

@@ -133,6 +133,33 @@ class Course:
     def reports(self):
         return sorted(self.out.glob('round-*/*/report.json'))
 
+    def descended(self):
+        """What earlier descents asked for, as a round's reports have it: for each, a report beside its searches, of the orders
+        given up, by what they had reached.
+
+        A round reads the rounds before it, and a descent's asks were forgotten with it. On Samus's course one of Peach's
+        had targets 3 and 1 by a single throw from the start, sixty ticks sooner than any route, and was given up at its
+        eighth for being slow over its middle: no round would have known."""
+        made = []
+        for log in sorted(self.out.glob('descent-*.log')):
+            folder, rows = log.with_suffix(''), []
+            for line in log.read_text().splitlines():
+                try:
+                    rows.append(json.loads(line))
+                except ValueError:
+                    continue
+            asked, searched = [row for row in rows if row.get('event') == 'tried' and row.get('ticks') is None], []
+            given = {tuple(row['order']) for row in asked}
+            for path in sorted(folder.glob('try-*.reached.json')):
+                trace = Path(str(path).replace('.reached.json', '.log.jsonl'))
+                order = next((json.loads(line).get('order') for line in trace.read_text().splitlines() if line.startswith('{"event": "start"')), None) if trace.exists() else None
+                if order and tuple(order) in given:
+                    searched.append({'order': order, 'first': None, 'again': [], 'route': None, 'gave': 'late', 'reached': str(path), 'descent': True})
+            if searched:
+                (folder / 'report.json').write_text(json.dumps({'origin': self.state['origin'], 'searched': searched, 'surveyed': []}) + '\n')
+                made.append(folder / 'report.json')
+        return made
+
     def searched(self, reports):
         """The soonest route of each order in some reports: {order: (ticks, path)}."""
         found = {}
@@ -175,8 +202,10 @@ class Course:
         if firsts and self.state['ticks']:
             common += ['--raw', round(min(firsts) / self.state['ticks'], 3)]
 
+        descents = self.descended()
+
         def resume():
-            return [*(['--resume', *self.reports()] if self.reports() else []), *(['--known', *known] if known else [])]
+            return [*(['--resume', *self.reports(), *descents] if self.reports() or descents else []), *(['--known', *known] if known else [])]
 
         arena = args.arena if arena is None else arena
         # (A first round's searches have no best to be given up against and hold the most states of any: --first-jobs of

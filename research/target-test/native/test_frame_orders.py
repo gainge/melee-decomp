@@ -156,6 +156,11 @@ def check_ranked():
     assert O.begin((3, 1, 0, 4), [quick], [gave], legs, 5, 'seed.json') == (40, Path('quick.json'))
     assert O.begin((3, 0, 1, 4), [], [gave], legs, 5, 'seed.json') == (90, Path('gave.reached.json'))
     assert O.begin((0, 3, 1, 4), [], [gave], legs, 5, 'seed.json') == (0, Path('seed.json'))
+    # Before a stretch of it that whole routes are quicker over, as far back as they have taken every pair.
+    first, *_ = gave[1]
+    assert O.begin((3, 1, 4, 0), [], [gave], legs, 5, 'seed.json', [None, 20, 20, None]) == (first, Path('gave.reached.json'))
+    assert O.begin((3, 1, 4, 0), [], [gave], legs, 5, 'seed.json', [None, None, 20, None])[0] == gave[1][1]
+    assert O.begin((3, 1, 4, 0), [], [gave], legs, 5, 'seed.json', [None, None, None, None])[0] == gave[1][-1]
     # The orders one move from an order: each target put at each other place, a swap of neighbours counted once.
     near = O.nearby([3, 1, 4, 2])
     assert len(near) == 9 and {(1, 3, 4, 2), (1, 4, 2, 3), (2, 3, 1, 4)} <= near and (3, 1, 4, 2) not in near
@@ -209,6 +214,18 @@ def check_joins():
     assert len(O.joins([a, b], stands, {(1, 0, 2, 3, 4): 400})) == 1, 'again for more'
     c = ((1, 0, 2, 3, 4), [80, 160, 250, 300, 350], 'c')
     assert O.joins([a, b, c], {**stands, 'c': {2: (5.0, 0.0)}}, {}) == [], 'nor for what a route of the order has come to'
+
+
+def check_grafts():
+    """grafts(): the beginning of a search given up, and the best route's order of what it left."""
+    best = ((0, 1, 2, 3, 4), [100, 200, 300, 400, 500])
+    leg = lambda before, after: 50.0 if (before, after) == (3, 1) else 100.0
+    gave = ((0, 3, 1), [40, 60, 400], 'gave.reached.json')
+    asked = O.grafts([gave], [best], leg, {})
+    assert asked[0] == (60 + 50 + 100 + 100 + 1, (0, 3, 1, 2, 4), 2, gave), asked[0]
+    assert all(row[1] != best[0] for row in asked), 'never the route again'
+    assert sum(row[1] == (0, 3, 1, 2, 4) for row in asked) == 1, 'once, from where it is hoped soonest: not after its slow third'
+    assert O.grafts([gave], [best], leg, {(0, 3, 1, 2, 4): 311}) == [], 'nor again for what was hoped of it before'
 
 
 def check_known_sooner():
@@ -519,6 +536,7 @@ def main():
     check_stranded()
     check_passing()
     check_joins()
+    check_grafts()
     check_known_sooner()
     check_joint()
     origin = R.completing_origin('fox')
