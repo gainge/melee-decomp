@@ -5,7 +5,7 @@ it holds states by a fine cell and tries the fighter's whole vocabulary on each 
 a route with --route and it looks for a sooner one that breaks the targets in about that order,
 from --from-tick on; or an order with --order, from the start or after that tick of the route.
 It is slow: one to two seconds a tick of the route at a --beam of a hundred or two, more in
-proportion, and first about a minute of measuring for a course or a fighter it has not met. It
+proportion, and first some measuring for a course or a fighter it has not met (half a minute with eight workers, more with fewer). It
 says how fast it goes. At each target it comes to, the way so far is written (`leader.json`) and the rest of
 the route it was given is tried from there (`lab.graft`), so one that is stopped has not been for nothing.
 
@@ -33,28 +33,31 @@ def arguments(parser):
     parser.add_argument('--beam', type=int, default=300, help='states kept per stage and tick')
 
 
-def search(lab, args, best):
-    import route as R
+def begin(lab, out, *, minutes, beam, workers, route=None, from_tick=0, order=None, until=None, rest=()):
+    """frame_beam.py started on this: the process. What it writes begins with `out`, a .json file."""
     import tidy
-    if best is None and not args.order:
-        raise SystemExit('ticks needs a route to better (--route) or an order to search (--order)')
-    out = args.output / 'ticks.json'
     # Its tables of the course are the next search's as well.
     tables = lab.build.parent / 'tables'
     command = [sys.executable, '-B', NATIVE / 'frame_beam.py', '--case', lab.start.id, '--build-dir', lab.build, '--output', out,
-               '--arena', lab.workers, '--scorers', lab.workers, '--beam', args.beam, '--lift', '--steer', '--tables', tables,
-               '--minutes', max(0.1, args.minutes - 0.2)]
-    if best is not None:
-        seed = lab.write(args.output / 'seed.json', best)
-        command += ['--route', seed, '--from-tick', args.from_tick]
-    if args.order:
-        command += ['--order', args.order]
-    if args.until is not None:
-        command += ['--until', args.until]
-    log = args.output / 'ticks.log'
+               '--arena', workers, '--scorers', workers, '--beam', beam, '--lift', '--steer', '--tables', tables, '--minutes', max(0.1, minutes)]
+    if route is not None:
+        command += ['--route', lab.write(out.with_suffix('.seed.json'), route), '--from-tick', from_tick]
+    if order:
+        command += ['--order', order]
+    if until is not None:
+        command += ['--until', until]
+    with open(out.with_suffix('.log'), 'w') as stream:
+        return subprocess.Popen([*map(str, [*command, *rest])], stdout=stream, stderr=subprocess.STDOUT, preexec_fn=tidy.tethered)
+
+
+def search(lab, args, best):
+    import route as R
+    if best is None and not args.order:
+        raise SystemExit('ticks needs a route to better (--route) or an order to search (--order)')
+    out = args.output / 'ticks.json'
     print(f'its log is {out.with_suffix(".log.jsonl")}', flush=True)
-    with open(log, 'w') as stream:
-        running = subprocess.Popen([*map(str, command), *args.rest], stdout=stream, stderr=subprocess.STDOUT, preexec_fn=tidy.tethered)
+    running = begin(lab, out, minutes=args.minutes - 0.2, beam=args.beam, workers=lab.workers, route=best, from_tick=args.from_tick,
+                    order=args.order, until=args.until, rest=args.rest)
     try:
         began, told, leader, seen = time.monotonic(), 0.0, out.with_suffix('.leader.json'), 0
         while running.poll() is None:
@@ -78,7 +81,7 @@ def search(lab, args, best):
                             yield state.pads
                         lab.free(here)
         if running.returncode:
-            raise SystemExit(f'frame_beam.py stopped:\n{log.read_text()[-1500:]}')
+            raise SystemExit(f'frame_beam.py stopped:\n{out.with_suffix('.log').read_text()[-1500:]}')
         for name in ('.json', '.until.json', '.reached.json'):
             path = out.with_suffix(name)
             if path.exists():

@@ -185,7 +185,7 @@ def run(lab, pads):
     """What a route did: {'legs': to each break, 'actions': each it began, 'result'}."""
     states, names = lab.trace(pads), actions(lab)
     legs, begun, before = [], [], lab.root
-    leg = None
+    leg, prices, at = None, lab.legs(measure=False) or {}, None
     for state in states:
         if state['motion_id'] != before['motion_id'] and state.tick >= lab.begin.tick:
             begun.append({'tick': state.tick, 'action': names.get(state['motion_id'], str(state['motion_id'])),
@@ -204,8 +204,9 @@ def run(lab, pads):
             legs.append({'targets': sorted(new), 'tick': state.tick, 'frames': state.frames, 'ticks': state.tick - since, 'x': round(state.x, 1), 'y': round(state.y, 1),
                          'action': names.get(state['motion_id'], str(state['motion_id'])), 'standing': state.standing, 'jumps_used': state['jumps_used'],
                          'still': int(leg['still']), 'held': int(leg['held']),
+                         'alone': min((prices.get(at, {}).get(target) for target in new if prices.get(at, {}).get(target)), default=None),
                          'path': round(leg['path']), 'straight': round(math.dist((start.x, start.y), (state.x, state.y)))})
-            leg = None
+            leg, at = None, max(new)
         before = state
     last = states[-1]
     return {'start': lab.start.id, 'legs': legs, 'actions': begun,
@@ -215,13 +216,15 @@ def run(lab, pads):
 
 def run_text(value, said):
     rows = [f'{value["start"]}: {said}', '',
-            '  tick  frames  ticks  target   broken from, doing                     still  held   path / straight']
+            '  tick  frames  ticks  alone  target   broken from, doing                     still  held   path / straight']
     for leg in value['legs']:
         place = f'({leg["x"]}, {leg["y"]}) {leg["action"]}'
-        rows.append(f'{leg["tick"]:>6} {leg["frames"]:>7} {leg["ticks"]:>6}  {"+".join(map(str, leg["targets"])):<8} {place:<40} {leg["still"]:>4} {leg["held"]:>5} '
+        rows.append(f'{leg["tick"]:>6} {leg["frames"]:>7} {leg["ticks"]:>6} {leg["alone"] or "-":>6}  {"+".join(map(str, leg["targets"])):<8} {place:<40} {leg["still"]:>4} {leg["held"]:>5} '
                     f'{leg["path"]:>6} / {leg["straight"]}')
     if value['end']['left']:
         rows.append(f'  never broken: {value["end"]["left"]}; it ends at tick {value["end"]["tick"]}, ({value["end"]["x"]}, {value["end"]["y"]})')
+    if any(leg['alone'] for leg in value['legs']):
+        rows.append('  alone: what a quick search took for the leg by itself, from rest (./btt legs). Far under the ticks, a leg is worth a look')
     rows += ['', 'actions, by the tick each began:']
     line = ' '
     for one in value['actions']:

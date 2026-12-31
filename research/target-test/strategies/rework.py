@@ -30,10 +30,14 @@ def search(lab, args, best):
     if lab.check(best).remaining_targets:
         raise SystemExit('rework betters a route that breaks all ten targets, and this one does not')
     rng, pads, tries, began = random.Random(args.seed), tuple(best), 0, time.monotonic()
+    said, gained = began, 0.0
     while True:
         trace, breaks = lab.trace(pads), lab.breaks(pads)
         order, soonest = list(breaks), max(breaks.values())
         while True:
+            if time.monotonic() - said > 30:
+                said = time.monotonic()
+                print(f'{(said - began) / 60:6.1f} min  {tries} stretches tried, the last gain at {gained / 60:.1f} min', flush=True)
             tries += 1
             found = stretch(lab, rng, args, pads, trace, breaks, order)
             if found is None:
@@ -41,6 +45,7 @@ def search(lab, args, best):
             through, targets = found
             tick = max(lab.breaks(through).values())
             if tick < soonest:
+                gained = time.monotonic() - began
                 print(f'{(time.monotonic() - began) / 60:6.1f} min  {soonest - tick} ticks from the way through {targets} (try {tries})', flush=True)
                 yield through
                 while (better := tweak.shorter(lab, rng, through, 400, batches=6)) is not None:

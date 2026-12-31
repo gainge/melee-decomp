@@ -16,6 +16,7 @@ about it is yours to decide.
 | `./btt fighter START` | How high and far the fighter's plain moves go, how long they hold it |
 | `./btt show ROUTE` | What a route does: each break, the ticks to it, how many the fighter stood still or could not act, each action. A start names its registered run |
 | `./btt replay ROUTE` | What a route comes to |
+| `./btt splice A B... --out FILE` | The soonest route to be had by going from one of these on to another, at any tick where they are nearly alike |
 | `./btt search START --strategy S` | A search that runs by itself ([strategies](strategies/README.md)) |
 | `./btt python FILE` | A script of yours on the search API; `-` reads it from stdin |
 
@@ -28,6 +29,8 @@ from an M2 Pro with eight workers.
 | And then what? | `follow` | the same |
 | How do I get to a state that is so? | `reach` | 1 to 7 seconds |
 | From where would this move break that target? | `where` | 2 to 3 seconds with a projectile, less with a short `follow` |
+| What do all the plain attacks break, and from where? | `hits` | 5 seconds for a course |
+| What does this motion come to at every timing, or every angle? | `ask` with `timings`, `sticks` | 0.3 seconds for 300 long ones |
 | If the fighter were here, could it...? | `place`, `put` | as `ask` |
 | Can the fighter still land from here, or is it lost? | `short` | microseconds, after 0.7 s once for a fighter |
 | How far is it, round the walls? | `distance`, `way` | microseconds, after 0.1 s the first time |
@@ -37,6 +40,7 @@ from an M2 Pro with eight workers.
 | Can the same be done sooner? | `trim` | a second or two for a stretch |
 | Which of these orders, or these ways to begin? | `compare` | a `reach` to each leg they do not share |
 | Does the rest of that route still work from here? | `graft` | 0.1 seconds |
+| What is the best of these routes, joined? | `splice` | a second or two |
 | Can I go on from here later? | `save`, `load` | nothing: a script begins where the last one ended |
 
 A cost goes by the ticks played, not by the moves: a sixty-tick move is fifteen four-tick ones.
@@ -65,6 +69,12 @@ searched wide. A wider search or an earlier start mostly ends sooner, not always
 - **The controller works before the clock.** `lab.begin` is tick 84; the match timer starts at
   tick 125. What is done in the forty ticks between is free, and good runs break a target in them.
   A time is the ticks after 125, sixty to the second.
+- **A place on the way is worth naming.** Breaking the target and being where the next leg wants the fighter, on a ledge or past
+  an edge, is a `done` (`lambda e: e.broke(8) & (e.x > 119)`), and has bettered routes that no wider search did.
+- **Try each attack on a target, not only the plain one.** Which may be cancelled into a jump, which reaches through a wall, which
+  breaks two at once: `hits` says from where, and what follows soonest is the one to have.
+- **What one search finds joins with what another did.** Several stretches at once, each on a worker or two, and `splice` or
+  `graft` for the joins, make more of a computer than one search along the whole route.
 - **A strategy left to run beats an idle processor.** Once there is a whole route, `rework` on it with a worker or two
   goes on finding ticks while you think about the next idea, and an idea that beats it is a route to rework in turn.
 - **A run ends when the last target breaks.** The fighter need not survive it, so a target that
@@ -99,13 +109,13 @@ A reach that fails says why, and shows the state that came nearest. What that ha
   `done=lambda e: e.broke(8) & (e.jumps_used < 2)`. (`Ends.names` lists all that can be asked of a state.)
 - **The target is broken from elsewhere**: through a wall, or by a shot. `where` finds the places and `spots=` has
   `way` go to them.
-- **It turns on a tick.** A shot from a jump, a dodge into a landing: say the motion and ask it at every timing, thousands in a
-  second. `lab.ask(s, [[jump] + [drift] * t + [shoot] + [lab.neutral] * 40 for t in range(30) for drift in sticks])`, and
-  `ends[ends.broke(3)]` are those that did. What comes of it is as good a start for a `reach` as any.
+- **It turns on a tick or an angle.** A shot from a jump, a steered special, a run and two jumps to an aerial: say the motion and ask it at
+  every timing, thousands in a second. `ends = lab.ask(s, lab.timings((jump, 1), (drift, range(30)), (shoot, 1), (lab.neutral, 40)))`,
+  and `ends[ends.broke(3)]` are those that did. What comes of it is as good a start for a `reach` as any.
 - **It has to dive.** Where the way goes under the course a state counts as lost: `way(..., land=False)`.
 - **The moves lack an input.** No width finds what no move does. `presses` is plain: it has no
-  tether, no smash, no steered special, and changes its mind every four ticks. Try `presses(2)`, or add
-  the pads you mean.
+  tether, no smash, no steered special, and changes its mind every four ticks. Other lengths come to
+  other ways, `presses(3)` and `presses(5)` as well as 2, and are worth trying before a wider search; or add the pads you mean.
 - **The measure leads the wrong way.** `way` goes round walls and knows nothing of what a fighter can
   climb. Name a place on the way, or give `toward=` yourself.
 - **It got part of the way.** `nearest` is that state, and says what it has left: `lab.play(r.nearest.pads)` goes on

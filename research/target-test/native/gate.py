@@ -114,6 +114,8 @@ TESTS = [
          note="mined macros: state classes, signatures, the mining rules on a synthetic log and library draws; a short logged Fox search mines a library that a second search replays reproducibly; skips without cases"),
     Test('graph', 'test_graph.py', sanitized=False,
          note="floor goals and the floor graph: a search toward every other floor from partway through Fox's recorded run is reproducible, its landing replays onto its floor and is verified and priced as an edge, one to a wrong floor is refused, and a short graph build writes a readable report; skips without cases"),
+    Test('climbing', 'test_climbing.py', sanitized=False, quick=True,
+         note='climbing distances made in arrays are those of the rules followed one state at a time, to the bit; no game assets needed'),
     Test('geometry', 'test_geometry.py', sanitized=False, quick=True,
          note='synthetic wall, floor, ceiling and platform guidance; no game assets needed'),
     Test('rng_steer', 'test_rng_steer.py', sanitized=False, quick=True,

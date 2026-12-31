@@ -2942,7 +2942,8 @@ class Beam:
                         if after:
                             end = min(after, key=lambda end: end['tick'])
                             x, y = end['position']
-                            key = (round(x / ARRIVAL), round(y / ARRIVAL), end['ground_or_air'], min(end['jumps_used'], 2), end['motion_id'] in HELPLESS)
+                            grain = self.args.until_grain
+                            key = (round(x / grain), round(y / grain), end['ground_or_air'], min(end['jumps_used'], 2), end['motion_id'] in HELPLESS)
                             if key not in self.arrivals or end['tick'] < self.arrivals[key][1]['tick']:
                                 self.arrivals[key] = (child, end)
                     if rides is None:
@@ -3365,6 +3366,8 @@ def argument_parser():
                              "not as a process each; needs a build with the route arena")
     parser.add_argument('--until-more', type=int, default=0,
                         help='with --until: search on this many ticks past the first state through the stage, and write the states through it that can soonest act again, each where and with what (.arrivals.json)')
+    parser.add_argument('--until-grain', type=float, default=ARRIVAL,
+                        help='with --until-more: how far apart, in units, two states come to be able to act must be to count as different')
     parser.add_argument('--until', type=int, help="stop once this stage is first reached: a stretch is measured, and the first state's inputs written beside --output as .until.json")
     parser.add_argument('--plan', type=Path,
                         help="a JSON {target: [x, y, whether by a shot]}: the one place each target is to be taken from, as a "
@@ -3434,6 +3437,7 @@ def main(argv=None):
                 require(args.from_tick <= len(pads), '--from-tick is past the end of the route')
         if args.tables is not None:
             G.keep(args.tables)
+            G.MAKERS = args.scorers or args.arena or G.MAKERS
         vocabulary, learned = vocabulary_of(origin, args.vocabulary, args.tether, args.seed), None
         if args.vocabulary is not None and args.vocabulary.exists():
             learned = hashlib.sha256(args.vocabulary.read_bytes()).hexdigest()

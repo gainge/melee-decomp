@@ -76,20 +76,29 @@ after. The registered best on the first is 6.40, so the examples are places to b
 ## What agents do with it
 
 The [search API](agent-guide.md) is judged by what an agent new to it gets from a plain request: "the fastest
-run you can get me in about 15 minutes". Opus 5.6 at medium effort, four workers, 2026-12-31, on pairings with no
-registered run. "Without" is the simulator with branching, distances and the example strategies only. All are
-native predictions, one trial of each, so a small difference means nothing.
+run you can get me in so many minutes". Opus 5.6 at medium effort, four workers, 2026-12-31, on pairings with no
+registered run. All are native predictions of directed routes, one trial of each, so a small difference means nothing.
 
-| Request | Without | With |
-|---|---|---|
-| Fox on Peach's course | 8.11, first clear at 4.4 min | 7.41, first clear at 1.3 min |
-| Captain Falcon on Dr. Mario's | 7 of 10 targets | 8 of 10 targets; 20.05 once `short`, shared width and `compare` were there |
-| Sheik on Captain Falcon's | 17.46, first clear at 2 min | 10.70, first clear at 3.1 min |
+| Request | Minutes | Tools | Result |
+|---|---|---|---|
+| Fox on Peach's course | 15 | branching, distances and the example strategies only | 8.11 |
+| | 15 | `reach`, `way`, `short`, `compare` | 7.41 |
+| | 45 | the same | 7.35 |
+| | 45 | with `legs`, `tour`, `trim`, `rework`, climbs in the distances | 6.23 |
+| Captain Falcon on Dr. Mario's | 15 | the first of these | 7 of 10 targets |
+| | 15 | the second | 20.05 |
+| | 45 | the last | 16.72 |
+| Sheik on Captain Falcon's | 15 | the first | 17.46 |
+| | 15 | the second | 10.70 |
 
-What was learned of the tools: an agent's gain is in choosing an order and in asking for several targets at once,
-and its loss is in searches that fail without a reason it can use. Each of them asked for two things that are not there: a table
-of what each leg costs from each other, which jumps left and the time of a lift make more than a table, and
-a least time for a leg, to know which one is worth more minutes.
+What was learned of the tools:
+
+- Time alone was worth little (7.41 to 7.35), and time with better questions to ask a good deal.
+- An agent's gain is in choosing an order, in saying where a leg should leave the fighter, and in seeing which stretch of a
+  route is slow. What it loses is mostly to searches that fail without a reason it can use, or that lose what they found.
+- A table of what legs cost is a place to begin and no more: it is measured from rest, and neither of the two last orders
+  was near the top of it.
+- Sooner ways through a stretch are easy to find and mostly do not fit what follows. Joining them is the work (`relay`).
 
 ## What a fixed start is
 

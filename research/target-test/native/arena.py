@@ -26,6 +26,7 @@ GIVES_BACK = hasattr(mmap, 'MADV_REMOVE')
 MARK = struct.Struct('<II')
 STOPS = ('complete', 'terminal', 'budget', 'timeout')
 MESSAGE = 24 << 20                 # route_arena.c reads messages up to 32 MiB
+SHARE = 20000          # ticks of moves from one state that go to one worker
 PROGRAMS = 8192                    # programs kept packed at most
 RETAIN = 4096                      # free slots left holding their pages at most (Arena.release)
 GUIDE, FLOOR = 2, 32               # a batch: what is left / (GUIDE x workers), at least the whole / (FLOOR x workers)
@@ -249,6 +250,15 @@ class Arena:
         the slots kept into), and a slot whose status is not 0 is the caller's to release."""
         parse = self._records if records else self._parse
         requests = list(requests)
+        shares = [self._shares(op, items) for op, _, items in requests]
+        if any(len(share) > 1 for share in shares):
+            answers = iter(self.run([(op, slot, items[cut]) for (op, slot, items), share in zip(requests, shares) for cut in share], records))
+            whole = []
+            for share in shares:
+                parts = [next(answers) for _ in share]
+                whole.append(parts[0] if len(parts) == 1 else sum(parts, []) if not records else
+                             (b''.join(data for data, _ in parts), [slot for _, kept in parts for slot in kept]))
+            return whole
         out = [None] * len(requests)
         if not requests:
             return out
@@ -281,6 +291,15 @@ class Arena:
         finally:
             selector.close()
         return out
+
+    @staticmethod
+    def _shares(op, items):
+        """Slices of a request's items that are each a message's worth and no more: one for nearly all. A request is one
+        worker's, so many long moves from one state would keep the rest waiting, and past MESSAGE end the worker."""
+        if op not in (b'B', b'K') or len(items) < 2 or (ticks := sum(map(len, items))) <= SHARE:
+            return [slice(None)]
+        each = max(1, len(items) * SHARE // ticks)
+        return [slice(at, at + each) for at in range(0, len(items), each)]
 
     @staticmethod
     def _batches(weight, workers):

@@ -158,6 +158,36 @@ def questions(build, assets):
         assert 'not room' in lab.reach(lab.begin, 3, ticks=40).why
 
 
+def joined(build, assets):
+    with Lab(START, build=build, assets=assets, workers=2, slots=256) as lab:
+        # A whole run with time lost in the middle, and the beginning of one that lost none: what is good of both.
+        pads = tuple(lab.start.recorded.pads)
+        late = pads[:240] + pads[240:241] * 4 + pads[240:]
+        assert lab.check(late).ticks == len(pads) + 4
+        assert lab.check(lab.whole(lab.splice(pads[:300], late))).ticks <= len(pads)
+        refuses(ValueError, lambda: lab.splice(pads[:300], pads[:200]))
+        # A route's end is where its time stands, whatever it is given with too many pads or one too few.
+        assert lab.whole(pads + (lab.neutral,) * 5) == pads and lab.whole(pads[:200]) == pads[:200]
+        # Every timing, or so many of them; and moves enough for several messages answered in order.
+        right, jump = lab.pad(stick=(80, 0)), lab.pad(('X',))
+        ways = lab.timings((right, range(1, 21)), (jump, 1), (lab.sticks(8), [3, 6]))
+        assert len(ways) == 20 * 8 * 2 and len(lab.timings((right, range(1, 200)), (jump, range(1, 200)), most=500)) == 500
+        many = [[right] * wait + [lab.neutral] * (100 - wait) for wait in range(100)] * 6
+        ends = lab.ask(lab.begin, many)
+        assert len(ends) == 600 and ends.x[:100].tolist() == ends.x[100:200].tolist() == lab.ask(lab.begin, many[:100]).x.tolist()
+        # What hits says of a place holds there.
+        found = lab.hits(targets=[3], step=16)
+        x, y, side, move = next(places[0] for targets, places in found.items() if 3 in targets)
+        base = lab.play([lab.neutral] * 130)
+        press = lab.attacks()[move]
+        assert 3 in lab.look(base, [[lab.put(x, y, side, press[0]), *press[1:], *[lab.neutral] * 30]])[0].broken
+        nowhere = lab.reach([], 3)
+        assert not nowhere and 'no states' in nowhere.why
+        assert 'nothing came nearer' in lab.reach(lab.begin, done=lambda e: e.x > 9e9, toward=lambda e: e.x * 0, width=5, ticks=200, patience=40).why
+        away, end = lab.play([right] * 100), lab.play([lab.neutral] * 110)
+        refuses(ValueError, lambda: lab.trim(end, away))
+
+
 def strategies(build, assets):
     with Lab(START, build=build, assets=assets, workers=2, slots=256) as lab:
         found = beam.search(lab, SimpleNamespace(width=60, hold=4), None)
@@ -218,6 +248,7 @@ def main():
     build = args.executable.resolve().parent
     states(build, args.asset_root)
     questions(build, args.asset_root)
+    joined(build, args.asset_root)
     strategies(build, args.asset_root)
     command(build)
     print('lab: states, questions, strategies and the btt command hold')
