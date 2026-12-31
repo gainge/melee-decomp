@@ -233,6 +233,12 @@ def run_text(value, said):
     return '\n'.join(rows + [line.rstrip(',')])
 
 
+def legs_text(table, orders):
+    rows = ['ticks to each target from each other, by itself and from rest (- : not within 240)', '', '  from' + ''.join(f'{to:>5}' for to in range(10))]
+    rows += [f'{"start" if at is None else at:>6}' + ''.join(f'{row.get(to, "-"):>5}' for to in range(10)) for at, row in table.items()]
+    return '\n'.join(rows + ['', 'orders this adds up to least for:'] + [f'{ticks:>6}  {",".join(map(str, order))}' for ticks, order in orders])
+
+
 def fighter(lab):
     """What the fighter does with each plain press, measured where it has room: guidance, by lab.put."""
     from landing import high_place

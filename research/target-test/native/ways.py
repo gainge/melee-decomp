@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-from geometry import CELL, Field, SAMPLE
+from geometry import CELL, Field, floor_points, SAMPLE, UPWARD
 import route as R
 
 SLOTS = 199         # the first target's number in the game's own count
@@ -109,6 +109,64 @@ class Grid(Field):
         return found
 
 
+def climbed(width, height, blocked, stands, goals, levels):
+    """[cell, climb left] = the distance to the nearest of `goals` (cells) for a fighter that can climb so many
+    cells more, and `levels - 1` from a floor, where it has all of it back. With none left it only falls, and gets
+    across no faster than down. geometry.Field.climbed is the same idea with walls and specials told apart, for one
+    fighter in earnest; this is a guide made in a moment.
+
+    From the goals outward, all states of a cell's length of distance at a time: no step is shorter, so none of
+    them is behind another."""
+    size = width * height
+    far = np.full((size, levels), np.inf, np.float32)
+    if not len(goals):
+        return far
+    open_ = ~blocked
+    column = np.arange(size) % width
+    steps = []
+    for di in (-1, 0, 1):
+        for dj in (-1, 0, 1):
+            if di or dj:
+                steps.append((di, dj, CELL * math.hypot(di, dj * (UPWARD if dj < 0 else 1.0))))
+    far[goals] = 0.0
+    waiting = {0: [(np.repeat(goals, levels), np.tile(np.arange(levels), len(goals)))]}
+    while waiting:
+        now = min(waiting)
+        cell, left = (np.concatenate(part) for part in zip(*waiting.pop(now)))
+        d = far[cell, left]
+        fresh = (d // CELL).astype(int) == now
+        cell, left, d = cell[fresh], left[fresh], d[fresh]
+        # Standing gives all of the climb back: from here with any of it left it is as far.
+        up = (left == levels - 1) & stands[cell]
+        if up.any():
+            whole, first = np.unique(cell[up], return_index=True)
+            value = d[up][first][:, None]
+            better = value < far[whole]
+            far[whole] = np.where(better, value, far[whole])
+            rows, lefts = np.nonzero(better)
+            cell, left, d = np.concatenate([cell, whole[rows]]), np.concatenate([left, lefts]), np.concatenate([d, value[rows, 0]])
+        cell, first = np.unique(cell * levels + left, return_index=True)
+        cell, left, d = cell // levels, cell % levels, far[cell // levels, cell % levels]
+        for di, dj, step in steps:
+            # The place before this one; a step up from it spends a cell of climb.
+            i, before = column[cell] + di, cell + di + dj * width
+            had = left + (dj < 0)
+            good = (i >= 0) & (i < width) & (before >= 0) & (before < size) & (had < levels)
+            good[good] &= open_[before[good]]
+            if di and dj:
+                good[good] &= open_[(cell + di)[good]] & open_[(cell + dj * width)[good]]
+            if dj == 0:
+                good[good] &= (had[good] > 0) | stands[before[good]]
+            at, has, value = before[good], had[good], d[good] + step
+            better = value < far[at, has]
+            at, has, value = at[better], has[better], value[better]
+            np.minimum.at(far, (at, has), value.astype(np.float32))
+            for bucket in np.unique((value // CELL).astype(int)).tolist():
+                some = (value // CELL).astype(int) == bucket
+                waiting.setdefault(bucket, []).append((at[some], has[some]))
+    return far
+
+
 class Ways:
     """A start's course over time: its lines and targets while nothing is pressed, and distances on them."""
 
@@ -166,6 +224,42 @@ class Ways:
                     for x0, x1, y0, y1, passable in floors(lines.tolist())}
             self._floors[look] = np.array(sorted(rows), float).reshape(-1, 4)
         return self._floors[look]
+
+    @cached_property
+    def _settled(self):
+        """The course as one arrangement for all its time: what never moves is solid, and wherever a floor ever is
+        is somewhere to stand: (its grid, its cells to stand in)."""
+        looks = self.moving_lines
+        still = (np.ptp(looks[:, :, :4], axis=0) == 0).all(1) & looks[:, :, 6].any(0)
+        lines = [tuple(line) for line in looks[0][still].tolist()]
+        ever = {tuple(line) for look in looks[::3] for line in look[~still].tolist() if line[6]}
+        track = {slot: [tuple(place) for place in np.unique(self.track[::8, slot], axis=0)] for slot in range(self.track.shape[1])}
+        # (The ones that move are let through, whatever they are; they still give the grid its size.)
+        grid = Grid([(*line[:6], 1) for line in lines] + [(*line[:5], 1, 1) for line in ever], track)
+        stands = np.zeros(grid.width * grid.height, bool)
+        for line in [*lines, *ever]:
+            if line[4] == 1:
+                x, y = np.array(floor_points(line, CELL / 2)).T
+                cells = grid.cells(x, y)
+                stands[cells[cells >= 0]] = True
+        return grid, stands
+
+    def climb(self, goal, x, y, left, whole):
+        """As `distance`, for a fighter with so much climb left (units) and `whole` of it from any floor. Where a
+        course moves it is as if every platform were everywhere it goes."""
+        grid, stands = self._settled
+        levels = int(whole / CELL) + 1
+        key = 'climb', goal if isinstance(goal, (int, np.integer)) else tuple(goal), levels
+        if key not in self._tables:
+            points = [tuple(place) for place in np.unique(self.track[::16, goal], axis=0).tolist()] if isinstance(goal, (int, np.integer)) else self.points(goal, 0)
+            blocked = np.frombuffer(grid.blocked, np.uint8).astype(bool)
+            goals = np.array(sorted(grid.struck([(float(x), float(y)) for x, y in points])), dtype=int)
+            name = hashlib.blake2b(repr((grid.width, grid.height, grid.x0, grid.y0, levels, goals.tolist())).encode() + blocked.tobytes() + stands.tobytes(),
+                                   digest_size=16).hexdigest()
+            self._tables[key] = cached(self.folder, f'climb-{name}', lambda: climbed(grid.width, grid.height, blocked, stands, goals, levels))
+        cells = grid.cells(x, y)
+        level = np.clip(np.asarray(left) / CELL, 0, levels - 1).astype(int)
+        return np.where(cells < 0, math.inf, self._tables[key][cells, level])
 
     def sample(self, tick):
         return np.maximum(0, np.searchsorted(self.starts, tick, side='right') - 1)
