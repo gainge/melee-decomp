@@ -598,6 +598,9 @@ PATCHES = {
          'bounds the read'),
     ],
     'src/melee/it/kinds/itpeachturnip.c': [
+        ('item->xDD4_itemVar.peachturnip.xDE8_scl = item->scl;', 'item->xDD4_itemVar.bombhei.xDE8 = item->scl;',
+         'host layout: the pulled Bob-omb reads its scale back as bombhei.xDE8 when thrown (it_3F14_Logic6_Thrown), '
+         'and the turnip struct holds a host pointer before that word'),
         ('    bool chk;\n', '    s32 chk;\n', _MASK_BOOL),
     ],
     'src/melee/ft/ftcoll.c': [
