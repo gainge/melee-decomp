@@ -2580,3 +2580,42 @@ order 3 7 2 5 0 9 8 1 4 6, beam 500, `--hold 0.1 --whole 0.2`, throws surveyed, 
 - Seed 0 hovered 57 to 86 units' worth of guide from target 8 for 380 ticks. Whether keeping up to four items for each place crowds places out of a beam of 500 is a guess, not tested.
 - **No bomb boost in any of the six:** she is at 0% throughout. Nothing leads the search to one.
 - The 405 (4.67, two Swords) is `matched_terminal` in Dolphin over all 405 (`peach-luigi-pull-405-01`), the first found route from a start with both of her item rules. 371 stays the best; not registered.
+
+## Peach on Samus's course, from nothing (2026-12-30, going on)
+
+The user's choice, for her items and to see whether a search finds bomb-boosts by itself. RTA 7.50 (450 frames: 574 ticks beat it), no TAS listed. Standard rules (IBG was not asked for), steered pulls kept through hits
+(`peach-on-samus-rng-cal-01`). Two platforms far out move, no target does. Loop `course-83`, vocabulary from her loop on Luigi's course. **Not beaten: best 673 ticks, 548 frames, 9.13** (`beam-peach-samus-548-02`, `matched_terminal`, registered).
+
+| When (hours of loop) | Best | By |
+|---|---:|---|
+| 0.8 | 745 | first search of 3 4 9 6 2 1 0 8 7 5, one of three (923; one given up) |
+| 4 | 708 | refinement in two rounds |
+| 6.5 | 677 | first descent: 3 4 5 6 9 2 1 0 8 7 at 690, trimmed |
+| 14 | **673** | order 3 4 5 9 6 2 1 8 0 7, searched with noise and refined |
+
+- **Her items carry it, unprompted.** A sword from beside the start breaks 5 behind her, a Bob-omb thrown up from the start platform breaks 1 from 112 units under it, and a turnip pulled while the bomb flies helps end it with 8, 0 and 7 in 18 ticks.
+- **Not an untouched run.** The loop was restarted with faults mended between its rounds, and its settings changed; no order or input was given to it.
+
+**Faults found and mended**
+- Throws were priced at targets that move and at no others, and `--hold` and `--whole` did nothing without one (a4828db30).
+- A search's scorers were never sent what is in hand: a fighter with an item was priced as one without, 30 ticks behind. So since 12-24, on Luigi's course as well (a4828db30).
+- The throw survey pressed ground throws before the fighter had landed: three found of nine or ten (a4828db30).
+- A target one search could not leave was held against it from every side (98331f901); moving the first target counted the countdown as saved (ea6319102); a descent's asks given up were forgotten, and no beginning
+  was gone on from unless a whole route had the same targets down in the same place (53459d3f2).
+- **The thrown Bob-omb was 28% too large in the engine** (26b284e95): the pull wrote its scale through the turnip's struct, where a pointer is wider on the host. On a graze it broke a target a tick early. Seen only because the route
+  was put to Dolphin. A ratchet case holds it. Every search before build host-32 threw such bombs.
+
+**Tried and left out:** a throw's flight reckoned as overlapping the leg after it, at a pace of 1 and of 1.46, and half the `--hold` share ranked by the whole course. On one order from one opening: 776, 792 and 846, against a search given up at 745 without.
+One order, one start each.
+
+**Memory:** two searches of hers at beam 1500 do not fit in 27 G. Round 6 was stopped by the kernel, after 169 and 91 cuts for want of room.
+
+**Bomb-boost, natively** (`scratch/peach-samus/boost3.py`), from holding the bomb on the start platform, by a jump and double jump into a landing with the bomb let go on the way, the hit 21 ticks on and the next item in hand:
+
+| Damage before | Acts at | Where |
+|---|---|---|
+| 0% | 69 | 29 to 57 across, up to 16 above; running and jumping covers 73 across by then |
+| 25% | 50 to 85 | 58 above and 49 across at 63, or 121 across at 85 |
+| 50% and over | 41 to 48 | up to 62 above, some 50 across |
+
+The first is a loss and the ones after are quick. Nothing in a search gives damage a worth, and none has been found by one.

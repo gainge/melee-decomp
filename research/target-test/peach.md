@@ -68,6 +68,10 @@ it always throws strong.
 A Bob-omb thrown down from 4 to 16 units above a floor hits Peach after 11 to 13 ticks for 25% and
 lifts her 15 to 22 units above it, with no stick held. Walls and influence on the launch are not measured.
 
+**Quicker** (*native*): a jump and a double jump into a landing, the bomb let go between them, and the pull on landing. The hit comes 21 ticks from the jump and she
+goes with the next item in hand. At 0% that carries her less far than running would. From 25% on it is far quicker than she climbs: 58 units up and 49 across by tick 63, and
+from 50% some 60 up by tick 48. So the first boost is a loss and the ones after it pay.
+
 **With the next item in hand.** Let the bomb fall (Z) late out of a hop, fast fall, and pull again on landing: it goes off as she
 pulls, and she flies with the new item. The item is in her hand from the tick of the press, so any press before the
 hit will do. One timing, on her own course: pull; a hop of one tick's press; Z 21 ticks on (14 from leaving the
