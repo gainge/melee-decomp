@@ -100,6 +100,17 @@ def questions(build, assets):
         assert len(picked) == 8 == len(set(picked.tolist())) and ends[picked].alive.all()
         # Short of time or room it gives what it has and says so.
         assert 'seconds' in lab.reach(near, done=lambda e: e.y > 1e6, seconds=0).why
+        # What a limit stopped can be gone on from; what plans have in common is searched once.
+        stopped = lab.reach(near, done=lambda e: e.y > 1e6, ticks=8)
+        assert not stopped and stopped.front and lab.again(stopped.front[:2])[0].kept
+        ranked = lab.compare(near, [[goal, (1e5, 1e5)], [goal]], width=20, ticks=60)
+        assert [bool(ends) for _, ends in ranked] == [True, False] and ranked[1][1].why.startswith('leg 2 of 2')
+        # The rest of a route from a state of its own way is that route.
+        whole = lab.start.recorded.pads if lab.start.recorded else None
+        if whole:
+            again = lab.graft(lab.play(whole[:200]), whole)
+            assert again and lab.check(again[0].pads).ticks <= lab.check(whole).ticks
+            assert list(lab.breaks(whole).values()) == sorted(lab.breaks(whole).values())
         path = lab.save(Path(folder) / 'found.json', found)
         assert [state.fields for state in lab.load(path)] == [state.fields for state in found]
         route = lab.write(Path(folder) / 'route.json', pads)

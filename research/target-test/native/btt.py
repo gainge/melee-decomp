@@ -16,6 +16,7 @@ A start is FIGHTER@COURSE, with options after colons: `peach@luigi:ibg:seed=7`. 
 says of a route is a prediction until Dolphin has played it (portable-plan.md).
 """
 import argparse
+import functools
 import datetime as dt
 import hashlib
 import importlib.util
@@ -550,7 +551,10 @@ def main(argv=None):
         return python(argparse.Namespace(own=argv[1:] or ['-']))
     argv, rest = (argv[:argv.index('--')], argv[argv.index('--') + 1:]) if '--' in argv else (argv, [])
     parser = argparse.ArgumentParser(prog='btt', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    commands = parser.add_subparsers(dest='command', required=True, metavar='COMMAND')
+    commands = parser.add_subparsers(
+        dest='command', required=True, metavar='COMMAND',
+        # `--out` is a flag of some commands, and must not be taken for the `--output` of another.
+        parser_class=functools.partial(argparse.ArgumentParser, allow_abbrev=False))
     commands.add_parser('setup', help='make this computer ready; safe to run again')
     commands.add_parser('doctor', help='say what is in place and what is not')
     commands.add_parser('starts', help='list the fighters and courses')
