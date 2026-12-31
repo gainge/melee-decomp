@@ -28,6 +28,7 @@ from an M2 Pro with eight workers.
 | How do I get to a state that is so? | `reach` | 1 to 7 seconds |
 | From where would this move break that target? | `where` | 2 to 3 seconds with a projectile, less with a short `follow` |
 | If the fighter were here, could it...? | `place`, `put` | as `ask` |
+| Can the fighter still land from here, or is it lost? | `short` | microseconds, after 0.7 s once for a fighter |
 | How far is it, round the walls? | `distance`, `way` | microseconds, after 0.1 s the first time |
 | What did this route do, tick by tick? Where does this shot go? | `trace`, `flight` | 0.1 seconds |
 | Can I go on from here later? | `save`, `load` | nothing: a script begins where the last one ended |
@@ -47,7 +48,9 @@ with Lab('fox@mario') as lab:
 
 `reach` is one search among those that could be written on `ask` and `take`, and every part of it
 is an argument: what is wanted, what looks nearer, the moves, the width, what counts as alike.
-[`beam.py`](strategies/beam.py) is thirty lines and shows how one is made. A narrow `reach` (`width=60`) answers in
+`way` (what looks nearer) and `pick` (which states go on) are there for a search of your own;
+[`beam.py`](strategies/beam.py) is ten lines on them. Moves that are all of one length are quickest: where lengths
+differ, states end on every tick and each tick is a step of its own. A narrow `reach` (`width=60`) answers in
 under a second, badly but in proportion: enough to tell a few orders or openings apart before giving one a wide one.
 
 ## What to know of the game
@@ -57,7 +60,9 @@ under a second, badly but in proportion: enough to tell a few orders or openings
   A time is the ticks after 125, sixty to the second.
 - **A run ends when the last target breaks.** The fighter need not survive it, so a target that
   can be reached and not come back from costs least at the end.
-- **Falling is death below the course**, and there is one life.
+- **Falling is death below the course**, and there is one life. `way` holds a state that can no longer land for
+  worse than one with a target more to break, and a `reach` for a goal goes on until it finds an end that can. A `done` of your
+  own asks for it itself: `done=lambda e: e.broke(8) & (lab.short(e) == 0)`.
 - **Jumps come back on the ground.** Two states at the same break differ in what can follow: one
   that stands, or has a jump left, may be worth several ticks. Hence `reach` returns many, and
   takes several to start from; carry more than one from leg to leg.
@@ -67,8 +72,8 @@ under a second, badly but in proportion: enough to tell a few orders or openings
 - **The C-stick does nothing** in a single-player mode: aerials are A and the stick.
 - **Facing matters** to a projectile and to most attacks, and turning takes a tilt of the stick.
 - **A landing holds the fighter**, for longest after a special or an air dodge.
-- **Some courses move.** `map` and `where` answer for a tick (`--tick`, `after=`); a platform that
-  is right for a shot now is elsewhere a second later.
+- **Some courses move.** `map` gives lifts a timetable, and `map` and `where` answer for a tick (`--tick`,
+  `after=`); a platform that is right for a shot now is elsewhere a second later.
 
 ## When something does not come
 
@@ -81,6 +86,8 @@ A reach that fails says why, and shows the state that came nearest. What that ha
   the pads you mean.
 - **The measure leads the wrong way.** `way` goes round walls and knows nothing of what a fighter can
   climb. Name a place on the way, or give `toward=` yourself.
+- **It got part of the way.** `nearest` is that state, and says what it has left: `lab.play(r.nearest.pads)` goes on
+  from it.
 - **It ran short of room or time.** `why` says so. `Lab(slots=...)` is the room, `seconds=` a limit that keeps what
   was found, where killing a script loses it.
 - **It was not possible from there.** `place` the fighter where it would have to be and ask if it

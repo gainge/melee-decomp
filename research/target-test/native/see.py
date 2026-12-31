@@ -95,8 +95,25 @@ def floors(lines):
     return [tuple(round(v, 1) for v in floor[:4]) + (floor[4],) for floor in out]
 
 
+def timetable(track, often, slack=3.0):
+    """[[tick, x, y]] of something that moves, as few as have it go straight on between them, to within `slack`."""
+    keep, spans = {0, len(track) - 1}, [(0, len(track) - 1)]
+    while spans:
+        first, last = spans.pop()
+        if last - first < 2:
+            continue
+        part = np.linspace(0, 1, last - first + 1)[:, None]
+        off = np.hypot(*(track[first:last + 1] - (track[first] + part * (track[last] - track[first]))).T)
+        if off.max() > slack:
+            middle = first + int(off.argmax())
+            keep.add(middle)
+            spans += [(first, middle), (middle, last)]
+    return [[(index + 1) * often, round(float(track[index, 0]), 1), round(float(track[index, 1]), 1)] for index in sorted(keep)]
+
+
 def course(lab):
     """What there is on a course, as plain values."""
+    from ways import OFTEN
     ways, spawn = lab._ways, lab.root
     settled = lab.lines(130)
     unmoved = set.intersection(*({line[:4] for line in lines} for lines in ways.lines))
@@ -120,7 +137,8 @@ def course(lab):
             out['moving_floors'].append({'x': round(min(line[0], line[2]), 1), 'y': round(line[1], 1), 'width': round(abs(line[2] - line[0]), 1),
                                          'speed': [round((soon[index][axis] - line[axis]) / 10, 2) for axis in (0, 1)],
                                          'between': [[round(min(xs), 1), round(min(ys), 1)], [round(max(xs), 1), round(max(ys), 1)]],
-                                         'passable': bool(line[5])})
+                                         'passable': bool(line[5]),
+                                         'times': timetable(np.stack([ways.moving_lines[:, index, [0, 2]].min(1), ways.moving_lines[:, index, 1]], 1), OFTEN)})
     return out
 
 
@@ -141,6 +159,9 @@ def course_text(value):
         low, high = [[pick(one['between'][end][axis] for one in same) for axis in (0, 1)] for end, pick in ((0, min), (1, max))]
         rows.append(f'  {width} wide, ({across:+}, {up:+}): ' + ' '.join(f'({one["x"]:g}, {one["y"]:g})' for one in same) +
                     f'; over time x {low[0]:g} to {high[0]:g}, y {low[1]:g} to {high[1]:g}')
+        # Many in a row are a belt, which its speed tells of; a few are lifts, and when they are where matters.
+        for one in same if len(same) <= 3 else ():
+            rows.append('    ' + ' -> '.join(f'tick {tick} ({x:g}, {y:g})' for tick, x, y in one['times'][:9]) + (' ...' if len(one['times']) > 9 else ''))
     return '\n'.join(rows)
 
 
@@ -214,10 +235,10 @@ def run_text(value, said):
 
 def fighter(lab):
     """What the fighter does with each plain press, measured where it has room: guidance, by lab.put."""
+    from landing import high_place
     names, neutral = actions(lab), lab.neutral
-    grid = lab._ways.grid(int(lab._ways.sample(130)))
     base = lab.keep(lab.root, [[neutral] * 129])[0]
-    x, y = grid.open(80.0, under=60.0)
+    x, y = high_place(lab)
     out = {'fighter': fighter_name(lab), 'air': {}, 'ground': {}}
     ways = {'': (0, 0), ' forward': (80, 0), ' back': (-80, 0), ' up': (0, 80), ' down': (0, -80), ' up-forward': (56, 56), ' down-forward': (56, -56)}
     presses = {f'{label}{way}': (button, stick) for button, label, allowed in (

@@ -5,6 +5,7 @@ A table of distances is made the first time something is measured to a goal and 
 The way is geometry.Field's: a walk over a grid that knows walls and that climbing costs more
 than falling, and nothing of what the fighter can do. It orders what to try; it proves nothing.
 """
+from functools import cached_property
 import hashlib
 import json
 import math
@@ -18,6 +19,8 @@ import route as R
 
 SLOTS = 199         # the first target's number in the game's own count
 RIGHT_FACE, LEFT_FACE = 4, 8       # the kinds of the lines a solid has to its right and to its left
+OFTEN = 10          # ticks between looks at the floors, some of which move
+SOON = 40           # ticks ahead that a floor may come and still be one to land on
 AHEAD = 120         # ticks of a moving target's path, from the sample on, that count as where it is
 
 
@@ -110,8 +113,8 @@ class Ways:
     """A start's course over time: its lines and targets while nothing is pressed, and distances on them."""
 
     def __init__(self, session, folder, ticks):
-        self.folder = Path(folder)
-        name = f'{session.origin.id}-{session.executable_sha256[:12]}-{ticks}'
+        self.folder, self.session, self.ticks, self._floors = Path(folder), session, ticks, {}
+        self.name = name = f'{session.origin.id}-{session.executable_sha256[:12]}-{ticks}'
         path = self.folder / f'{name}.json'
         if not path.exists():
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -140,6 +143,29 @@ class Ways:
                 if walker.tick + SAMPLE > ticks or walker.step((neutral,) * SAMPLE)['terminal']:
                     break
         return {'track': track, 'lines': lines}
+
+    @cached_property
+    def moving_lines(self):
+        """[look][line] = the course's lines every OFTEN ticks. A line keeps its place in the list as it moves."""
+        def look():
+            out = []
+            with R.RouteServer(self.session) as server, server.keep(()) as walker:
+                while walker.tick + OFTEN <= self.ticks and not walker.step((self.session.origin.neutral(),) * OFTEN)['terminal']:
+                    out.append(walker.geometry())
+            return np.array(out, float)
+        return cached(self.folder, f'{self.name}-floors-{OFTEN}', look)
+
+    def floor_sample(self, tick):
+        return np.clip(np.asarray(tick) // OFTEN - 1, 0, len(self.moving_lines) - 1).astype(int)
+
+    def floors(self, look):
+        """[(x0, x1, y, solid)]: the floors there from a look at them until SOON after."""
+        if look not in self._floors:
+            from see import floors
+            rows = {(x0, x1, max(y0, y1), 0.0 if passable else 1.0) for lines in self.moving_lines[look:look + SOON // OFTEN + 1:2]
+                    for x0, x1, y0, y1, passable in floors(lines.tolist())}
+            self._floors[look] = np.array(sorted(rows), float).reshape(-1, 4)
+        return self._floors[look]
 
     def sample(self, tick):
         return np.maximum(0, np.searchsorted(self.starts, tick, side='right') - 1)

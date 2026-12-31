@@ -24,7 +24,8 @@ There are two ways to a route, and they combine:
   `native/` for one, and compare ideas on two or three pairings with the same minutes.
 
 Spend the user's time as they asked: a quick answer now with what would better it is often worth more than
-a better one later. Look at a picture of the course before planning a way round it.
+a better one later. The two can run side by side: a `beam` left to itself while you look at the course costs
+nothing but its `--workers`, and what it finds is a route to improve on or to learn from. Look at a picture of the course before planning a way round it.
 
 ## Say what a result is
 

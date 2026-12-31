@@ -24,6 +24,8 @@ What can be asked, from the engine's own answers up:
     where                the places on the course from which a move would break a target
     place                the fighter put somewhere: "if it were here, could it...?"
     trace, flight        a route tick by tick; where a shot goes
+    short                whether the fighter can still land
+    way, pick            what looks nearer, and which states go on: the parts of a search of one's own
     distance, way        how far things are, round the walls
     picture              the course drawn, with routes and places on it
 
@@ -64,6 +66,8 @@ AT = 8.0                   # units from a place that count as being there
 LAST = 10                  # ticks within which a won run is over
 SHOT = 50                  # ticks a projectile is followed for (reach)
 MANY = 1000.0              # what a target still standing weighs against any distance (way)
+DOOMED = 15.0              # units short of a floor that count as not getting there (a ledge or a wall may still do)
+FAR_SHORT = 40.0           # and that count in full against a state (way)
 FREE = np.zeros(1 << 10, bool)      # motions a fighter acts out of, as frame_beam.free
 FREE[[*range(14, 35), *range(39, 43), 244, 245, 246]] = True
 WAIT = 14                  # standing with nothing under way
@@ -136,7 +140,8 @@ class State:
         return tuple(pad for move in reversed(moves) for pad in move)
 
     def __repr__(self):
-        return (f'<State tick {self.tick} at ({self.x:.1f}, {self.y:.1f}), {self.targets} targets left, '
+        left = sorted(set(range(TARGETS)) - self.broken)
+        return (f'<State tick {self.tick} at ({self.x:.1f}, {self.y:.1f}), {f"targets {left}" if left else "none"} left, '
                 f'{"over" if self.over else "standing" if self.standing else "in the air"}>')
 
 
@@ -233,7 +238,7 @@ class Reach(list):
         lines += [f'  {state}' for state in self[:6]] + ([f'  and {len(self) - 6} more'] if len(self) > 6 else [])
         if not self and self.nearest is not None:
             lines.append(f'  nearest: {self.nearest}, moving ({self.nearest["velocity"][0]:.1f}, {self.nearest["velocity"][1]:.1f}), '
-                         f'{self.nearest["jumps_used"]} jumps used, broken {sorted(self.nearest.broken)}')
+                         f'{self.nearest["jumps_used"]} jumps used')
         return '\n'.join(lines)
 
 
@@ -472,10 +477,10 @@ class Lab:
             lab.reach(s, done=lambda e: e.x > 60, toward=lambda e: -e.x)
 
         Every state kept tries every one of `moves` (default: `lab.presses()`); of those of a tick, the
-        best `width` go on, half on the measure alone and half shared among the sets of targets broken
-        or about to be, states alike counting once (`alike`: a function of Ends giving columns that tell them apart). It
+        best `width` go on (`lab.pick`), states alike counting once (`alike`: a function of Ends giving columns that tell them apart). It
         goes on `spare` ticks past the first that will do, and returns up to `ends` that differ in where
-        they are and how they move: which is best depends on what comes next. Wider finds sooner ways and
+        they are and how they move: which is best depends on what comes next. For a `goal` with targets left
+        after it, the first that will do is one that can still land (`lab.short`); with a `done`, whatever that says. Wider finds sooner ways and
         takes longer in proportion; moves of fewer ticks, the same.
 
         A target that a projectile on its way will break counts as broken to `lab.way` (`e.promised`), found
@@ -491,13 +496,15 @@ class Lab:
             if not goals:
                 raise ValueError('say what is wanted: a goal, or done=')
             done = lambda e: np.logical_and.reduce([e.broke(g) if isinstance(g, (int, np.integer)) else e.near(*g) for g in goals])
-        toward, moves = toward or (self.way(*goals) if goals else lambda e: np.zeros(len(e))), moves or self.presses()
-        alike = alike or (lambda e: (e.broken_targets, np.round(e.x / 4), np.round(e.y / 4), np.round(e.vx), np.round(e.vy),
-                                     e.jumps_used, e.motion_id, e.flying, e.facing))
+            doomed = lambda e: (e.targets > 0) & (self.short(e) > DOOMED)
+        else:
+            doomed = lambda e: np.zeros(len(e), bool)
+        toward, moves = toward or (self.way(*goals, each=len(goals) > 1) if goals else lambda e: np.zeros(len(e))), moves or self.presses()
+        alike = alike or self.alike
         first, found, out = min(state.tick for state in starts), [], Reach()
         waiting, given, best, died = defaultdict(list), {id(state) for state in starts}, math.inf, 0
         for state in starts:
-            waiting[state.tick].append((-math.inf, 0, state, (0, 0)))
+            waiting[state.tick].append(((-math.inf,), 0, state, (0, 0)))
         soonest, last, late, narrowed = None, None, False, False
 
         def promise(e, shots):
@@ -514,7 +521,7 @@ class Lab:
             if tick >= first + ticks or late or soonest is not None and tick > soonest + spare:
                 break
             here, last = waiting.pop(tick), tick
-            chosen = set(self._cut(np.array([cost for cost, *_ in here]), np.array([kind for _, kind, *_ in here]), width).tolist())
+            chosen = set(self._cut(np.array([cost for cost, *_ in here]).T, np.array([kind for _, kind, *_ in here]), width).tolist())
             front, shots = zip(*((state, shot) for index, (_, _, state, shot) in enumerate(here) if index in chosen))
             self.free(*(state for index, (_, _, state, _) in enumerate(here) if index not in chosen and id(state) not in given))
             e = self.ask(front, moves)
@@ -522,41 +529,47 @@ class Lab:
             wanted = e.ok & (e.alive | e.won) & (np.asarray(done(e), bool) | e.won)
             if wanted.any():
                 hits = np.flatnonzero(wanted)
-                hits = hits[np.argsort(e.tick[hits], kind='stable')]
-                for index in hits[self._apart(self._ends_apart(e[hits]))][:4 * ends]:
-                    found.append(e.state(index))
-                soonest = min(soonest or math.inf, int(e.tick[hits[0]]))
+                lost = np.asarray(doomed(e[hits]), bool)
+                order = np.lexsort((e.tick[hits], lost))
+                hits, lost = hits[order], lost[order]
+                for at in self._apart(self._ends_apart(e[hits]))[:4 * ends].tolist():
+                    found.append((bool(lost[at]), e.state(hits[at])))
+                if not lost[0]:
+                    soonest = min(soonest or math.inf, int(e.tick[hits[0]]))
             on = np.flatnonzero(e.alive & ~wanted)
             died += int((e.over & ~e.won).sum())
             if len(on):
-                on = on[np.argsort(np.asarray(toward(e), float)[on], kind='stable')]
+                on = on[np.argsort(np.atleast_2d(np.asarray(toward(e[on]), float))[0], kind='stable')]
                 on = on[self._apart((e.tick[on], *(column[on] for column in alike(e))))]
-                cost = np.asarray(toward(e[on]), float)
-                if cost.min() < best:
-                    best, out.nearest = float(cost.min()), e.state(int(on[cost.argmin()]))
+                cost = np.atleast_2d(np.asarray(toward(e[on]), float))
+                if cost[0].min() < best:
+                    best, out.nearest = float(cost[0].min()), e.state(int(on[cost[0].argmin()]))
                 kinds = e.broken_targets.astype(np.int64) << 10 | e.promised
                 for ending in np.unique(e.tick[on]):
                     these = np.flatnonzero(e.tick[on] == ending)
                     # Room is left for the ends to be kept and for other ticks' states.
                     room = min(width, max(1, (len(self._arena._free) - ends) // 2))
                     narrowed |= room < min(width, len(these))
-                    these = these[self._cut(cost[these], kinds[on[these]], room)]
-                    for state, price, will in zip(self.take(e, on[these]), cost[these].tolist(), e.promised[on[these]].tolist()):
+                    these = these[self._cut(cost[:, these], kinds[on[these]], room)]
+                    for state, price, will in zip(self.take(e, on[these]), cost[:, these].T.tolist(), e.promised[on[these]].tolist()):
                         if state is not None:
                             waiting[int(ending)].append((price, state['broken_targets'] << 10 | will, state, (state['flying'], will)))
             self.free(*(state for state in front if id(state) not in given))
         self.free(*(state for here in waiting.values() for _, _, state, _ in here if id(state) not in given))
-        found.sort(key=lambda state: state.tick)
+        # Those that cannot land are given where there is room, or nothing else.
+        found.sort(key=lambda one: (one[0], one[1].tick))
+        hopeless = bool(found) and found[0][0]
         seen, best_ends = set(), []
-        for state in found:
+        for _, state in found:
             kind = tuple(int(column) for column in self._ends_apart(state))
             if kind not in seen and len(best_ends) < ends:
                 seen.add(kind)
                 best_ends.append(state)
+        best_ends.sort(key=lambda state: state.tick)
         if best_ends:
             # A won run is played to its end, a tick or so on, where its time stands.
             out.extend(self.keep(self.root, [state.pads + ((self.neutral,) * LAST if state.won else ()) for state in best_ends]))
-            out.why = f'there at tick {out[0].tick}, {out[0].tick - first} on'
+            out.why = f'there at tick {out[0].tick}, {out[0].tick - first} on' + (', but none looks able to land again' if hopeless else '')
         elif late:
             out.why = f'not there in {seconds} seconds, at tick {last}'
         elif waiting:
@@ -583,16 +596,39 @@ class Lab:
         return np.sort(np.unique(key, return_index=True)[1])
 
     @staticmethod
-    def _cut(cost, kind, width):
-        """The best `width`: half by cost, the rest dealt in turn to each kind's best."""
+    def alike(e):
+        """Columns that are the same for states that are much the same."""
+        return (e.broken_targets, np.round(e.x / 4), np.round(e.y / 4), np.round(e.vx), np.round(e.vy), e.jumps_used, e.motion_id, e.flying, e.facing)
+
+    def pick(self, ends, measure, width, alike=None):
+        """The entries to go on from, by number: the living, one of any that are alike, and of those the best `width`.
+
+        The better half go by the measure alone. The rest are dealt in turn to the best of each set of
+        targets broken, or a beam is soon all of one opinion. A measure that gives rows (`lab.way(..., each=True)`)
+        goes by the first, and the best by each of the others have their turn as well."""
+        on = np.flatnonzero(ends.alive)
+        if not len(on):
+            return on
+        cost = np.atleast_2d(np.asarray(measure(ends[on]), float))
+        order = np.argsort(cost[0], kind='stable')
+        order = order[self._apart([column[on[order]] for column in (alike or self.alike)(ends)])]
+        kinds = ends.broken_targets[on].astype(np.int64) << 10 | ends.promised[on]
+        return on[order[self._cut(cost[:, order], kinds[order], width)]]
+
+    @staticmethod
+    def _cut(costs, kind, width):
+        """The best `width`: half by the first cost, the rest dealt in turn to each kind's best by each."""
+        costs = np.atleast_2d(costs)
+        cost = costs[0]
         order = np.argsort(cost, kind='stable')
         if len(order) <= width:
             return order
-        turn, seen = np.empty(len(order), int), defaultdict(int)
-        for index in order.tolist():
-            which = int(kind[index])
-            turn[index] = seen[which]
-            seen[which] += 1
+        turn = np.full(len(order), len(order))
+        for row in costs[1:] if len(costs) > 1 else costs:
+            by = np.lexsort((row, kind))
+            fresh = np.flatnonzero(np.diff(kind[by], prepend=kind[by[0]] - 1))
+            place = np.arange(len(by)) - np.repeat(fresh, np.diff(fresh, append=len(by)))
+            turn[by] = np.minimum(turn[by], np.where(np.isfinite(row[by]), place, len(by)))
         half = order[:width // 2]
         rest = order[width // 2:]
         return np.concatenate([half, rest[np.lexsort((cost[rest], turn[rest]))][:width - len(half)]])
@@ -647,11 +683,16 @@ class Lab:
         the walls: an array, inf where there is no way. A guide: it knows nothing of what the fighter can climb."""
         return self._ways.distance(goal, x, y, tick)
 
-    def way(self, *goals, spots=None, then=None):
+    def way(self, *goals, spots=None, then=None, land=True, each=False):
         """The measure `reach` goes by for goals in any order, a function of Ends: how many are left before
         all else, then the way to the nearest and a part of the mean way to the rest. When none is left,
         it is the way to `then` (a target or a place: back on a platform, on toward what comes next), and
         without one, being high with jumps to spare, for a `done` that asks for more than the goals.
+
+        A state too far from any floor to come down on one (`short`) counts as worse than one with a target
+        more to break, unless it has broken all but the last of the course's; `land=False` leaves that out.
+        With `each` there is a row more to every goal, the way to it alone, and a search shares its width among
+        them (`pick`): the nearest is not always the one to go for.
 
         `spots` is {target: places}, where else than beside it a target is known to be broken from: what
         `where` found of a projectile. `toward=lab.way(9, spots={9: lab.where(9, [lab.pad(('B',))])})`."""
@@ -676,8 +717,38 @@ class Lab:
             nearest = np.where(some, left.min(0), 0.0)
             rest = (np.where(to_go, left, 0.0).sum(0) - nearest) / np.maximum(1, to_go.sum(0) - 1)
             after = 10.0 * e.jumps_used - 0.3 * e.y if then is None else np.minimum(self.distance(then, e.x, e.y, e.tick), MANY - 1)
-            return np.where(some, to_go.sum(0) * MANY + nearest + 0.3 * rest, after)
+            cost = np.where(some, to_go.sum(0) * MANY + nearest + 0.3 * rest, after)
+            lost = 1.5 * MANY * np.minimum(self.short(e) / FAR_SHORT, 1.0) * (e.targets > 1) if land else 0.0
+            return np.vstack([cost + lost, left + lost]) if each else cost + lost
         return measure
+
+    @cached_property
+    def _landing(self):
+        from landing import Landing
+        return Landing(self, KEPT / 'ways')
+
+    @staticmethod
+    def acts(state):
+        """`Ends.can_act` of one state's fields."""
+        motion = state['motion_id']
+        return not state['input_disabled'] and (motion < len(FREE) and bool(FREE[motion]) or motion in STRIKES and bool(state['allow_interrupt']))
+
+    def short(self, states):
+        """How far short of any floor each of `states` (Ends, or States) would come down, whatever it does: 0
+        where it can land. From what the fighter's jumps and specials do in the open, measured once, and
+        where the floors will be; walls and ledges are not in it. `reach(s, done=lambda e: e.standing)` tries it."""
+        if isinstance(states, State):
+            states = [states]
+        if isinstance(states, Ends):
+            e, acts = states, states.can_act
+        else:
+            rows = np.empty(len(states), A.RECORD)
+            for name in ('motion_id', 'anim_frame', 'jumps_used', 'tick', 'ground_or_air'):
+                rows[name] = [state[name] for state in states]
+            for name, field, axis in (('x', 'position', 0), ('y', 'position', 1), ('vy', 'velocity', 1)):
+                rows[name] = [state[field][axis] for state in states]
+            e, acts = Ends(rows, [], [], [], []), np.array([self.acts(state) for state in states], bool)
+        return self._landing.short(e.x, e.y, e.vy, e.motion_id, e.anim_frame, e.jumps_used, acts, e.standing, e.tick)
 
     def target_positions(self, tick):
         """{number: (x, y)} of the targets on a tick, broken ones too: some courses move theirs."""

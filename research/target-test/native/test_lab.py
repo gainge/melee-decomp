@@ -90,6 +90,14 @@ def questions(build, assets):
         nowhere = lab.reach(near, done=lambda e: e.y > 1e6, toward=lambda e: -e.y, width=10, ticks=20)
         assert not nowhere and nowhere.why and nowhere.nearest and len(lab._arena._free) == held
 
+        # Over ground it can land, and out past the edge of everything it cannot.
+        west, low = (min(min(line[i], line[i + 2]) for line in lab.lines()) for i in (0, 1))
+        assert lab.short(near)[0] == 0 and lab.short(lab.place(west - 40, low - 20))[0] > 0
+        ends = lab.ask(near, lab.presses())
+        rows = lab.way(goal, 3, each=True)(ends)
+        assert rows.shape == (3, len(ends)) and np.array_equal(rows[0], lab.way(goal, 3)(ends))
+        picked = lab.pick(ends, lab.way(goal, 3, each=True), 8)
+        assert len(picked) == 8 == len(set(picked.tolist())) and ends[picked].alive.all()
         # Short of time or room it gives what it has and says so.
         assert 'seconds' in lab.reach(near, done=lambda e: e.y > 1e6, seconds=0).why
         path = lab.save(Path(folder) / 'found.json', found)
