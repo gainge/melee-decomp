@@ -1073,6 +1073,8 @@ STEER_KEYS = ('steer_draws', 'steer_site', 'steer_options', 'steer_drawn')
 # The item in the fighter's hand (its kind from 1, or 0), and with one whether a throw would be strong for how lately
 # the stick came to its direction (bit 0 across, bit 1 up or down). With none, whether the tether of this air is spent (bit 2).
 HAND_KEYS = ('hand', 'taps')
+# The record's items for `loose_of`: the kinds of two, then what there is of each.
+LOOSE_KEYS = ('loose_0', 'loose_1', *(f'loose_{index}_{name}' for index in range(2) for name in ('x', 'y', 'vx', 'vy', 'gravity', 'fall')))
 
 
 def loose_of(fields):
@@ -1093,7 +1095,7 @@ def decode_state(data):
                     'jumpsquat': squat, 'on_platform': platform, 'input_disabled': disabled, 'wall': wall,
                     'wall_jumps_used': wall_jumps, 'can_wall_jump': can_wall, 'items': items, 'own_items': own, 'flying': flying,
                     **dict(zip((*STEER_KEYS, *HAND_KEYS), rest)),
-                    'loose': loose_of(rest[-14:]),
+                    'loose': loose_of(rest[-len(LOOSE_KEYS):]),
                     'position': [x, y], 'velocity': [vx, vy], 'hash': format(h, '016x')}
 
 
@@ -1242,7 +1244,15 @@ class Snapshot:
 
 
 def load_route(path, origin):
-    route = Route.from_json(json.loads(Path(path).read_text()))
+    """The route of a file, bare or in a registered run. A run's is of a captured origin: from a fixed start of the
+    same setup it is that start's own route."""
+    value = json.loads(Path(path).read_text())
+    route = Route.from_json(value.get('route', value))
+    if 'route' in value and route.origin_id != origin.id and not origin.captured:
+        from replay_runs import stand_in
+        stand = stand_in(route)
+        if stand is not None and stand.id == origin.id:
+            return Route(origin.id, route.pads)
     require(route.origin_id == origin.id, f'route origin {route.origin_id} is not {origin.id}')
     return route
 

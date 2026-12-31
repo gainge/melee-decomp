@@ -22,6 +22,12 @@ Character specialization and layered character/general models were admitted by t
 user as experiments (2026-11-08); their worth is measured across courses, not assumed
 from one demonstration.
 
+That rule is the unattended search's, and what its results mean rests on it: they are what
+it finds by itself. A person or an agent may also direct a route (an order, a place to stand,
+a move to try) with the [search API](agent-guide.md). Such a route is **directed**: it is
+registered as one, with what directed it, and neither seeds an unattended run nor is counted
+among its results. Decided by the user on 2026-12-31.
+
 Every route is a native prediction until a Dolphin capture matches it through
 completion. Optimized/sanitized cold-replay agreement checks native consistency only.
 The Invincibility Bypass Glitch is a property of a case's start state

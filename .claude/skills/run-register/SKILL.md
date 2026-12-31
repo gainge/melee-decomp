@@ -34,6 +34,9 @@ From the repository root, with the repository `.venv`:
   `--no-replay` records a claim unchecked (say so in the notes); `--allow-mismatch`
   keeps a claim the replay contradicts, which is only right when the note explains
   why (a different build, a known divergence).
+- A route that a person or an agent directed (an order, waypoints or moves of their choosing)
+  takes `--source-kind directed`, and its notes say what directed it. What the unattended
+  search found by itself does not.
 - `--report FILE` names the claim's source when it is not beside the route. Any
   report shape the project writes is read (`final`, `best.state`, `prediction`).
   A horizon or a failure has frames but no time.

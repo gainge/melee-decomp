@@ -3,8 +3,12 @@
     ./btt setup                       once: the tools, the game's files from your ISO, the simulator
     ./btt doctor                      what is in place, and what to do about what is not
     ./btt starts                      the fighters and courses there are
+    ./btt map mario@link              a course as text and a picture: targets, floors, coordinates
+    ./btt fighter mario@link          what the fighter's plain moves do
+    ./btt show ROUTE                  what a route does, break by break and action by action
     ./btt replay mario@link           play the best registered run of a pairing, or any route file
     ./btt search mario@link           look for a route (strategies/README.md)
+    ./btt python FILE                 a script of your own on the search API (native/lab.py)
     ./btt view                        watch runs in the browser
     ./btt export ROUTE                a Lua input table to try in your own Dolphin
 
@@ -86,7 +90,7 @@ def compiler_problem():
 
 
 def packages_problem():
-    missing = [name for name, module in (('ninja', 'ninja'), ('libclang', 'clang')) if importlib.util.find_spec(module) is None]
+    missing = [name for name, module in (('ninja', 'ninja'), ('libclang', 'clang'), ('numpy', 'numpy')) if importlib.util.find_spec(module) is None]
     return f'missing from .venv: {", ".join(missing)}' if missing else None
 
 
@@ -240,6 +244,8 @@ def read_route(path):
         value = json.loads(path.read_text())
     except (OSError, ValueError) as error:
         raise Problem(f'cannot read a route from {path}: {error}') from None
+    if isinstance(value, dict) and value.get('schema') == 'btt.states.v1' and value['states']:
+        value = {'schema': 'btt.route.v1', 'origin': value['start'], 'pads': value['states'][0]['pads']}
     if not isinstance(value, dict) or 'pads' not in value.get('route', value):
         raise Problem(f'{path} holds no route')
     return R.Route.from_json(value.get('route', value)), value
@@ -282,7 +288,62 @@ def replay(args):
     start, route = start_and_route(args.route)
     with R.RouteSession(executable, EXTRACTED / 'files', start) as session:
         result = session.run(route, full=False)
-    print(f'{start.id}: {said(result)}, simulated in {result.seconds * 1000:.0f} ms')
+    if args.json:
+        print(json.dumps({'start': start.id, **R.summary(result)}))
+    else:
+        print(f'{start.id}: {said(result)}, simulated in {result.seconds * 1000:.0f} ms')
+
+
+def course_map(args):
+    import see
+    from lab import Lab
+    start, routes = None, []
+    for name in args.of:
+        import fixed_start
+        if fixed_start.is_spec(name) and not Path(name).exists():
+            import route as R
+            own = R.open_start(name)
+        else:
+            own, route = start_and_route(name)
+            routes.append(route.pads)
+        if start is not None and own.setup != start.setup:
+            raise Problem(f'{name} is of {own.id}, not of {start.id}: a map is of one course')
+        start = start or own
+    simulator()
+    with Lab(start, build=BUILD, workers=1) as lab:
+        value = see.course(lab)
+        out = args.out or ROOT / 'build/btt/maps' / f'{start.id}.png'
+        value['picture'] = str(lab.picture(out, args.tick, routes))
+    print(json.dumps(value) if args.json else see.course_text(value) + f'\n\npicture: {value["picture"]}')
+
+
+def show(args):
+    import see
+    from lab import Lab
+    simulator()
+    start, route = start_and_route(args.route)
+    with Lab(start, build=BUILD, workers=1) as lab:
+        value = see.run(lab, route.pads)
+        text = said(lab.check(route.pads))
+        if args.out:
+            value['picture'] = str(lab.picture(args.out, routes=[route.pads]))
+    print(json.dumps(value) if args.json else see.run_text(value, text))
+
+
+def fighter(args):
+    import see
+    from lab import Lab
+    simulator()
+    with Lab(args.start, build=BUILD) as lab:
+        value = see.fighter(lab)
+    print(json.dumps(value) if args.json else see.fighter_text(value))
+
+
+def python(args):
+    """Not a search: whatever a script asks of the simulator, with its modules on the path."""
+    environment = {**os.environ, 'BTT_BUILD': str(BUILD),
+                   'PYTHONPATH': os.pathsep.join(filter(None, [str(HERE), str(STRATEGIES), os.environ.get('PYTHONPATH')]))}
+    os.execve(sys.executable, [sys.executable, '-B', *args.own], environment)
 
 
 def strategy_at(name):
@@ -352,6 +413,8 @@ def search(args, rest):
         given = route.pads
     output = Path(args.output or SEARCHES / f'{start.id}-{path.stem}-{dt.datetime.now():%Y%m%d-%H%M%S}').resolve()
     output.mkdir(parents=True, exist_ok=True)
+    # The viewer looks in one folder.
+    listed = output.is_relative_to(SEARCHES)
     settings.output, settings.rest, settings.minutes = output, rest, args.minutes
     report = {'schema': 'btt.lab-search.v1', 'start': start.id, 'strategy': path.stem, 'minutes': args.minutes,
               'settings': {key: str(value) for key, value in vars(settings).items() if key != 'output'}, 'found': []}
@@ -361,6 +424,11 @@ def search(args, rest):
         nonlocal best
         try:
             result = lab.check(pads)
+            if not result.remaining_targets and result.stop_reason != 'completed':
+                # Its last target is broken and the run is over a tick on, where its time stands.
+                pads = (*pads, *[lab.neutral] * 10)
+                result = lab.check(pads)
+                pads = pads[:result.ticks]
         except R.RouteExecutionError as error:
             print(f'a route the simulator cannot play was passed over: {str(error)[:200]}', flush=True)
             return
@@ -377,6 +445,7 @@ def search(args, rest):
         print(f'{minutes:6.1f} min  {said(result)}', flush=True)
 
     print(f'{start.id} with {path.stem}, for {args.minutes:g} minutes or until Ctrl-C\nkept in {output}', flush=True)
+    ended = None
     with Lab(start, build=BUILD, workers=args.workers) as lab:
         if given is not None:
             consider(lab, given)
@@ -388,27 +457,27 @@ def search(args, rest):
                     if pads is not None:
                         with limit:
                             consider(lab, pads)
+                ended = 'the strategy had nothing left to try'
             except Stop:
-                pass
+                ended = 'stopped by the clock or by hand'
             except Exception:
                 # A mistake in the strategy: whoever writes it needs to see where. What it found stands.
                 traceback.print_exc()
-                failed = True
+                ended, failed = 'the strategy failed', True
         finally:
             limit.stop()
             if ideas is not None and hasattr(ideas, 'close'):
                 ideas.close()
         moves = lab.moves
-    report.update(moves=moves, seconds=round(time.monotonic() - began, 1))
+    report.update(moves=moves, ended=ended, seconds=round(time.monotonic() - began, 1))
     publish(output / 'report.json', json.dumps(report, indent=1) + '\n')
-    if moves:
-        print(f'\n{moves:,} moves tried in {report["seconds"]:.0f} s')
+    print(f'\n{f"{moves:,} moves tried in " if moves else ""}{report["seconds"]:.0f} s of {args.minutes * 60:.0f}: {ended}')
     if best is None:
         print('No route came of it.')
         return 1
     where = output.relative_to(ROOT) if output.is_relative_to(ROOT) else output
     print(f'Best: {said(best)}, a prediction until Dolphin has played it.\n'
-          f'  ./btt replay {where}\n  ./btt view            (it is in the list)')
+          f'  ./btt show {where}' + ('\n  ./btt view            (it is in the list)' if listed else ''))
     if not best.remaining_targets:
         print(f'  ./btt search {args.start} --strategy tweak --route {where}')
     return int(failed)
@@ -473,14 +542,31 @@ def export(args):
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ['python']:
+        simulator()
+        return python(argparse.Namespace(own=argv[1:] or ['-']))
     argv, rest = (argv[:argv.index('--')], argv[argv.index('--') + 1:]) if '--' in argv else (argv, [])
     parser = argparse.ArgumentParser(prog='btt', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest='command', required=True, metavar='COMMAND')
     commands.add_parser('setup', help='make this computer ready; safe to run again')
     commands.add_parser('doctor', help='say what is in place and what is not')
     commands.add_parser('starts', help='list the fighters and courses')
+    one = commands.add_parser('map', help='a course as text and a picture, with the ways routes went')
+    one.add_argument('of', nargs='+', metavar='START|ROUTE', help='a start, and any routes of it to draw')
+    one.add_argument('--tick', type=int, default=130, help='when, for a course that moves (default 130)')
+    one.add_argument('--out', type=Path, help='the picture (default: build/btt/maps/START.png)')
+    one.add_argument('--json', action='store_true')
+    one = commands.add_parser('fighter', help='what the plain moves of a start\'s fighter do')
+    one.add_argument('start', metavar='START')
+    one.add_argument('--json', action='store_true')
+    one = commands.add_parser('show', help='what a route does: its breaks, where its time goes, its actions')
+    one.add_argument('route', metavar='START|ROUTE')
+    one.add_argument('--out', type=Path, help='a picture of the way it went')
+    one.add_argument('--json', action='store_true')
+    commands.add_parser('python', help='run a script (or -c, or - for stdin) on the search API')
     one = commands.add_parser('replay', help='play a route and say what it comes to')
     one.add_argument('route', metavar='START|ROUTE', help='a start with a registered run, a route or run file, or a search\'s folder')
+    one.add_argument('--json', action='store_true')
     one = commands.add_parser('search', help='look for a route', epilog='Flags of the strategy itself may follow: --own-help lists them.')
     one.add_argument('start', metavar='START', help='FIGHTER@COURSE')
     one.add_argument('--strategy', default='beam', help='a name in strategies/, or a Python file (default: beam)')
@@ -503,7 +589,7 @@ def main(argv=None):
             if args.own_help:
                 args.own = ['--help']
             return search(args, rest) or 0
-        return globals()[args.command](args) or 0
+        return {'map': course_map}.get(args.command, globals().get(args.command))(args) or 0
     except Problem as problem:
         print(f'btt: {problem}', file=sys.stderr)
     except ValueError as error:

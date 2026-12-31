@@ -1,0 +1,93 @@
+# Working out a route with the simulator
+
+For an agent (or a person) with a course, a fighter and an idea. The simulator plays the game
+tens of thousands of times faster than a console, so most questions about a route are cheaper to
+ask than to argue. This page says what can be asked, what it costs and what to know. How to go
+about it is yours to decide.
+
+## What there is
+
+**From the shell**, each a second or two; `--json` for the values.
+
+| Command | Answers |
+|---|---|
+| `./btt map START [ROUTE...]` | Where the targets, floors and moving floors are, and a picture to look at, with routes drawn on it |
+| `./btt fighter START` | How high and far the fighter's plain moves go, how long they hold it |
+| `./btt show ROUTE` | What a route does: each break, the ticks to it, how many the fighter stood still or could not act, each action. A start names its registered run |
+| `./btt replay ROUTE` | What a route comes to |
+| `./btt search START --strategy S` | A search that runs by itself ([strategies](strategies/README.md)) |
+| `./btt python FILE` | A script of yours on the search API; `-` reads it from stdin |
+
+**From Python**, `Lab` ([`lab.py`](native/lab.py), whose docstrings are the reference). Costs are
+from an M2 Pro with eight workers.
+
+| Question | Call | Cost |
+|---|---|---|
+| What would each of these moves come to, from each of these states? | `ask` | 70,000 four-tick moves a second |
+| And then what? | `follow` | the same |
+| How do I get to a state that is so? | `reach` | 1 to 7 seconds |
+| From where would this move break that target? | `where` | 2 to 3 seconds with a projectile, less with a short `follow` |
+| If the fighter were here, could it...? | `place`, `put` | as `ask` |
+| How far is it, round the walls? | `distance`, `way` | microseconds, after 0.1 s the first time |
+| What did this route do, tick by tick? | `trace` | 0.1 seconds |
+| Can I go on from here later? | `save`, `load` | nothing: a script begins where the last one ended |
+
+```python
+from lab import Lab
+
+with Lab('fox@mario') as lab:
+    spots = lab.where(9, [lab.pad(('B',))])             # 9 is a laser away from the far side of a gap
+    up = lab.reach(lab.begin, 1, done=lambda e: e.broke(1) & e.standing)
+    shot = lab.reach(up, 9, toward=lab.way(9, spots={9: spots}))
+    print(shot)                                         # the ways it found, or why there were none
+    lab.save('nine', shot or up)
+```
+
+`reach` is one search among those that could be written on `ask` and `take`, and every part of it
+is an argument: what is wanted, what looks nearer, the moves, the width, what counts as alike.
+[`beam.py`](strategies/beam.py) is thirty lines and shows how one is made.
+
+## What to know of the game
+
+- **The controller works before the clock.** `lab.begin` is tick 84; the match timer starts at
+  tick 125. What is done in the forty ticks between is free, and good runs break a target in them.
+  A time is the ticks after 125, sixty to the second.
+- **A run ends when the last target breaks.** The fighter need not survive it, so a target that
+  can be reached and not come back from costs least at the end.
+- **Falling is death below the course**, and there is one life.
+- **Jumps come back on the ground.** Two states at the same break differ in what can follow: one
+  that stands, or has a jump left, may be worth several ticks. Hence `reach` returns many, and
+  takes several to start from; carry more than one from leg to leg.
+- **Facing matters** to a projectile and to most attacks, and turning takes a tilt of the stick.
+- **A landing holds the fighter**, for longest after a special or an air dodge.
+- **Some courses move.** `map` and `where` answer for a tick (`--tick`, `after=`); a platform that
+  is right for a shot now is elsewhere a second later.
+
+## When something does not come
+
+A reach that fails says why, and shows the state that came nearest. What that has usually meant:
+
+- **The end was wrong for what follows**: a target broken in a fall with nothing left. Ask for more
+  of the end (`done=`), or put that target elsewhere in the order.
+- **The moves lack an input.** No width finds what no move does. `presses` is plain: it has no
+  tether, no smash, no steered special, and changes its mind every four ticks. Try `presses(2)`, or add
+  the pads you mean.
+- **The measure leads the wrong way.** `way` goes round walls and knows nothing of what a fighter can
+  climb. Name a place on the way, or give `toward=` yourself.
+- **It was not possible from there.** `place` the fighter where it would have to be and ask if it
+  works from any such place, before looking for a way to it.
+
+## What a result is
+
+- `check` (or `./btt replay`) says what a route comes to, from nothing. It is a **prediction** until
+  Dolphin has played it: say so with the time. "Unsupported" stops are places the simulator does not
+  model; a route through one has no score.
+- States from `place` and `put` answer questions and cannot be part of a route.
+- A route you directed is worth keeping and is said to be **directed**: how to register one, and why it is
+  kept apart from what the unattended search finds, is in [route search](navigation-search.md#objective-and-acceptance-bar)
+  and the `run-register` skill.
+- A registered run may be a yardstick (`./btt show START`), a thing to better, or a thing to leave
+  alone; say which it was.
+
+A processor's worth of work is what one search takes. Two at once share it: give each `Lab` or
+`./btt search` its `workers`.

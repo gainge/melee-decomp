@@ -116,8 +116,16 @@ and agents ([quick start](research/target-test/quick-start.md), skill `route-sea
   is a prediction and is reported as one; this does not change how evidence is recorded.
 - Ways of searching are strategies (`research/target-test/strategies/`) on the search API
   (`native/lab.py`), which itself holds no opinion of how to search. The course loop is one.
+- The API is for agents to reason with ([agent guide](research/target-test/agent-guide.md)).
+  Add to it what lets more be asked, or asked faster: general questions of the engine, open
+  arguments, answers that say why. Do not build in a way of working; an approach worth
+  sharing is a strategy or an example.
+- Routes a person or an agent directs (orders, waypoints, chosen moves) are allowed and are
+  kept apart from what the unattended search finds: register them with
+  `--source-kind directed` and say in the notes what directed them. They never seed an
+  unattended run whose result is to stand as its own.
 
-Requested by the user on 2026-12-30.
+Requested by the user on 2026-12-30; agent-directed routes on 2026-12-31.
 
 ## Run viewer and run registration
 
