@@ -5,6 +5,7 @@
     ./btt starts                      the fighters and courses there are
     ./btt map mario@link              a course as text and a picture: targets, floors, coordinates
     ./btt fighter mario@link          what the fighter's plain moves do
+    ./btt legs START                  what each target costs from each other, and likely orders
     ./btt show ROUTE                  what a route does, break by break and action by action
     ./btt replay mario@link           play the best registered run of a pairing, or any route file
     ./btt search mario@link           look for a route (strategies/README.md)
@@ -331,6 +332,16 @@ def show(args):
     print(json.dumps(value) if args.json else see.run_text(value, text))
 
 
+def legs(args):
+    import see
+    from lab import Lab
+    simulator()
+    with Lab(args.start, build=BUILD, workers=args.workers) as lab:
+        table = lab.legs(told=None if args.json else lambda target, row: print(f'measured from {target}', file=sys.stderr, flush=True))
+        orders = lab.orders(args.orders, table)
+    print(json.dumps({'legs': {str(at): row for at, row in table.items()}, 'orders': orders}) if args.json else see.legs_text(table, orders))
+
+
 def fighter(args):
     import see
     from lab import Lab
@@ -563,6 +574,12 @@ def main(argv=None):
     one.add_argument('--tick', type=int, default=130, help='when, for a course that moves (default 130)')
     one.add_argument('--out', type=Path, help='the picture (default: build/btt/maps/START.png)')
     one.add_argument('--json', action='store_true')
+    one = commands.add_parser('legs', help='what each target costs from each other, and the orders that adds up to least for')
+    one.add_argument('start')
+    one.add_argument('--orders', type=int, default=10, help='how many orders to give')
+    one.add_argument('--workers', type=int, help='default: one for each fast processor core')
+    one.add_argument('--json', action='store_true')
+    one.set_defaults(run=legs)
     one = commands.add_parser('fighter', help='what the plain moves of a start\'s fighter do')
     one.add_argument('start', metavar='START')
     one.add_argument('--json', action='store_true')

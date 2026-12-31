@@ -98,6 +98,9 @@ def questions(build, assets):
         assert rows.shape == (3, len(ends)) and np.array_equal(rows[0], lab.way(goal, 3)(ends))
         picked = lab.pick(ends, lab.way(goal, 3, each=True), 8)
         assert len(picked) == 8 == len(set(picked.tolist())) and ends[picked].alive.all()
+        # Starts at different ticks, one where the search comes to by itself, and a cost to each of two goals.
+        spread = [near, *lab.keep(near, [[lab.neutral] * ticks for ticks in (3, 4)])]
+        assert lab.reach(spread, [goal, 3], width=30, ticks=12).asked
         # Short of time or room it gives what it has and says so.
         assert 'seconds' in lab.reach(near, done=lambda e: e.y > 1e6, seconds=0).why
         # What a limit stopped can be gone on from; what plans have in common is searched once.
@@ -112,6 +115,23 @@ def questions(build, assets):
             again = lab.graft(lab.play(whole[:200]), whole)
             assert again and lab.check(again[0].pads).ticks <= lab.check(whole).ticks
             assert list(lab.breaks(whole).values()) == sorted(lab.breaks(whole).values())
+        # Asked only what matters, a state answers what it answers when asked everything.
+        moves = [tuple(move) for move in lab.presses()]
+        dodge = lab.keep(near, [[lab.pad(('L',), triggers=(140, 0))] + [lab.neutral] * 6])[0]
+        for _ in range(8):
+            some = lab.ask(dodge, moves, lab.matters(moves))
+        every, columns = lab.ask(dodge, moves), ('x', 'y', 'vx', 'vy', 'motion_id', 'broken_targets', 'jumps_used')
+        assert len(some) < len(every) and all(set(some[name].tolist()) == set(every[name].tolist()) for name in columns)
+        # The same ends, no later and with no less broken.
+        ends = lab.reach(near, goal, width=30, ticks=60)
+        if ends:
+            shorter = lab.trim(ends, near, rounds=4, tries=20)
+            assert shorter[0].tick <= ends[0].tick and all(goal in end.broken for end in shorter)
+        # The way round: the least it adds up to, held to an order that it keeps to.
+        table = {at: {to: 10 if to == (at + 1 if at is not None else 0) else 100 for to in range(10) if to != at} for at in [None, *range(10)]}
+        assert lab.orders(1, table) == [(100, tuple(range(10)))] and lab.orders(1, table, first=(3,), last=(0,))[0][1][::9] == (3, 0)
+        tour = lab.tour(range(10), table)
+        assert np.isfinite(tour(every)).all() and lab.tour(table and range(10), table, each=True)(every).shape == (11, len(every))
         path = lab.save(Path(folder) / 'found.json', found)
         assert [state.fields for state in lab.load(path)] == [state.fields for state in found]
         route = lab.write(Path(folder) / 'route.json', pads)

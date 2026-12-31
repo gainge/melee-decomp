@@ -2918,6 +2918,7 @@ class Beam:
             self.scorers = multiprocessing.get_context('fork').Pool(args.scorers)
         try:
             spent = [0.0, 0.0, 0.0, 0.0]      # expanding, cutting, keeping, re-rooting
+            told = 1
             for depth in range(1, len(pads) - start if followed else args.limit):
                 before = time.perf_counter()
                 stood = (dict(self.first), dict(self.sound), dict(self.acted), {stage: list(row) for stage, row in self.headway.items()}) if args.save_frontiers else None
@@ -2988,6 +2989,11 @@ class Beam:
                          spent[3] + time.perf_counter() - kept_at]
                 if args.vocabulary is not None and not args.frozen and depth % SAVE == 0:
                     self.vocabulary.save(args.vocabulary)      # most of a first search's work is learning it
+                if len(self.leaders) > told:
+                    # Whoever stops this search, or would go on from part of it, has as far as it has come.
+                    told = len(self.leaders)
+                    lead = tuple(pads[:start]) + tuple(self.leaders[max(self.leaders)].pads())
+                    tidy.publish(args.output.with_suffix('.leader.json'), json.dumps(R.Route(self.session.origin.id, lead).to_json()))
                 if depth % args.report == 0:
                     self.log({'event': 'tick', 'depth': depth, 'frontier': len(frontier), 'children': counts,
                               'expansions': self.expansions, 'rollouts': self.rollouts, 'trials': self.trials,

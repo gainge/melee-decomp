@@ -12,6 +12,7 @@ about it is yours to decide.
 | Command | Answers |
 |---|---|
 | `./btt map START [ROUTE...]` | Where the targets, floors and moving floors are, and a picture to look at, with routes drawn on it |
+| `./btt legs START` | What each target costs from each other, and the orders that adds up to least for. A minute the first time |
 | `./btt fighter START` | How high and far the fighter's plain moves go, how long they hold it |
 | `./btt show ROUTE` | What a route does: each break, the ticks to it, how many the fighter stood still or could not act, each action. A start names its registered run |
 | `./btt replay ROUTE` | What a route comes to |
@@ -31,6 +32,9 @@ from an M2 Pro with eight workers.
 | Can the fighter still land from here, or is it lost? | `short` | microseconds, after 0.7 s once for a fighter |
 | How far is it, round the walls? | `distance`, `way` | microseconds, after 0.1 s the first time |
 | What did this route do, tick by tick? Where does this shot go? | `trace`, `flight` | 0.1 seconds |
+| What does each target cost from each other? Which orders are likely? | `legs`, `orders` | half a minute once for a pairing, then nothing |
+| What does this whole order come to? | `reach` with `toward=tour(order)` | 10 to 20 seconds |
+| Can the same be done sooner? | `trim` | a second or two for a stretch |
 | Which of these orders, or these ways to begin? | `compare` | a `reach` to each leg they do not share |
 | Does the rest of that route still work from here? | `graft` | 0.1 seconds |
 | Can I go on from here later? | `save`, `load` | nothing: a script begins where the last one ended |
@@ -69,6 +73,9 @@ searched wide. A wider search or an earlier start mostly ends sooner, not always
 - **Jumps come back on the ground.** Two states at the same break differ in what can follow: one
   that stands, or has a jump left, may be worth several ticks. Hence `reach` returns many, and
   takes several to start from; carry more than one from leg to leg.
+- **A whole order is one search.** `lab.reach(lab.begin, range(10), toward=lab.tour(order), width=200, ticks=900)` carries
+  states at every stage at once, and came in a quarter sooner than the same order target by target. It works from any
+  state, for what is left. The table under it (`legs`) is measured from rest: correct a copy by what your own runs took.
 - **The soonest leg is not the soonest route.** Each target taken as soon as can be may leave the
   fighter at the wrong end for the next. Asking for two or three together (`reach(s, [8, 5, 1])`), or for a
   break that ends on the way to the next (`way(8, then=5)`), has found much that single legs did not.

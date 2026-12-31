@@ -6,8 +6,8 @@ a route with --route and it looks for a sooner one that breaks the targets in ab
 from --from-tick on; or an order with --order, from the start or after that tick of the route.
 It is slow: one to two seconds a tick of the route at a --beam of a hundred or two, more in
 proportion, and first about a minute of measuring for a course or a fighter it has not met. It
-says how fast it goes. What it found is written when it gets to the end (or --until), and nothing
-if it is stopped before: give it a stretch it has the minutes for.
+says how fast it goes. At each target it comes to, the way so far is written (`leader.json`) and the rest of
+the route it was given is tried from there (`lab.graft`), so one that is stopped has not been for nothing.
 
     ./btt search fox@mario --strategy ticks --route R --from-tick 520 --minutes 3
     ./btt search fox@mario --strategy ticks --order 1,4,2,0,3,7,9,5,6,8 --beam 300
@@ -56,7 +56,7 @@ def search(lab, args, best):
     with open(log, 'w') as stream:
         running = subprocess.Popen([*map(str, command), *args.rest], stdout=stream, stderr=subprocess.STDOUT, preexec_fn=tidy.tethered)
     try:
-        began, told = time.monotonic(), 0.0
+        began, told, leader, seen = time.monotonic(), 0.0, out.with_suffix('.leader.json'), 0
         while running.poll() is None:
             time.sleep(0.2)
             if time.monotonic() - began > told + 20:
@@ -65,6 +65,18 @@ def search(lab, args, best):
                 at = next((row for row in reversed(rows) if row.get('event') == 'tick'), None)
                 print(f'{told / 60:6.1f} min  ' + (f'{at["depth"]} ticks past tick {args.from_tick}, {at["seconds"] / max(1, at["depth"]):.1f} s a tick'
                                                     if at else 'measuring the course and the fighter'), flush=True)
+            if leader.exists() and leader.stat().st_mtime_ns != seen:
+                seen = leader.stat().st_mtime_ns
+                pads = R.Route.from_json(json.loads(leader.read_text())).pads
+                breaks = lab.breaks(pads)
+                if breaks:
+                    print(f'{(time.monotonic() - began) / 60:6.1f} min  ' + ', '.join(f'{target} at {tick}' for target, tick in breaks.items()), flush=True)
+                    yield pads
+                    if best is not None:
+                        here = lab.play(pads)
+                        for state in lab.graft(here, best)[:1]:
+                            yield state.pads
+                        lab.free(here)
         if running.returncode:
             raise SystemExit(f'frame_beam.py stopped:\n{log.read_text()[-1500:]}')
         for name in ('.json', '.until.json', '.reached.json'):

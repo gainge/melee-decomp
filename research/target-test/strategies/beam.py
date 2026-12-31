@@ -19,10 +19,12 @@ def arguments(parser):
 
 
 def search(lab, args, best):
-    choices, measure, fewest = lab.presses(args.hold), lab.way(*range(10), each=True), 10
+    choices = [tuple(move) for move in lab.presses(args.hold)]
+    # Most moves come to nothing in the middle of something: those are found out, and not asked again.
+    matters, measure, fewest = lab.matters(choices), lab.way(*range(10), each=True), 10
     frontier = [lab.begin]
     while frontier:
-        ends = lab.ask(frontier, choices)
+        ends = lab.ask(frontier, choices, matters)
         there = ends[ends.alive | ends.won]
         if len(there) and there.targets.min() < fewest:
             fewest = int(there.targets.min())
