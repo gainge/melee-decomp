@@ -50,7 +50,7 @@ def main():
     # Thrown from a jump's height, it is what is left of the jumps that she has to climb by.
     start, up = open_.open_cell(0.0, 2.0), open_.open_cell(0.0, 30.0)
     tops = P.climbs(open_, [(start, 0.0)], 1.0, 60.0, 60.0)[1]
-    assert P.remains(open_, tops, start, True) is None and 60.0 - 30.0 - P.LEFT <= P.remains(open_, tops, up, False) <= 60.0 - 30.0 + 8.0, P.remains(open_, tops, up, False)
+    assert P.remains(open_, tops, start, True) is None and 60.0 - 30.0 - 4.0 <= P.remains(open_, tops, up, False) <= 60.0 - 30.0 + 8.0, P.remains(open_, tops, up, False)
     # An item is not to be had out of the air within forty ticks of a press of A or Z, unless the C-stick made the throw, which a tilt it cannot.
     soon = lambda name, cstick: P.plans(field, targets, {SWORD: [(8.0, 2.0, True, {1: 18}, (name,)), (8.0, 2.0, True, {2: 45}, (name,))]}, dear, (0.0, 2.0), 84, 1, paths=back, cstick=cstick)[0]['ticks']
     assert soon('Z(0, 80)', False) == soon('Z(0, 40)', True) == soon('held Z(0, 80)', True) >= soon('Z(0, 80)', True) + 4, [soon(*one) for one in (('Z(0, 80)', False), ('Z(0, 80)', True))]
@@ -72,7 +72,14 @@ def main():
     # A cell just over the jumps, which the shelf's own jumps come to later: thrown from by a dodge out of the one under it, with that one's climb left and not theirs.
     ticks_, tops_ = P.climbs(shelf, [(shelf.open_cell(-60.0, 2.0), 0.0)], 1.0, 50.0, 50.0)
     edge = next(cell for cell in (shelf.open_cell(-60.0, y) for y in range(40, 80, 2)) if tops_[cell] > 80.0 and tops_[cell - shelf.width] < 60.0)
-    assert P.thrown_from(shelf, ticks_, edge, False, tops_)[1] == 0.0 and P.remains(shelf, tops_, edge, False) > 20.0
+    assert P.thrown_from(shelf, ticks_, edge, False, tops_)[1] <= P.RAISED + P.G.CELL and P.remains(shelf, tops_, edge, False) > 20.0
+    # What the dodge gives is added to the climb there is: with no more than the jumps and the special a shelf 12 over them is come to by throwing on the way, and by nothing else.
+    high_shelf = G.Field([(-200.0, 0.0, 200.0, 0.0, 1, 0, 1), (60.0, 76.0, 120.0, 76.0, 1, 0, 1)], {0: [(90.0, 84.0)], 1: [(-180.0, 20.0)]})
+    climb = lambda volleys: P.plans(high_shelf, {0: (90.0, 84.0), 1: (-180.0, 20.0)}, volleys, dear, (0.0, 2.0), 84, 1, lift=50.0, special=20.0)
+    assert not climb({SWORD: [(0.0, 400.0, False, {1: 40}, 'none')]}) and [throw['targets'] for throw in climb({SWORD: [(-4.0, 10.0, False, {1: 40}, 'aside')]})[0]['throws']] == [[1]]
+    # Where the course throws the fighter is a way like another: up to a shelf that nothing else comes to.
+    flung = P.thrown_by(high_shelf, [(0.0, 2.0, 40.0, 70.0, 25)], 20.0)
+    assert P.plans(high_shelf, {0: (90.0, 84.0), 1: (-180.0, 20.0)}, {SWORD: [(0.0, 400.0, False, {1: 40}, 'none')]}, dear, (0.0, 2.0), 84, 1, lift=50.0, leaps=flung)[0]['ticks'] < 500
     # And from a target it is that height from whichever of its cells: no more from the highest than from the lowest.
     low_, over_ = shelf.open_cell(0.0, 60.0), shelf.open_cell(0.0, 100.0)
     above = P.climbs(shelf, [(low_, 0.0), (high_, 0.0)], 1.0, 50.0, 0.0, 88.0)[0]

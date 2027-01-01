@@ -8,7 +8,7 @@ long way in a few ticks, and the guide, a grid walked a cell at a time, knows no
 met the route again where the route was thrown.
 
 The fighter is placed at rest and moving each way (shot_survey.MOVES) at every open place of a grid
-across the course, held still for HOLD ticks and then until it can act. A placing whose fighter has
+across the course, held still for HOLD ticks and then until it can act, and where that hurts it again with the stick held each way. A placing whose fighter has
 taken damage by then was thrown: the place, where it could act again and the ticks between are kept
 (Vocabulary.launches), the fewest ticks for each pair of places. Placing is guidance and never evidence,
 as in shot_survey.py; a search's guide goes by the throws as ways of their own (geometry.Field.leap).
@@ -50,8 +50,14 @@ def survey(session, world, arena, ticks, grain, log=print):
                                    R.Step(neutral, 0, FOLLOW, UNTIL)), 1 + HOLD + FOLLOW, False, True)
                         for x, y, facing, drift, rising in places]
             requests = [(b'N', base.slot, programs[start:start + BATCH]) for start in range(0, len(programs), BATCH)]
-            thrown = 0
-            for (x, y, *_), reply in zip(places, (reply for replies in arena.run(requests) for reply in replies)):
+            thrown, replies = 0, [reply for some in arena.run(requests) for reply in some]
+            # Those that were, again with the stick held each way from the touch on: where a throw goes is the fighter's to turn (DI), and how it lands.
+            held = [(place, stick) for place, reply in zip(places, replies) if not reply[0] and reply[1] and reply[1]['percent'] > 0 for stick in F.STICKS[1:] if max(map(abs, stick)) > 40]
+            programs = [R.Program((R.Step(SS.Place(origin, x, y, facing, origin.pad((), stick), drift, rising), 1, 1), R.Step(origin.pad((), stick), HOLD, HOLD),
+                                   R.Step(origin.pad((), stick), 0, FOLLOW, UNTIL)), 1 + HOLD + FOLLOW, False, True)
+                        for (x, y, facing, drift, rising), stick in held]
+            replies += [reply for some in arena.run([(b'N', base.slot, programs[start:start + BATCH]) for start in range(0, len(programs), BATCH)]) for reply in some]
+            for (x, y, *_), reply in zip(places + [place for place, _ in held], replies):
                 status, state = reply[0], reply[1]
                 if status or state is None or state['terminal'] or state['percent'] <= 0:
                     continue

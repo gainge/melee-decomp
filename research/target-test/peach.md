@@ -67,6 +67,11 @@ stick in the same function and does the same with either. In RTA the C-stick spa
 change of direction between two frames; an input table has no such trouble. What the C-stick alone cannot do is a tilt:
 it always throws strong.
 
+
+**On the way up it is climb gained** (*native*, after the user). The throw hands back the speed she was rising at, so the 7.6 units stay under everything after: a boost throw out of the first jump, the double jump, a float across and the
+parasol land her on the block beside the start of Fox's course, whose edge is 100 units over that floor. Of 18,000 timings 68 did, and none of as many without the throw, nor any of 4,320 by jumps and parasol alone, whose best took her feet to 7 units
+under the edge. A plan counts it so.
+
 ## Bomb-boost
 
 A Bob-omb thrown down from 4 to 16 units above a floor hits Peach after 11 to 13 ticks for 25% and
