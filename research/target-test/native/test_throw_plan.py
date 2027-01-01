@@ -38,9 +38,24 @@ def main():
     assert abs(caught['throws'][1]['caught'][0] - 8.0) <= 12.0
     away = lambda asked: [[(ticks, 500.0, 500.0) for ticks in range(2, 200)] for _ in asked]
     assert P.plans(field, targets, twice, dear, (0.0, 2.0), 84, 1, paths=away)[0]['ticks'] == pulled['ticks'], 'one that goes where none can follow is not caught'
-    path = [(ticks, ticks / 4.0, 2.0) for ticks in range(2, 200)]
-    going = P.flood(field, [(field.open_cell(0.0, 2.0), 0.0)], 1.0, True)
-    assert P.catches(path, going, 23, 30, field)[0][0] >= 30 and P.catches(path, going, 23, 0, field)[0][0] >= 23
+    # A sword thrown up is long in coming down: in the meantime a turnip is pulled and thrown, and the sword taken out of the air and thrown on. Nothing is waited for.
+    two = {SWORD: [(0.0, 2.0, True, {0: 30}, 'up'), (0.0, 30.0, False, {2: 20}, 'on')], TURNIP: [(0.0, 10.0, False, {1: 50}, 'aside')]}
+    apart = {0: (0.0, 100.0), 1: (-180.0, 20.0), 2: (180.0, 20.0)}
+    open_ = G.Field([(-200.0, 0.0, 200.0, 0.0, 1, 0, 1)], {slot: [place] for slot, place in apart.items()})
+    down = lambda asked: [[(ticks, 0.0, 100.0 - 1.0 * (ticks - 30)) for ticks in range(30, 125)] if how == 'up' else [] for _, _, how in asked]
+    meanwhile = P.plans(open_, apart, two, dear, (0.0, 2.0), 84, 1, paths=down, lift=60.0)[0]
+    assert [(throw['item'], throw['targets'], bool(throw['caught'])) for throw in meanwhile['throws']] == [(SWORD, [0], False), (TURNIP, [1], False), (SWORD, [2], True)], meanwhile
+    assert meanwhile['ticks'] < P.plans(open_, apart, two, dear, (0.0, 2.0), 84, 1, lift=60.0)[0]['ticks']
+    assert P.plans(open_, apart, {**two, 8: [(0.0, 10.0, False, {1: 55}, 'too')]}, {**dear, 8: 30}, (0.0, 2.0), 84, 1, paths=down, lift=60.0)[0]['throws'][1]['others'] == {SWORD: [], 8: [(0.0, 10.0, {1: 55})]}
+    # Thrown from a jump's height, it is what is left of the jumps that she has to climb by.
+    start, up = open_.open_cell(0.0, 2.0), open_.open_cell(0.0, 30.0)
+    tops = P.climbs(open_, [(start, 0.0)], 1.0, 60.0, 60.0)[1]
+    assert P.remains(open_, tops, start, True) is None and 60.0 - 30.0 - P.LEFT <= P.remains(open_, tops, up, False) <= 60.0 - 30.0 + 8.0, P.remains(open_, tops, up, False)
+    # A target that moves is met where it is when the fighter can be there, and nothing is thrown at it.
+    there = lambda near: {1: [(180.0, 20.0)] * near + [(20.0, 20.0)] * 200}
+    early, late = (P.plans(field, targets, {SWORD: [(0.0, 2.0, True, {2: 60}, 'a')]}, dear, (0.0, 2.0), 84, 1, tracks=there(near))[0] for near in (0, 60))
+    assert dict(zip(late['order'], late['breaks']))[1] > dict(zip(early['order'], early['breaks']))[1] + 20, (early, late)
+    assert all(1 not in throw['targets'] for throw in P.plans(field, targets, both, dear, (0.0, 2.0), 84, 1, tracks=there(0))[0]['throws'])
     # And it runs out: a shelf a jump over the floor, and the height over the shelf that no jump from the floor comes to. Straight up, and by way of it.
     shelf = G.Field([(-200.0, 0.0, 200.0, 0.0, 1, 0, 1), (40.0, 40.0, 80.0, 40.0, 1, 0, 1)], {0: [(0.0, 90.0)]})
     start, high_ = shelf.open_cell(0.0, 2.0), shelf.open_cell(0.0, 80.0)
@@ -68,6 +83,9 @@ def main():
     items = {SWORD: {'still': {0: [(1.0, 0.0, 5)], 1: [(100.0, 2.0, 5)]}}, TURNIP: {'still': {1: [(8.0, 2.0, 70)], 2: [(8.0, 2.0, 71)]}}}
     held = F.planned_throws(items, json.loads(json.dumps(first))['throws'])
     assert held[SWORD]['still'] == {0: [(1.0, 0.0, 5)], 1: [(8.0, 2.0, 60), (12.0, 2.0, 58)], 2: [(8.0, 2.0, 90), (12.0, 2.0, 88)]}, held
+    either = F.planned_throws({8: {'still': {1: [(99.0, 0.0, 1)]}}, TURNIP: {'still': {1: [(99.0, 0.0, 1)]}}}, [{'item': TURNIP, 'targets': [1], 'places': [[0.0, 10.0, {'1': 50}]], 'others': {'8': [[0.0, 10.0, {'1': 55}]]}}])
+    assert either[8]['still'][1] == [(0.0, 10.0, 55)] and either[TURNIP]['still'][1] == [(0.0, 10.0, 50)], either
+    assert all(not throw['others'] for throw in (meanwhile['throws'][0], meanwhile['throws'][2])), 'one that is taken back is the item it is'
     assert held[TURNIP]['still'] == {1: [], 2: []} and items[TURNIP]['still'][1], 'and the survey itself untouched'
     print(json.dumps({'passed': True, 'ticks': first['ticks'], 'walked': walked['ticks']}))
 

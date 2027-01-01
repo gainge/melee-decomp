@@ -455,6 +455,25 @@ def check_safe():
     assert len(chosen) == 50 and not {1000, 1001, 1002} & set(chosen)
 
 
+def check_flown():
+    """With --flown a target that what is in flight will break is down from the throw: the state is a stage on, and with every target so, the one to end
+    soonest is ahead. Without it, it is held to its target until the break."""
+    beam = Cutting(0.0)
+    beam.order, beam.stage, beam.aims = [0, 1], lambda mask: F.Beam.stage(beam, mask), lambda mask: F.Beam.aims(beam, mask)
+    state = lambda number, broken, promise: {'tick': 5, 'broken_targets': broken, 'motion_id': 100 + number, 'anim_frame': 3.0, 'ground_or_air': 1, 'jumps_used': 2, 'facing': 1.0,
+                                             'velocity': [0.0, -2.0], 'position': [float(number), 0.0], 'merit': float(number), 'hand': 0, 'taps': 0, 'input_disabled': False, 'promise': promise}
+    thrown, both, later, none = state(0, 0, {0: 60}), state(1, 1, {1: 30}), state(2, 1, {1: 20}), state(3, 0, {})
+    assert [beam.downed(one) for one in (thrown, both, none)] == [0, 1, 0]
+    beam.args.flown = True
+    assert [beam.downed(one) for one in (thrown, both, none)] == [1, 3, 0]
+    fresh = {number: (None, 0, one, 0, 0) for number, one in enumerate((thrown, both, later, none))}
+    beam.args.per, staged = 6, []
+    beam.describe = lambda niches, _: staged.append(sorted(member[:3] for members in niches.values() for member in members))
+    chosen, _ = beam.cut(dict(fresh), {number: [one[2]] for number, one in fresh.items()}, 5)
+    assert set(chosen) == {0, 1, 2, 3} and {2} <= set(beam.first), (chosen, beam.first)
+    assert [(15.0, 15.0, 2), (25.0, 25.0, 1)] in staged, staged
+
+
 def check_hold():
     """The --hold share keeps the states with an item in hand, late as they are: the soonest of them; none without it."""
     def state(number, hand):
@@ -960,6 +979,7 @@ def main():
     check_safe()
     check_whole()
     check_whole_share()
+    check_flown()
     check_hold()
     check_slings()
     check_full()

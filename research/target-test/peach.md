@@ -16,7 +16,7 @@ prediction until captured), *code* (read in the original source), *player* (told
 | Throw a Beam Sword | Dolphin | can, by the throw survey; on Luigi's course the 371 breaks three targets by one throw |
 | Drop an item (Z alone, in the air) | native | can, by the throw survey |
 | Boost throw | Dolphin | can: judged where it is while it can still throw, and allowed for in a plan |
-| Catch a thrown item, or pick it up as it comes to rest | Dolphin, standing and in the air | does, and is led to one by a plan, where no target moves |
+| Catch a thrown item, or pick it up as it comes to rest | Dolphin, standing and in the air | does, and is led to one by a plan |
 | Bomb-boost | Dolphin | can stumble on it; no survey looks for it |
 | Hold an item through a boost | Dolphin | does, on a start with the holding rule |
 
@@ -102,6 +102,14 @@ from the floor by the start 123 ticks later, breaks 8, is caught in the air besi
 **How a search comes to one.** Z and A are among its buttons, and an item once in hand counts for what it can be thrown at. Before that only a plan tells of it: `throw_plan.py`
 follows each item it would throw and has the fighter meet it where it can, and a search held to the plan is led there while the item is out. Without a plan a fighter with nothing in
 hand is priced a pull away from every throw, however near its sword is coming down.
+
+**Something else in the meantime** (*Dolphin*). A sword thrown up from the start of Samus's course is some 90 ticks in coming down. The user's run (`user-order-peach-samus-394-01`) pulls a turnip meanwhile and boost throws it
+at 6 on the way up, so that Peach meets the sword 14 units higher and throws it on 24 ticks sooner than the loop's 7.20, which threw its second item standing. A plan reckons such a throw by the climb it leaves her.
+
+## IBG
+
+Without the glitch a hit leaves her intangible for a while, and a second Bob-omb does nothing. With it bomb-boosts can follow one another (*code*). Items fly the same either way: 600 surveyed throws of four
+items on Fox's course, on one seed, gave the same flights. The seed is another with the glitch, and with it what an unsteered pull gives: on Fox's course the first is a Beam Sword.
 
 ## Open
 

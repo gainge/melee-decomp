@@ -17,10 +17,14 @@ Distances are the guide's plain ones at one pace, and nothing of the fighter's c
 order worth searching and where its throws are made from (frame_beam --throw-plan), never evidence and never inputs.
 """
 import argparse
+import array
 import collections
+import gc
 import heapq
 import json
 import math
+import multiprocessing
+import os
 from pathlib import Path
 import pickle
 
@@ -38,21 +42,36 @@ CAUGHT = 6          # ticks from taking an item back to throwing it on
 BOOST = 3           # ticks at most from an air dodge to the throw that ends it, which moves the fighter a cell any way, up with its jumps spent too
 LET_GO = 3          # ticks of dropping one to pull another
 USES = 4            # throws of one item: the game destroys it as it lands from the fourth
+SAMPLED = 3         # ticks between the places an item's flight is looked at for it, in which one falls less than that
 ELSEWHERE = 16.0    # units an item has gone from where it could be met for the next place to be another
 MEETINGS = 6        # places at most a throw's item is met at
 BEHIND = 10.0       # ticks a throw may be behind the soonest of another item for the same targets and still be one to plan with
-WIDE = 600          # ways gone on from at most to each set of targets broken
+WIDE = 250          # ways gone on from at most to each set of targets broken
+NARROW = 80         # the same for a first plan, which the rest are held to
 SHARE = 0.1         # how far past the soonest plan without a catch one with them may come, as a share of it
+MEANWHILE = 60      # ways gone on from at most to each set of targets with an item in the air to take back, and
+LANES = 14          # processes a plan is worked out on, each holding some of it over again
+TOGETHER = 12       # of a thing to work out, how many are worth every core
+SOONEST = 4         # the soonest throws of each set of targets, standing and in the air, that are made in the meantime
+LEFT = 4.0          # units a climb still to be had is told apart by
+EVERY = 8           # ticks between the places a moving target is reckoned to be met at, and
+ROUND = 40          # how many of them on from a tick are tried
+AMONG = 4           # for each way gone on from, the ways looked through for it
 KEPT = 3            # ways kept to each set of targets and place: soonest for the fighter, or for what it has in the air
 LONGEST = 1200      # ticks past which no way is followed
 
 
 def climbed(field, seeds, pace, lift, left):
-    """flood() forward for a fighter whose climb runs out: no higher than `lift` over the last floor it stood on, `left` over where it
-    begins. A cell is gone on from again when it is come to later with more climb left."""
+    """flood() forward for a fighter whose climb runs out (climbs())."""
+    return climbs(field, seeds, pace, lift, left)[0]
+
+
+def climbs(field, seeds, pace, lift, left):
+    """(the ticks to each cell, the height the climb it is soonest come to by runs out at): no higher than `lift` over the last floor stood on,
+    `left` over where it begins. A cell is gone on from again when it is come to later with more climb left."""
     width, height, blocked, floors = field.width, field.height, field.blocked, field.stands()
     rows = [field.centre(row * width)[1] for row in range(height)]
-    ticks, most = [math.inf] * (width * height), [-math.inf] * (width * height)
+    ticks, most, tops = [math.inf] * (width * height), [-math.inf] * (width * height), [-math.inf] * (width * height)
     queue = [(at, cell, rows[cell // width] + left) for cell, at in seeds if cell is not None]
     heapq.heapify(queue)
     steps = [(di, dj, G.CELL * math.hypot(di, dj * (G.UPWARD if dj > 0 else FALL if dj < 0 else 1.0)) / pace) for di in (-1, 0, 1) for dj in (-1, 0, 1) if di or dj]
@@ -64,7 +83,8 @@ def climbed(field, seeds, pace, lift, left):
         if top <= most[cell]:
             continue
         most[cell] = top
-        ticks[cell] = min(ticks[cell], at)
+        if at < ticks[cell]:
+            ticks[cell], tops[cell] = at, top
         for di, dj, took in steps:
             a, b = i + di, j + dj
             if not (0 <= a < width and 0 <= b < height) or rows[b] > top:
@@ -73,7 +93,7 @@ def climbed(field, seeds, pace, lift, left):
             if blocked[other] or (di and dj and (blocked[j * width + a] or blocked[b * width + i])) or top <= most[other]:
                 continue
             heapq.heappush(queue, (at + took, other, top))
-    return ticks
+    return ticks, tops
 
 
 def flood(field, seeds, pace, forward):
@@ -107,74 +127,104 @@ def flood(field, seeds, pace, forward):
     return ticks
 
 
-def catches(path, going, held, after, field):
-    """[(ticks from the throw, cell)] where a fighter that goes on at `held` can take the item back once its last target is down
-    (`after`), by where the item is (`path`: [(ticks, x, y)]): the first it can be there for, and each time the item is elsewhere."""
-    found = []
-    for ticks, x, y in path:
-        if ticks < max(after, held):
-            continue
-        if found and math.dist((x, y), found[-1][2]) < ELSEWHERE:
-            continue
-        near = [(going[cell], cell) for cell in {field.open_cell(x + across, y - under) for across in (-REACH, 0.0, REACH) for under in (0.0, REACH)} if cell is not None]
-        soonest = min(near, default=(math.inf, None))
-        if held + soonest[0] <= ticks:
-            found.append((ticks, soonest[1], (x, y)))
-            if len(found) == MEETINGS:
-                break
-    return [(ticks, cell) for ticks, cell, _ in found]
+COURSE = None       # (field, its floors, every target's cells by slot, pace, lift, special, pull, whether any target moves, [(cell, standing) of each throw]), for reached()
+FOLLOW = None       # a layer's way on from one set of targets broken, for followed(): both set before the processes that read them are made
 
 
-def plans(field, targets, volleys, dear, place, moved, count, pace=PACE, paths=None, lift=math.inf, special=0.0):
-    """The `count` soonest orders by a way each: [{'ticks', 'order', 'breaks', 'throws': [{'item', 'targets', 'at', 'caught', 'places'}]}],
+def reached(seeds, left, struck_one):
+    """Of COURSE, from seeds with `left` still to climb (None: as from a floor, or from a target struck): the ticks to everywhere, the same by a floor and the
+    coming by an item there, to each target, to everywhere for going to a target (where one moves), the height the climb of the first runs out at, and for
+    each throw the ticks to making it with what is in hand and with an item pulled on the way, and the climb left after each (remains)."""
+    field, floors, whole, pace, lift, special, pull, moving, made = COURSE
+    seeds, tops, above = [(one, 0.0) for one in seeds], None, None
+    if math.isfinite(lift):
+        # (Half its jumps where it has struck a target, which it may have been standing for or spent them on.)
+        more = left if left is not None else lift / 2 if struck_one else lift
+        going, tops = climbs(field, seeds, pace, lift, more)
+        further = climbed(field, seeds, pace, lift + special, more + special) if special else going
+        armed, above = climbs(field, [(one, going[one] + pull) for one in floors if math.isfinite(going[one])], pace, lift, lift)
+    else:
+        going = further = flood(field, seeds, pace, True)
+        armed = flood(field, [(one, going[one] + pull) for one in floors], pace, True)
+    small = lambda ticks: None if ticks is None else array.array('f', ticks)        # (a few thousand of these are held at once)
+    throws = [(small([thrown_from(field, ticks, cell, standing) for cell, standing in made]), [remains(field, heights, cell, standing) for cell, standing in made])
+              for ticks, heights in ((going, tops), (armed, above))]
+    return small(going), small(armed), {slot: min(further[one] for one in cells) for slot, cells in whole.items()}, small(further) if moving else None, small(tops), *throws
+
+
+def remains(field, tops, cell, standing):
+    """The climb left to a fighter come to a cell, by the heights its climb runs out at (climbs): as from a floor (None), or units."""
+    if standing or tops is None:
+        return None
+    over = tops[cell] - field.centre(cell)[1] if math.isfinite(tops[cell]) else 0.0
+    return max(G.CELL, math.floor(over / LEFT) * LEFT)
+
+
+def thrown_from(field, ticks, cell, standing):
+    """The ticks to throwing from a cell: in the air from any beside it as well, by an air dodge the throw cuts short. Peach lets go of a
+    sword 7.6 units higher so than her jumps take her."""
+    if standing:
+        return ticks[cell]
+    i, j = cell % field.width, cell // field.width
+    beside = (ticks[(j + up) * field.width + i + across] for across in (-1, 0, 1) for up in (-1, 0, 1)
+              if (across or up) and 0 <= i + across < field.width and 0 <= j + up < field.height)
+    return min(ticks[cell], BOOST + min(beside, default=math.inf))
+
+
+def followed(mask):
+    return FOLLOW(mask)
+
+
+def one_of(asked):
+    """reached() of one place, with the place."""
+    return asked[0], reached(*asked[1])
+
+
+def pooled(work, asked):
+    """A function of each of several, in turn, on LANES cores where there are enough of them. Forked each time: what it reads is what stands then."""
+    if len(asked) < TOGETHER:
+        yield from map(work, asked)
+        return
+    # (What is counted in a forked process is copied there, page by page: left out of the collector's rounds, most of it is not.)
+    gc.collect()
+    gc.freeze()
+    with multiprocessing.get_context('fork').Pool(min(len(asked), LANES, os.cpu_count() or 1)) as pool:
+        yield from pool.imap(work, asked)
+    gc.unfreeze()
+
+
+def plans(field, targets, volleys, dear, place, moved, count, pace=PACE, paths=None, lift=math.inf, special=0.0, tracks=None):
+    """The `count` soonest orders by a way each: [{'ticks', 'order', 'breaks', 'throws': [{'item', 'targets', 'at', 'tick', 'caught', 'places'}]}],
     `caught` where the item was taken back from its throw before, None for one pulled.
-    `targets`: {slot: (x, y)}, which stand still; `volleys`: {item: [(x, y, standing, {slot: ticks}, how)]}; `dear`: the ticks of
+    `targets`: {slot: (x, y)}; `tracks`: {slot: [(x, y) each EVERY ticks from the start]} of those that move, which are gone to and not thrown at;
+    `volleys`: {item: [(x, y, standing, {slot: ticks}, how)]}, of those that stand still; `dear`: the ticks of
     coming by each item; the fighter at `place`, free from the tick `moved`; `paths`: a function from [(item, standing, how)] to where
     each such throw's item goes ([(ticks, x, y)]), without which none is caught; `lift`: how far the fighter's jumps take it over the floor
     it last stood on, and `special` how much further its special does, to a target and no throw, since it is helpless after.
 
     A fighter's climb runs out. Reckoned only as slow, the soonest way on Samus's course had Peach catch a sword 54 units over the start with her
-    jumps spent, as she can, and throw it from 72, where no floor under her would let her come."""
-    # (First without: a way that cannot come near that is let go as it is met. Catches make ways to be followed by the thousand.)
-    bar = plans(field, targets, volleys, dear, place, moved, 1, pace, lift=lift, special=special)[0]['ticks'] * (1 + SHARE) if paths is not None else LONGEST
-    slots = sorted(targets)
+    jumps spent, as she can, and throw it from 72, where no floor under her would let her come. What is left of it after a throw in the air is
+    what the throw's height leaves: a throw made as she leaves the ground costs her next to none.
+
+    An item in the air is followed while the fighter does one thing else. Peach has a sword thrown up come down for the better part of a hundred
+    ticks, in which she pulls another item and throws it on her way up to the first: taken to stand waiting for it, or to let it go, she has no such way."""
+    global COURSE, FOLLOW
+    tracks, slots = tracks or {}, sorted(targets)
     bit, full = {slot: 1 << index for index, slot in enumerate(slots)}, (1 << len(slots)) - 1
-    struck = {slot: field.struck([targets[slot]]) for slot in slots}
-    floors = [cell for cell, stands in enumerate(field.stands()) if stands]
-    pull, spread = min(dear.values()), {}
-
-    def ways(cell, spent=False):
-        """From a cell, or a target's own: the ticks to everywhere, the same by a floor and the coming by an item there, and to each
-        target. `spent`: with its jumps gone, so no higher but by way of a floor."""
-        if (cell, spent) not in spread:
-            seeds = [(one, 0.0) for one in (struck[cell[0]] if isinstance(cell, tuple) else [cell])]
-            # (Half its jumps where it has struck a target, which it may have been standing for or spent them on.)
-            left = G.CELL if spent else lift / 2 if isinstance(cell, tuple) else lift
-            if math.isfinite(lift):
-                going = climbed(field, seeds, pace, lift, left)
-                further = climbed(field, seeds, pace, lift + special, left + special) if special else going
-                armed = climbed(field, [(one, going[one] + pull) for one in floors if math.isfinite(going[one])], pace, lift, lift)
-            else:
-                going = further = flood(field, seeds, pace, True)
-                armed = flood(field, [(one, going[one] + pull) for one in floors], pace, True)
-            spread[cell, spent] = going, armed, {slot: min(further[one] for one in struck[slot]) for slot in slots}
-        return spread[cell, spent]
-
-    def thrown_from(ticks, cell, standing):
-        """The ticks to throwing from a cell: in the air from any beside it as well, by an air dodge the throw cuts short. Peach lets go of a
-        sword 7.6 units higher so than her jumps take her."""
-        if standing:
-            return ticks[cell]
-        i, j = cell % field.width, cell // field.width
-        beside = (ticks[(j + up) * field.width + i + across] for across in (-1, 0, 1) for up in (-1, 0, 1)
-                  if (across or up) and 0 <= i + across < field.width and 0 <= j + up < field.height)
-        return min(ticks[cell], BOOST + min(beside, default=math.inf))
+    # A target is a place by (slot,), one that moves by (slot, where of its track).
+    places_ = {(slot,): targets[slot] for slot in slots if slot not in tracks}
+    spots = {slot: {spot: (slot, index) for index, spot in reversed(list(enumerate(track)))} for slot, track in tracks.items()}
+    places_.update({key: spot for slot in tracks for spot, key in spots[slot].items()})
+    struck = {key: field.struck([spot]) for key, spot in places_.items()}
+    whole = {slot: [cell for key, cells in struck.items() if key[0] == slot for cell in cells] for slot in slots}
+    floors, pull = [cell for cell, stands in enumerate(field.stands()) if stands], min(dear.values())
+    asked_ = lambda cell, left: (struck[cell] if isinstance(cell, tuple) else [cell], left, isinstance(cell, tuple))
 
     # Each set of targets one throw breaks, by the cell it is thrown from: the throw of the shortest longest flight.
     thrown = collections.defaultdict(dict)
     for item, rows in volleys.items():
         for x, y, standing, breaks, how in rows:
-            breaks = {slot: ticks for slot, ticks in breaks.items() if slot in bit}
+            breaks = {slot: ticks for slot, ticks in breaks.items() if slot in bit and slot not in tracks}
             cell = field.open_cell(x, y)
             if cell is None or not breaks:
                 continue
@@ -183,107 +233,205 @@ def plans(field, targets, volleys, dear, place, moved, count, pace=PACE, paths=N
             if known is None or one[:2] < known[:2]:
                 thrown[tuple(sorted(breaks)), item][cell] = one
     origin, standing_on = field.open_cell(*place), set(floors)
-    begun = {None: ways(origin), **{slot: ways((slot,)) for slot in slots}}
-    toward = {slot: flood(field, [(cell, 0.0) for cell in struck[slot]], pace, False) for slot in slots}
+    COURSE = field, floors, whole, pace, lift, special, pull, bool(tracks), ()
+    starts = [None, *(key for key in struck if len(key) == 1 or key[1] in (0, len(tracks[key[0]]) // 2))]
+    begun = dict(pooled(one_of, [(key, asked_(origin if key is None else key, None)) for key in starts]))
+    begun = {key: begun[key] for key in starts}
+    toward = {slot: flood(field, [(cell, 0.0) for cell in whole[slot]], pace, False) for slot in slots}
     # Of the places a set is thrown from, those best between some target (or the start) and some other, by an item pulled on the way
     # and by one already in hand.
-    chosen = {}
-    soonest = {}
+    chosen, soonest = {}, {}
     for (key, item), places in thrown.items():
         for before in begun:
-            for after in (None, *(slot for slot in slots if slot not in key)):
-                for armed in (0, 1):
-                    def reckoned(cell):
-                        return thrown_from(begun[before][armed], cell, places[cell][4]) + places[cell][1] + (places[cell][0] if after is None else toward[after][cell])
-                    cell = min(places, key=reckoned)
-                    if math.isfinite(reckoned(cell)):
+            for armed in (0, 1):
+                ready = {cell: thrown_from(field, begun[before][armed], cell, one[4]) + one[1] for cell, one in places.items()}
+                for after in (None, *(slot for slot in slots if slot not in key)):
+                    reckoned = {cell: ready[cell] + (one[0] if after is None else toward[after][cell]) for cell, one in places.items()}
+                    cell = min(reckoned, key=reckoned.get)
+                    if math.isfinite(reckoned[cell]):
                         # (An item that is no sooner than another for what it breaks is no throw of a plan but as one to catch.)
-                        soonest[key, before, after, armed] = min(reckoned(cell), soonest.get((key, before, after, armed), math.inf))
-                        chosen.setdefault((key, item, cell), []).append((reckoned(cell), (key, before, after, armed)))
+                        soonest[key, before, after, armed] = min(reckoned[cell], soonest.get((key, before, after, armed), math.inf))
+                        chosen.setdefault((key, item, cell), []).append((reckoned[cell], (key, before, after, armed)))
     throws = {row: thrown[row[:2]][row[2]] for row, asked in chosen.items() if any(ticks <= soonest[what] + BEHIND for ticks, what in asked)}
-    meetings, cut = {}, {}
+    follows, cut = {}, {}
     if paths is not None:
         listed = list(throws)
-        flown = paths([(throws[row][2], throws[row][4], throws[row][5]) for row in listed])
-        for row, path in zip(listed, flown):
+        for row, path in zip(listed, paths([(throws[row][2], throws[row][4], throws[row][5]) for row in listed])):
             key, item, cell = row
             last, held, _, breaks, standing, _ = throws[row]
-            going = ways(cell, not standing)[0]
-            meetings[row] = catches(path, going, held, last, field)
+            near = ((ticks, x, y, {field.open_cell(x + across, y - under) for across in (-REACH, 0.0, REACH) for under in (0.0, REACH)} - {None}) for ticks, x, y in path[::SAMPLED])
+            path = [one for one in near if one[3]]
+            if not path:
+                continue
+            follows[row] = path, last, math.inf, path[-1][0]
             # Taken back before it has broken all it would: a throw at the first of them.
             for count_ in range(1, len(breaks)):
                 first = sorted(breaks.items(), key=lambda one: one[1])[:count_]
-                until = sorted(breaks.values())[count_]
-                early = [(ticks, at) for ticks, at in catches(path, going, held, first[-1][1], field) if ticks < until]
-                if early:
-                    cut[(tuple(sorted(dict(first))), item, cell, count_)] = (first[-1][1], held, item, dict(first), *throws[row][4:])
-                    meetings[(tuple(sorted(dict(first))), item, cell, count_)] = early
+                early = (tuple(sorted(dict(first))), item, cell, count_)
+                cut[early] = (first[-1][1], held, item, dict(first), *throws[row][4:])
+                follows[early] = path, first[-1][1], sorted(breaks.values())[count_], path[-1][0]
     every = {**throws, **cut}
+    rows_, gains = list(every), [sum(bit[slot] for slot in row[0]) for row in every]
+    # (Of each set of targets, what is quickest to throw with something in the air.)
+    COURSE = (*COURSE[:-1], [(row[2], every[row][4]) for row in rows_])
+    spread, met_at = {}, {}
 
-    def steps(node, mask):
-        """[(the node gone to, its targets, the fighter's ticks, the last break's past those, the throw)] from a node: (cell, item in hand or None, throws of it)."""
-        cell, item, uses, *spent = node
-        going, armed, near = ways(cell, bool(spent and spent[0]))
-        for slot in slots:
-            if not mask & bit[slot]:
-                yield ((slot,), item, uses), bit[slot], near[slot] + STRIKE, 0.0, None
-        for row, (last, held, thing, *_) in every.items():
-            gained = sum(bit[slot] for slot in row[0])
-            if not gained & ~mask:
-                continue
-            must = len(row) == 4
-            if item is None or thing == item and uses < USES:
-                yield (row[2], thing, uses + 1, row) if item is not None else (row[2], thing, 1, row), gained, thrown_from(armed if item is None else going, row[2], every[row][4]) + held, last - held, row
-            if item is not None and not must:
-                yield (row[2], thing, 1, row), gained, thrown_from(armed, row[2], every[row][4]) + LET_GO + held, last - held, row
+    def ahead(asked):
+        """reached() of several places, on every core: they are most of a plan's time."""
+        asked = [one for one in dict.fromkeys(asked) if one not in spread]
+        spread.update(pooled(one_of, [(one, asked_(*one)) for one in asked]))
 
-    best = [{} for _ in range(full + 1)]
-    best[0][origin, None, 0] = [(float(moved), 0.0, ())]
+    def ways(cell, left=None):
+        """reached() from a cell, or a target's own. `left`: the climb still to be had without a floor."""
+        if (cell, left) not in spread:
+            spread[cell, left] = reached(*asked_(cell, left))
+        return spread[cell, left]
 
-    def keep(mask, node, label):
-        known = best[mask].setdefault(node, [])
+    def meetings(row, cell, left, since):
+        """[(ticks from the throw, cell, climb left there)] where the item of a throw can be taken back by a fighter at a cell, `since` ticks after it:
+        the first it can be there for, and each time the item is elsewhere."""
+        if row not in follows or since > follows[row][3]:
+            return []
+        if (row, cell, left) not in met_at:
+            (path, after, until, _), (going, _, _, _, tops, *_) = follows[row], ways(cell, left)
+            met_at[row, cell, left] = [(ticks, took, at, x, y, remains(field, tops, at, at in standing_on))
+                                       for ticks, x, y, near in path if after <= ticks < until for took, at in (min((going[one], one) for one in near),) if took <= ticks]
+        found, last = [], None
+        for ticks, took, at, x, y, climb in met_at[row, cell, left]:
+            if since + took <= ticks and since <= ticks and (last is None or math.dist((x, y), last) >= ELSEWHERE):
+                found.append((ticks, at, climb))
+                last = x, y
+                if len(found) == MEETINGS:
+                    break
+        return found
+
+    more_left = lambda one, other: one is None or other is not None and one >= other
+
+    def keep(kept, node, label):
+        known = kept.setdefault(node, [])
         at, last = label[0], max(label[:2])
         if any(other[0] <= at and other[1] <= last for other in known):
             return
         known[:] = sorted([other for other in known if not (at <= other[0] and last <= other[1])] + [label], key=lambda label: label[:2])[:KEPT]
 
-    stepped = {}
-    for mask in sorted(range(full), key=lambda mask: bin(mask).count('1')):
-        # A throw leaves the fighter with nothing in hand, or to meet what it threw.
-        for node in [node for node in best[mask] if len(node) == 4 and isinstance(node[3], tuple)]:
-            cell, item, uses, row = node
-            for ticks, landing, path in best[mask].pop(node):
-                if len(row) == 3:
-                    keep(mask, (cell, None, 0, not every[row][4]), (ticks, landing, path))
-                for since, at in meetings.get(row, ()) if uses < USES else ():
-                    met = ticks - every[row][1] + since + CAUGHT
-                    keep(mask, (at, item, uses, at not in standing_on), (met, landing, path + (('meet', at, met),)))
-        gone_on = []
-        for (ticks, landing, path), node in sorted(((label, node) for node, kept in best[mask].items() for label in kept), key=lambda one: one[0][:2]):
-            cell, item, uses, *spent = node
-            spent = bool(spent and spent[0])
-            # Nothing to follow where one gone on from could be there as soon, with as much in hand.
-            at = min(struck[cell[0]], key=lambda one: abs(field.centre(one)[1] - targets[cell[0]][1])) if isinstance(cell, tuple) else cell
-            if any(other[1] <= max(landing, ticks) and (item is None or other[3] == item and other[4] <= uses) and other[0] + ways(other[2], other[5])[0][at] <= ticks and other[5] <= spent
-                   or item is not None and other[1] <= max(landing, ticks) and other[0] + ways(other[2], other[5])[1][at] <= ticks for other in gone_on):
-                continue
-            if node not in stepped:
-                stepped[node] = [step for step in steps(node, 0) if math.isfinite(step[2])]
-                nearest = stepped['least', node] = dict.fromkeys(slots, math.inf)
-                for _, gained, took, _, _ in stepped[node]:
-                    for slot in slots:
-                        if gained & bit[slot] and took < nearest[slot]:
-                            nearest[slot] = took
-            if ticks + max(took for slot, took in stepped['least', node].items() if not mask & bit[slot]) > bar:
-                continue
-            gone_on.append((ticks, max(landing, ticks), cell, item, uses, spent))
-            if len(gone_on) > WIDE:
-                break
-            for goal, gained, took, late, throw in stepped[node]:
-                if gained & ~mask and not (throw is None and gained & mask) and max(ticks + took, landing, ticks + took + late) <= bar:
-                    keep(mask | gained, goal, (ticks + took, max(landing, ticks + took + late), path + ((goal[0][0] if throw is None else 'throw', throw, ticks + took),)))
-    found = {}
-    for ticks, landing, path in sorted((label for node, labels in best[full].items() if len(node) != 4 or not isinstance(node[3], tuple) or len(node[3]) == 3 for label in labels), key=lambda label: (max(label[:2]), label[0])):
+    def run(wide, bar, catching):
+        """{node: [(ticks, when all in the air has struck, path)]} with every target broken: of each set of targets on the way there, the `wide` soonest ways gone on from."""
+        global FOLLOW
+        # A node: (cell, or a target's key; item in hand or None; throws of it; climb left; (throw whose item is in the air to take back, its throws) or None),
+        # and until its set of targets is come to, ('thrown', cell, item, throws of it, climb left, throw).
+        best = [{} for _ in range(full + 1)]
+        best[0][origin, None, 0, None, None] = [(float(moved), 0.0, ())]
+
+        def landed(mask):
+            """A throw leaves the fighter with nothing in hand, and to meet what it threw at once or once it has done something else."""
+            kept = best[mask]
+            for node in [node for node in kept if node[0] == 'thrown']:
+                _, cell, item, uses, left, row = node
+                for ticks, landing, path in kept.pop(node):
+                    if len(row) == 3:
+                        keep(kept, (cell, None, 0, left, None), (ticks, landing, path))
+                        if catching and row in follows and uses < USES:
+                            keep(kept, (cell, None, 0, left, (row, uses)), (ticks, landing, path))
+                    for since, at, climb in meetings(row, cell, left, every[row][1]) if catching and uses < USES else ():
+                        met = ticks - every[row][1] + since + CAUGHT
+                        if max(met, landing) <= bar:
+                            keep(kept, (at, item, uses, climb, None), (met, landing, path + (('meet', at, met),)))
+            soonest_ = lambda up, most: sorted(((label, node) for node, labels in kept.items() if (node[4] is not None) == up for label in labels), key=lambda one: one[0][:2])[:AMONG * most]
+            return sorted(soonest_(False, wide) + soonest_(True, MEANWHILE), key=lambda one: one[0][:2])
+
+        def gone(mask):
+            """{set of targets: {node: labels}} that a set's ways lead to."""
+            out, gone_on, aside = collections.defaultdict(dict), [], 0
+            for (ticks, landing, path), node in listed[mask]:
+                cell, item, uses, left, aloft = node
+                # Nothing to follow where one gone on from could be there as soon, with as much in hand.
+                at = min(struck[cell], key=lambda one: abs(field.centre(one)[1] - places_[cell][1])) if isinstance(cell, tuple) else cell
+                if aloft is None and any(
+                        other[1] <= max(landing, ticks) and (item is None or other[3] == item and other[4] <= uses) and other[0] + ways(other[2], other[5])[0][at] <= ticks and more_left(other[5], left)
+                        or item is not None and other[1] <= max(landing, ticks) and other[0] + ways(other[2], other[5])[1][at] <= ticks for other in gone_on):
+                    continue
+                _, _, near, further, _, (by_hand, hand_left), (by_pull, pull_left) = ways(cell, left)
+                least = {slot: near[slot] for slot in slots if not mask & bit[slot]}
+                steps = []
+                for index, row in enumerate(rows_):
+                    gained = gains[index]
+                    if not gained & ~mask:
+                        continue
+                    last, held, thing, *_ = every[row]
+                    for took, climb, again in ((by_pull[index] + (LET_GO if item is not None else 0), pull_left[index], 1) if item is None or len(row) == 3 else (math.inf, None, 0),
+                                               (by_hand[index], hand_left[index], uses + 1) if thing == item and uses < USES else (math.inf, None, 0)):
+                        if took + ticks <= bar:
+                            steps.append((('thrown', row[2], thing, again, climb, row), gained, took + held, last - held, row))
+                            for slot in row[0]:
+                                if took < least.get(slot, 0.0):
+                                    least[slot] = took
+                if ticks + max(least.values()) > bar:
+                    continue
+                to_target = [(((slot,), item, uses, None, None), bit[slot], near[slot] + STRIKE, 0.0, None) for slot in slots if slot not in tracks and not mask & bit[slot]]
+                if aloft is not None:
+                    # One thing done while the item is up, and the item taken back from where that leaves the fighter.
+                    aside += 1
+                    if aside > MEANWHILE:
+                        continue
+                    row, thrown_uses = aloft
+                    thrown_at, until, sets = ticks - every[row][1], follows[row][3], collections.defaultdict(list)
+                    for step in steps:
+                        sets[step[1], every[step[4]][4]].append(step)
+                    for goal, gained, took, late, throw in to_target + [step for some in sets.values() for step in sorted(some, key=lambda step: step[2])[:SOONEST]]:
+                        since, last = math.ceil(ticks + took - thrown_at), max(landing, ticks + took + late)
+                        if mask & gained or since >= until or last > bar:
+                            continue
+                        for met, there, climb in meetings(row, *((goal[1], goal[4]) if throw is not None else (goal[0], None)), since):
+                            met += thrown_at + CAUGHT
+                            if met <= bar:
+                                keep(out[mask | gained], (there, row[1], thrown_uses, climb, None),
+                                     (met, last, path + ((goal[0][0] if throw is None else 'throw', throw, ticks + took), ('meet', there, met))))
+                    continue
+                gone_on.append((ticks, max(landing, ticks), cell, item, uses, left))
+                if len(gone_on) > wide:
+                    break
+                for goal, gained, took, late, throw in to_target + steps:
+                    if max(ticks + took, landing, ticks + took + late) <= bar:
+                        keep(out[mask | gained], goal, (ticks + took, max(landing, ticks + took + late), path + ((goal[0][0] if throw is None else 'throw', throw, ticks + took),)))
+                for slot, track in tracks.items():
+                    if mask & bit[slot]:
+                        continue
+                    # Where it is when the fighter can be there.
+                    for index in range(int(ticks // EVERY), int(ticks // EVERY) + ROUND):
+                        key = spots[slot][track[index % len(track)]]
+                        if ticks + min((further[one] for one in struck[key]), default=math.inf) <= (index + 1) * EVERY:
+                            took = max((index + 0.5) * EVERY, ticks + min(further[one] for one in struck[key])) + STRIKE
+                            if max(took, landing) <= bar:
+                                keep(out[mask | bit[slot]], (key, item, uses, None, None), (took, landing, path + ((slot, None, took),)))
+                            break
+            # (No more of each than could be gone on from: the rest would only be sent back.)
+            return {other: dict(sorted(kept.items(), key=lambda one: one[1][0][:2])[:AMONG * wide]) for other, kept in out.items()}
+
+        for size in range(len(slots)):
+            layer = [mask for mask in range(full) if bin(mask).count('1') == size and best[mask]]
+            ahead([(node[1], node[4]) for mask in layer for node in best[mask] if node[0] == 'thrown'] if catching else [])
+            listed = {mask: landed(mask) for mask in layer}
+            ahead([(node[0], node[3]) for mask in layer for _, node in listed[mask]])
+            FOLLOW = gone
+            for out in pooled(followed, layer):
+                for other, kept in out.items():
+                    for node, labels in kept.items():
+                        for label in labels:
+                            keep(best[other], node, label)
+            for mask in layer:
+                best[mask] = {}
+            listed.clear()
+        return best[full]
+
+    # Narrowly first, and without catches before with them: a way that cannot come near the soonest so found is let go as it is met. There are a thousand
+    # throws to follow each way with, and with nothing to hold them to most of a plan's time goes on ways twice as long as the best.
+    soonest_of = lambda ended: min((max(label[:2]) for labels in ended.values() for label in labels), default=LONGEST / (1 + SHARE))
+    bar = LONGEST
+    if paths is not None:
+        bar = soonest_of(run(NARROW, bar, False)) * (1 + SHARE)
+        bar = min(bar, soonest_of(run(NARROW, bar, True)) * (1 + SHARE))
+    ended, found = run(WIDE, bar, paths is not None), {}
+    for ticks, landing, path in sorted((label for node, labels in ended.items() if node[0] != 'thrown' or len(node[5]) == 3 for label in labels), key=lambda label: (max(label[:2]), label[0])):
         breaks, taken, met = {}, [], None
         for goal, throw, at in path:
             if goal == 'meet':
@@ -295,11 +443,16 @@ def plans(field, targets, volleys, dear, place, moved, count, pace=PACE, paths=N
                 for slot, flight in flown.items():
                     breaks[slot] = min(breaks.get(slot, math.inf), at - held + flight)
                 x, y = field.centre(throw[2])
-                like = [(px, py, {slot: out[slot] for slot in throw[0]}) for px, py, _, out, _ in volleys[item]
-                        if set(out) >= set(throw[0]) and math.dist((px, py), (x, y)) <= ABOUT]
-                caught = met is not None and taken and taken[-1]['item'] == item
-                taken.append({'item': item, 'targets': list(throw[0]), 'at': [x, y], 'caught': list(field.centre(met)) if caught else None, 'places': like})
+                like = {other: [(px, py, {slot: out[slot] for slot in throw[0]}) for px, py, _, out, _ in rows if set(out) >= set(throw[0]) and math.dist((px, py), (x, y)) <= ABOUT]
+                        for other, rows in volleys.items()}
+                for before in taken[-2:] if met is not None else ():
+                    before['back'] = before.get('back') or before['item'] == item
+                taken.append({'item': item, 'targets': list(throw[0]), 'at': [x, y], 'tick': round(at - held), 'caught': list(field.centre(met)) if met is not None else None, 'places': like.pop(item), 'others': like})
                 met = None
+        for throw in taken:
+            # For one target and not taken back, or to be, any item will do that breaks it from there: which is the search's to choose.
+            if throw.pop('back', False) or throw['caught'] or len(throw['targets']) > 1:
+                throw['others'] = {}
         order = tuple(sorted(breaks, key=lambda slot: (breaks[slot], slot)))
         if order not in found:
             found[order] = {'ticks': round(max(ticks, landing)), 'order': list(order), 'breaks': [round(breaks[slot]) for slot in order], 'throws': taken}
@@ -333,20 +486,20 @@ def main(argv=None):
                 S.World(session, ticks=1500, calibrate=False) as world:
             _, _, moved, _, _, spots, track, _ = O.measure(session, world, None)
             moving = {slot for slot in track[0] if len({tuple(row[slot]) for row in track}) > 1}
-            if not moving:
-                field, (spot, land) = world.guide.field_at(moved), surveyed['stands']
+            field, (spot, land) = world.guide.field_at(moved), surveyed['stands']
 
-                def paths(asked):
-                    """Where each throw's item goes, by the engine: thrown as the survey threw it."""
-                    out = [None] * len(asked)
-                    for item in {item for item, _, _ in asked}:
-                        rows = [index for index, one in enumerate(asked) if one[0] == item]
-                        for index, path in zip(rows, T.flights(world.root, origin, spot, land, surveyed['ways'][item], surveyed['tick'], [asked[index][1:] for index in rows])):
-                            out[index] = path
-                    return out
+            def paths(asked):
+                """Where each throw's item goes, by the engine: thrown as the survey threw it."""
+                out = [None] * len(asked)
+                for item in {item for item, _, _ in asked}:
+                    rows = [index for index, one in enumerate(asked) if one[0] == item]
+                    for index, path in zip(rows, T.flights(world.root, origin, spot, land, surveyed['ways'][item], surveyed['tick'], [asked[index][1:] for index in rows])):
+                        out[index] = path
+                return out
 
-                found = plans(field, track[0], volleys, {item: way[0] for item, way in surveyed['ways'].items()}, spots[None], moved,
-                              args.count, args.pace, paths if args.catch else None, *F.climbing(world)[0])
+            found = plans(field, track[0], volleys, {item: way[0] for item, way in surveyed['ways'].items()}, spots[None], moved,
+                          args.count, args.pace, paths if args.catch else None, *F.climbing(world)[0],
+                          tracks={slot: [tuple(row[slot]) for row in track[::EVERY]] for slot in moving})
     args.output.write_text(json.dumps({'origin': origin.id, 'plans': found}) + '\n')
     for plan in found:
         print(json.dumps({'ticks': plan['ticks'], 'order': plan['order'], 'throws': [[throw['item'], throw['targets'], throw['at'], throw['caught'], len(throw['places'])] for throw in plan['throws']]}))

@@ -412,10 +412,10 @@ def grasped(end):
 def planned_throws(items, throws):
     """A throw survey's items with the targets a plan takes by its throws (throw_plan) broken by those alone, from about where it
     has them. By the soonest throw of any for each target, the way to the first of three that one sword takes led to a place it
-    takes one from."""
+    takes one from. An item that would do as well (`others`) keeps its throws from there too."""
     for throw in throws:
         items = {item: {**kept, 'still': {**kept.get('still', {}), **{
-            slot: [(x, y, flown[str(slot)]) for x, y, flown in throw['places']] if item == throw['item'] else [] for slot in throw['targets']}}}
+            slot: [(x, y, flown[str(slot)]) for x, y, flown in (throw['places'] if item == throw['item'] else throw.get('others', {}).get(str(item), ()))] for slot in throw['targets']}}}
                  for item, kept in items.items()}
     return items
 
@@ -1171,6 +1171,18 @@ class Beam:
             if not mask >> slot & 1:
                 return index
         return len(self.order)
+
+    def downed(self, state):
+        """The targets broken and, with --flown, those its articles in flight will break whatever it does (promise).
+
+        A target a throw is sure of asks nothing more of the fighter, so how soon it falls is of no account unless it is the last. Held to its stage until the
+        break, a fighter is ranked by that alone: on Samus's course Peach threw left from the floor, for a break 34 ticks sooner, and never on her way up to
+        the sword she catches next, which has the rest of the course 24 ticks sooner."""
+        mask = state['broken_targets']
+        if getattr(self.args, 'flown', False):
+            for slot in state.get('promise', ()):
+                mask |= 1 << slot
+        return mask
 
     def aims(self, mask):
         """The targets a state may make for: those not yet broken among the next `--band` of the order
@@ -2488,7 +2500,7 @@ class Beam:
         then the best of those."""
         staged, levels, total, asked, sound = {}, {}, len(self.order), [], dict(self.sound)
         for fine, (_, _, state, _, _) in fresh.items():
-            mask = state['broken_targets']
+            mask = self.downed(state)
             stage = self.stage(mask)
             if stage not in self.first:
                 # A target taken out of turn is counted with the one before it: every stage up to this one is reached.
@@ -2508,8 +2520,9 @@ class Beam:
                     self.sound.setdefault(earlier, depth)
                 self.log({'event': 'sound', 'stage': stage, 'depth': depth, 'tick': state['tick']})
             if stage == total:
-                # Every target is broken; the course ends on a later tick.
-                staged.setdefault((stage, 0, None), {}).setdefault(niche(state), []).append((0.0, 0.0, fine, 0.0, False, 0.0, 0.0, 0.0))
+                # Every target is broken, or will be; the course ends on a later tick.
+                left = float(max([0, *(tick - state['tick'] for slot, tick in state.get('promise', {}).items() if not state['broken_targets'] >> slot & 1)]))
+                staged.setdefault((stage, 0, None), {}).setdefault(niche(state), []).append((left, left, fine, left, False, left, left, left))
                 continue
             # Long after the stage past it stood on ground, a stage's states are let go (score). Where that
             # stage first stood on ground this tick, it is not long after.
@@ -2781,7 +2794,7 @@ class Beam:
         for fine in dict.fromkeys(list(chosen) + list(boarded)):
             node, pad, state, held, stall = fresh[fine]
             self.seen.add(fine)
-            place = self.place(state, self.stage(state['broken_targets']))
+            place = self.place(state, self.stage(self.downed(state)))
             self.visits[place] = self.visits.get(place, 0) + 1
             families.setdefault(id(node), (node, []))[1].append((self.pads[pad], state, held, stall, boarded.get(fine), self.settled.get(fine)))
         for node in frontier:
@@ -3210,6 +3223,8 @@ def argument_parser():
                         help='share of the beam kept for states on the ground, whatever else is nearer its target')
     parser.add_argument('--hold', type=float, default=0.0,
                         help='share of the beam kept for states with an item in hand, which may then also be later than the stage after them by what it took to come by it')
+    parser.add_argument('--flown', action='store_true',
+                        help='a target that what is in flight will break counts as broken from the throw: a state goes on to the next, and is not ranked by how soon the break comes')
     parser.add_argument('--throw-plan', type=Path,
                         help='a plan of throw_plan.py: its throws from about where it has them, for the targets it takes by them')
     parser.add_argument('--band', type=int, default=1,

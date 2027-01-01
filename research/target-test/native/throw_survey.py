@@ -292,11 +292,13 @@ def main(argv=None):
                         # (The course has its own say at some ticks: a flipper strikes the fighter off its pull.)
                         print(json.dumps({'item': hand, 'tick': tick, 'held': base.state['hand']}), flush=True)
                         continue
+                    # (What stands still breaks from a place at any tick, so a finer grain is for the first alone: the rest are for the targets that move.)
                     if known is None:
                         known = throws(arena, base, origin, spot, field.open(SS.ROOM), land)
                         print(json.dumps({'item': hand, 'throws': {f"{'ground' if grounded else 'air'} {facing:+d}": [option[0] for option in options]
                                                                    for (grounded, facing), options in known.items()}}), flush=True)
-                    found = thrown(arena, base, origin, world.guide.field_at(tick), known, spot, args.grain, track)
+                    found = thrown(arena, base, origin, world.guide.field_at(tick), known, spot,
+                                   args.grain if tick == args.first else max(args.grain, 2 * F.SHOT), track)
                 # The press is some ticks on from the state: kept as the tick it was made at.
                 entries[hand] += [(tick + (STAND if row[2] else 1) + (HELD if row[5].startswith('held') else 0), *row) for row in found]
                 print(json.dumps({'item': hand, 'tick': tick, 'places': len(found), 'most': max((len(row[-1]) for row in found), default=0),
