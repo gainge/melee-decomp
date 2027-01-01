@@ -403,6 +403,11 @@ the code.
   lists each mode's runs on their own line against the same standard, and the viewer
   badges IBG runs and records set with the glitch.
 
+## Searching with the C-stick
+
+Chosen with the start as IBG is (`route_capture.py calibrate ... --cstick`), and nothing is asked of the loop. A search then has the C-stick's four ways beside a main stick at rest, held either way or down, sixteen pads and no more; and on the last
+tick of a hit's freeze every way of both sticks. A vocabulary made without it keeps its surveys and learns its kinds of state anew. The dashboard offers no such start yet: run these loops from a terminal.
+
 ## Steered RNG
 
 A fighter with a steered RNG code ([native plan](native-plan.md#steered-rng)) is searched on

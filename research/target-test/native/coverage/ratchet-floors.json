@@ -5014,6 +5014,66 @@
       },
       "measured_build": [],
       "rng_codes": true
+    },
+    {
+      "id": "peach-diag-peach-cstick-01",
+      "case_file": "research/target-test/local/phase5/diag-peach-cstick-01-case/case.json",
+      "setup": {
+        "selection": 12,
+        "fighter": 9,
+        "stage": 46,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "a0d8eef395bd1bc1d39fd66224caee009cacb10ff16f595f7519f3f5957e0d79",
+      "reference_sha256": "3643f64bbe6111cc77273674ef99fb32a27d038cba04c841095d7948df616978",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 870,
+        "outcome": null
+      },
+      "floor": 0,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [],
+      "ibg": true,
+      "cstick": true,
+      "rng_codes": true
+    },
+    {
+      "id": "peach-diag-peach-cstick-asdi-01",
+      "case_file": "research/target-test/local/phase5/diag-peach-cstick-asdi-01-case/case.json",
+      "setup": {
+        "selection": 12,
+        "fighter": 9,
+        "stage": 46,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "3a84764cb3dbaea6922b1053c23488d649928e368756028869159b346ef31681",
+      "reference_sha256": "1aaaf9521f28a9ebe699ac440cd3d32289d24b5d7b4b565df0981cf00a48707e",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 263,
+        "outcome": null
+      },
+      "floor": 0,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [],
+      "ibg": true,
+      "cstick": true,
+      "rng_codes": true
     }
   ]
 }

@@ -179,6 +179,19 @@ def check_cells():
     assert F.niche(sword) == F.niche(fresh) != F.niche(turnip), 'items compete apart, a throw\'s strength does not'
     assert F.BUTTONS + (('Z',),) == F.buttons_of(argparse.Namespace(setup=D.setup_for('peach', 'luigi-targets')))
     assert F.BUTTONS == F.buttons_of(argparse.Namespace(setup=D.setup_for('fox', 'luigi-targets')))
+    let = argparse.Namespace(setup=D.setup_for('peach', 'luigi-targets'), cstick=True)
+    assert F.buttons_of(let) == F.BUTTONS + (('Z',),) + F.CSTICKS and F.pads_of(let) == (len(F.BUTTONS) + 5) * len(F.STICKS), 'and the C-stick last of all, where it is let through'
+    # A vocabulary made without it keeps what its surveys found, and learns its kinds anew.
+    with tempfile.TemporaryDirectory() as folder:
+        old, path = F.Vocabulary(F.pads_of(argparse.Namespace(setup=let.setup))), Path(folder) / 'v.pkl'
+        old.known, old.throws = {(14,): [3, [], [0], [], []]}, {'course': {'ways': {}}}
+        old.save(path)
+        new = F.vocabulary_of(let, path)
+        assert new.pads == F.pads_of(let) and not new.known and new.throws == old.throws
+    # How long a press of A is yet too soon to take an item is in the cell by eights of ticks, and whether it is, in the kind.
+    waits = lambda taps, hand=0: {'motion_id': 29, 'anim_frame': 1.0, 'ground_or_air': 1, 'velocity': [0.0, -1.0], 'jumps_used': 1, 'allow_interrupt': 0, 'on_platform': 0, 'wall': 0, 'hand': hand, 'taps': taps}
+    assert len({F.grip(waits(taps)) for taps in (0, 8, 16, 40)}) == 4 and len({F.kind(waits(taps), 0) for taps in (0, 8, 16, 40)}) == 2
+    assert F.kind(waits(4), 0)[-2:] == (0, 4) and F.kind(waits(3, 13), 0)[-2:] == (13, 3) and F.kind(waits(0), 0)[-1] == 0
     # A fighter with a tether has it on Z, and a state whose tether is spent is another: the same press does nothing there.
     for name in F.TETHERS:
         has = argparse.Namespace(setup=D.setup_for(name, 'luigi-targets'))

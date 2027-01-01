@@ -78,6 +78,9 @@ def origin(value):
     if 'ibg' in value['initialization']:
         require(value['initialization']['ibg'] is True, 'invalid IBG mode')
         keys += ' ibg'
+    if 'cstick' in value['initialization']:
+        require(value['initialization']['cstick'] is True, 'invalid C-stick mode')
+        keys += ' cstick'
     if 'rng_codes' in value['initialization']:
         require(value['initialization']['rng_codes'] is True, 'invalid steered-RNG mode')
         keys += ' rng_codes'

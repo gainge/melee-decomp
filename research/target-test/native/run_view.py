@@ -113,6 +113,12 @@ def pairing_of_setup(setup):
 
 
 @lru_cache(maxsize=None)
+def origin_cstick(origin_id):
+    """Whether an origin lets the C-stick through."""
+    return json.loads(origin_case(origin_id).read_text())['origin']['initialization'].get('cstick', False)
+
+
+@lru_cache(maxsize=None)
 def origin_rules(origin_id):
     """(fighter, course, ibg, rng_codes): the pairing, and whether it boots with IBG and with steered RNG."""
     origin = json.loads(origin_case(origin_id).read_text())['origin']
@@ -253,7 +259,7 @@ def make_run(name, route_json, claimed=None, evidence=None, source=None, tags=()
     require(fighter in FIGHTERS and course in COURSES, f'unknown pairing {fighter}/{course}')
     sha, seed = route_sha256(route), origin_seed(route['origin'])
     return {'schema': RUN_SCHEMA, 'name': name, 'fighter': fighter, 'course': course,
-            **({'ibg': True} if ibg else {}), **({'rng_codes': True} if rng_codes else {}),
+            **({'ibg': True} if ibg else {}), **({'cstick': True} if origin_cstick(route['origin']) else {}), **({'rng_codes': True} if rng_codes else {}),
             **({'rng_seed': seed} if seed is not None else {}), 'route': route, 'route_sha256': sha, 'claimed': claimed,
             'evidence': evidence if evidence is not None else evidence_for(sha),
             'source': source or {}, 'tags': sorted(set(tags)), 'notes': notes,
@@ -266,7 +272,7 @@ def validate_run(run):
         require(key in run, f'run lacks {key!r}')
     require(NAME.match(run['name']), f'bad run name {run["name"]!r}')
     require(run['fighter'] in FIGHTERS and run['course'] in COURSES, 'unknown pairing')
-    require(all(type(run.get(mode, False)) is bool for mode in ('ibg', 'rng_codes')), 'invalid run IBG or steered-RNG mode')
+    require(all(type(run.get(mode, False)) is bool for mode in ('ibg', 'cstick', 'rng_codes')), 'invalid run IBG, C-stick or steered-RNG mode')
     require('rng_seed' not in run or type(run['rng_seed']) is int and 0 <= run['rng_seed'] < 1 << 32, 'invalid run RNG seed')
     route = run['route']
     require(route.get('schema') == ROUTE_SCHEMA, 'run route schema')
@@ -375,7 +381,7 @@ def registered_runs(runs_root=RUNS, evidence=None):
             rows.append({'id': display_path(path), 'name': path.stem, 'error': str(error)[:300], 'registered': True})
             continue
         rows.append({'id': display_path(path), 'name': run['name'], 'fighter': run['fighter'], 'course': run['course'],
-                     'ibg': run.get('ibg', False), 'rng_codes': run.get('rng_codes', False), 'rng_seed': run.get('rng_seed'), 'origin': run['route']['origin'], 'ticks': len(run['route']['pads']),
+                     'ibg': run.get('ibg', False), 'cstick': run.get('cstick', False), 'rng_codes': run.get('rng_codes', False), 'rng_seed': run.get('rng_seed'), 'origin': run['route']['origin'], 'ticks': len(run['route']['pads']),
                      'route_sha256': run['route_sha256'], 'claimed': run['claimed'],
                      'evidence': (current_evidence.get(run['route_sha256'], run['evidence'])
                                   if run['evidence']['status'] in ('prediction', 'captured') else run['evidence']),
@@ -421,7 +427,7 @@ def scan_root_rows(root, label=None, evidence=None):
             row['ticks'] = len(route_json['pads'])
             row['route_sha256'] = route_sha256(route_json)
             row['fighter'], row['course'], row['ibg'], row['rng_codes'] = origin_rules(route_json['origin'])
-            row['rng_seed'] = origin_seed(route_json['origin'])
+            row['rng_seed'], row['cstick'] = origin_seed(route_json['origin']), origin_cstick(route_json['origin'])
             row['evidence'] = (evidence_for(row['route_sha256']) if evidence is None else
                                evidence.get(row['route_sha256'], {'status': 'prediction', 'validation': None}))
             report = route_file.with_suffix('.report.json')
@@ -564,7 +570,7 @@ def replay(route_json, executable, asset_root=ASSET_ROOT, ticks=None):
     stop = 'completed' if last['terminal'] and last['outcome'] == 6 else 'failed' if last['terminal'] else 'horizon'
     inputs = [decode_pad(pad.record, origin.pad_origin) for pad in pads[:len(states) - 1]]
     return {
-        'origin': origin.id, 'setup': origin.setup, 'ibg': origin.ibg, 'rng_codes': origin.rng_codes,
+        'origin': origin.id, 'setup': origin.setup, 'ibg': origin.ibg, 'cstick': origin.cstick, 'rng_codes': origin.rng_codes,
         'rng_seed': origin.seed if origin.seed_set else None, 'ticks': len(states) - 1, 'executed_pads': len(states) - 1,
         'route_ticks': len(route.pads),
         'fighter': columns,

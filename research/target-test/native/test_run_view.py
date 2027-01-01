@@ -33,7 +33,7 @@ def _route(ticks=3, pads=None):
 
 def known_origin(seed=None):
     """The test origin's pairing and, for one of a chosen RNG seed, that seed."""
-    return mock.patch.multiple(RV, origin_rules=lambda origin: ('fox', 'fox-targets', False, False), origin_seed=lambda origin: seed)
+    return mock.patch.multiple(RV, origin_rules=lambda origin: ('fox', 'fox-targets', False, False), origin_cstick=lambda origin: False, origin_seed=lambda origin: seed)
 
 
 def envelope(folder):

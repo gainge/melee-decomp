@@ -160,6 +160,13 @@ GRABS = (212, 214)      # ftCo_MS_Catch and CatchDash: the same press on the gro
 # Half tilts give what a full tilt cannot on a state's first tick: a walk, a tilt attack, a finer drift.
 HALF = ((-40, 0), (40, 0), (0, 40), (0, -40))
 STICKS = ((0, 0),) + tuple(xy for name, xy in sorted(T.STICKS.items()) if name != 'neutral') + HALF
+# The C-stick, where the origin lets it through: an attack or a throw each of the four ways.
+CSTICKS = tuple(('C', way) for way in ((80, 0), (-80, 0), (0, 80), (0, -80)))
+# What the main stick does beside it, one of these: nothing, a drift either way, a fast fall. Any other would only be tried.
+BESIDE = ((0, 0), (80, 0), (-80, 0), (0, -80))
+# And on the last tick of a hit's freeze, every way: the C-stick is then where the fighter is nudged to (ASDI), the main stick still its launch's angle (DI).
+NUDGES = tuple(xy for xy in STICKS if max(map(abs, xy)) > 40)
+CATCH = 41      # ticks from a press of A or Z to the next that can take an item out of the air (x1C of PlCo.dat is 40, counted from the tick after)
 SHIELD = BUTTONS.index(('L',)) * len(STICKS)
 JUMP = BUTTONS.index(('X',)) * len(STICKS)
 ATTACK = BUTTONS.index(('A',)) * len(STICKS)
@@ -239,8 +246,16 @@ def tether_of(origin):
 
 
 def buttons_of(origin, tether=False):
-    """The buttons a search presses with the origin's fighter, its tether among them or not."""
-    return BUTTONS + ((('Z',),) if D.resolve_setup(origin.setup)[0].name in THROWERS or tether and tether_of(origin) else ())
+    """The buttons a search presses with the origin's fighter, its tether among them or not; and, last, the C-stick each way where
+    the origin lets it through. That attacks and throws with no press of A, so the stick is free to hold another way, and an item
+    can be taken out of the air at once after: a press of A or Z within 40 ticks of another takes none (CATCH)."""
+    return BUTTONS + ((('Z',),) if D.resolve_setup(origin.setup)[0].name in THROWERS or tether and tether_of(origin) else ()) + (
+        CSTICKS if getattr(origin, 'cstick', False) else ())
+
+
+def press(base, buttons, stick):
+    """The pad of one of buttons_of() and a stick, by sim.Actions."""
+    return base.pad((), stick, buttons[1]) if buttons[:1] == ('C',) else base.pad(buttons, stick)
 
 
 def pads_of(origin, tether=False):
@@ -279,7 +294,8 @@ def physical(state):
 def grip(state):
     """What an item in hand adds to what the fighter can do from here: (the item, how a throw would come out), or
     nothing. The same press throws, swings or attacks by the one, and throws harder or softer by the other. With
-    no item, a tether already spent in this air takes a press away."""
+    no item, a tether already spent in this air takes a press away, and so does a late press of A, of one of its own in
+    the air: by eights of ticks yet to go until one could be taken (from bit 3)."""
     return (state['hand'], state['taps']) if state.get('hand') or state.get('taps') else ()
 
 
@@ -288,7 +304,7 @@ def kind(state, held):
     motion = state['motion_id']
     return (motion, -1 if motion in FREE else int(state['anim_frame']), state['ground_or_air'],
             state['velocity'][1] < 0, state['jumps_used'], held, state['allow_interrupt'], state['on_platform'],
-            state['wall']) + grip(state)
+            state['wall']) + (grip(state) if state.get('hand') or not state.get('taps', 0) & 56 else (0, 8 | state['taps'] & 71))
 
 
 def niche(state):
@@ -384,6 +400,9 @@ class Vocabulary:
         Pads are one choice at a grain of cell, so what was learned at another is not taken. What was
         learned without looking past a pad's own tick is kept and learned from again."""
         kept = pickle.loads(path.read_bytes())
+        if kept['pads'] == self.pads - len(CSTICKS) * len(STICKS):
+            # Made without the C-stick: what the course's surveys found stands, and every kind is to be learned with it.
+            kept = {**kept, 'pads': self.pads, 'known': {}}
         if kept['pads'] == self.pads and tuple(kept.get('grain', (1.0, 0.25))) == (POSITION, VELOCITY):
             self.known, self.shots, self.commit = kept['known'], kept.get('shots', {}), kept.get('commit', {})
             self.strikes, self.windows, self.behind = kept.get('strikes', {}), kept.get('windows', {}), kept.get('behind', {})
@@ -401,7 +420,7 @@ TALLY, TALLIED = ({}, {}) if os.environ.get('BTT_TRACE_SETTLE') else (None, {})
 SCORING = None      # the beam a search's scorers score for: theirs from the fork that made them
 POOLED = 1500       # children of a tick below which scoring them here is quicker than sending them
 SCORED = ('tick', 'terminal', 'broken_targets', 'position', 'velocity', 'jumps_used', 'marks', 'ground_or_air', 'motion_id',
-          'spent', 'wall_jumps_used', 'hand', 'flying')    # what score() reads of an end
+          'spent', 'wall_jumps_used', 'hand', 'flying', 'taps')    # what score() reads of an end
 
 
 def grasped(end):
@@ -813,7 +832,7 @@ class Beam:
         origin = session.origin
         base = S.Actions(origin, 'full')
         self.tethered = tether_of(origin) if vocabulary.pads == pads_of(origin, True) else ()
-        self.pads = [base.pad(buttons, stick) for buttons in buttons_of(origin, bool(self.tethered)) for stick in STICKS]
+        self.pads = [press(base, buttons, stick) for buttons in buttons_of(origin, bool(self.tethered)) for stick in STICKS]
         # A steered origin (rng_steer.py): after the pads the vocabulary chooses among, the same pads asking for each
         # outcome of the fighter's roll, pad + plain * outcome. Only a tick that draws tries them (expand).
         self.plain, self.site, self.steered = len(self.pads), RS.site_of(origin), 0
@@ -829,6 +848,18 @@ class Beam:
         for near, stick in sorted(NOTCHES.items()):
             self.dropping.append(block + SHIELD + near)
             self.pads[self.dropping[-1]] = base.pad(('L',), stick)
+        # With the C-stick: a hit's last tick, by both sticks; and of its own pads (buttons_of), those worth trying at all.
+        self.nudging, self.offered = [], list(range(self.plain))
+        if getattr(origin, 'cstick', False):
+            count = len(STICKS)
+            own, beside = self.plain - len(CSTICKS) * count, {STICKS.index(stick) for stick in BESIDE}
+            self.offered = [pad for pad in self.offered if pad < own or pad % count in beside]
+            for way in NUDGES:
+                block = len(self.pads)
+                self.pads += [None] * self.plain
+                for stick in (0, *(STICKS.index(other) for other in NUDGES)):
+                    self.nudging.append(block + stick)
+                    self.pads[block + stick] = base.pad((), STICKS[stick], way)
         self.expansions, self.rollouts, self.trails, self.visits, self.ways, self.hits = 0, 0, {}, {}, {}, set()
         self.rails, self.legs, self.trials, self.scorers = [], {}, 0, None
         self.timed = []     # (target, x, y, tick, ticks) of each leg of a known route (learn)
@@ -1354,6 +1385,11 @@ class Beam:
         cell = self.sling.open_cell(x, y) if table is not None else None
         return math.inf if cell is None else table[cell] + let_go
 
+    def refused(self, end):
+        """What a fighter waiting for its item is put behind its like by for a press of A too late to take it with (grip): under a tick, since
+        whether it will have run out by then is not known here."""
+        return 0.1 * (end.get('taps', 0) >> 3 & 7) if self.slings and not end.get('hand') else 0.0
+
     def merits(self, state, end, aim):
         """A state's two merits as one making for the target `aim`, each an estimate of the ticks to its
         break (less is better), judged from `end`: the state itself if it can act, else where it will
@@ -1390,7 +1426,7 @@ class Beam:
         by_guide = wait + distance / self.pace[aim]
         if self.slings:
             # (Of targets a planned throw takes together, by the throw alone: parted.)
-            thrown = wait + self.slung(aim, *end['position'], grasped(end))
+            thrown = wait + self.slung(aim, *end['position'], grasped(end)) + self.refused(end)
             by_guide = thrown if aim in self.paired and math.isfinite(thrown) else min(by_guide, thrown)
         return by_guide, wait + self.trail(end, aim) if aim in self.ways else by_guide
 
@@ -1858,7 +1894,7 @@ class Beam:
             chosen = None if counting else self.vocabulary.choose(key)
             whole = chosen is None
             if whole:
-                chosen = range(self.plain)
+                chosen = self.offered
             elif node.state['ground_or_air'] and node.state['motion_id'] in AERIALS and tick % 2 and not free(node.state):
                 # The shield press that halves an aerial's landing shows in no cell, so it is in no choice.
                 # (Not once the aerial can be acted out of: the shield is then an air dodge, and with it in
@@ -1876,7 +1912,7 @@ class Beam:
                 # What each pad leaves behind it that its own tick does not show: the pad, and then nothing.
                 branches += [(self.pads[pad],) + (self.pads[0],) * self.vocabulary.LATER for pad in chosen]
             # (Asked beside the vocabulary's choices and not among them: it learns of the pads it was made for.)
-            dropping = self.dropping if drops(node.state) else []
+            dropping = (self.dropping if drops(node.state) else []) + (self.nudging if node.state.get('taps', 0) & 64 else [])
             branches += [(self.pads[pad],) for pad in dropping]
             requests.append((node, branches))
             asked.append((node, key, chosen, dropping, whole and not counting))
@@ -1889,7 +1925,13 @@ class Beam:
             cells = [None if state is None else physical(state) for state in states]
             if whole:
                 later = [None if state is None else (physical(state), state['terminal']) for state in replies[len(chosen):2 * len(chosen)]]
-                self.vocabulary.learn(key, cells, later)
+                if len(chosen) < self.plain:
+                    # (One not offered is the stick beside it alone, and so never the first of its like.)
+                    at = {pad: index for index, pad in enumerate(chosen)}
+                    full = [at.get(pad, at[pad % count]) for pad in range(self.plain)]
+                    self.vocabulary.learn(key, [cells[index] for index in full], [later[index] for index in full])
+                else:
+                    self.vocabulary.learn(key, cells, later)
             family = [(pad, state, cell) for pad, state, cell in zip(chosen, states, cells) if state is not None]
             if dropping:
                 family += [(pad, state, physical(state)) for pad, state in zip(dropping, replies[-len(dropping):]) if state is not None]

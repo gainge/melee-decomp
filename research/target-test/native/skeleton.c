@@ -705,7 +705,7 @@ static void parse_character_sections(const unsigned char** pp, const unsigned ch
 
 int main(int argc, char** argv)
 {
-    if (argc < 3 || argc > 12)
+    if (argc < 3 || argc > 16)
         native_fail("usage: skeleton PACKAGE SAMPLES [--trace] [--face-left] [--seed=N] [--animation-only] [--transition-probe] [--command-frames=N] [--neutral-probe] [--scene-start-probe] [--ibg]");
     char* number_end;
     unsigned long samples = strtoul(argv[2], &number_end, 10);
@@ -753,6 +753,8 @@ int main(int argc, char** argv)
             controller_timeline=argv[arg]+22;
         else if (!strcmp(argv[arg], "--ibg") && !native_ibg)
             native_ibg = true;
+        else if (!strcmp(argv[arg], "--cstick") && !native_cstick)
+            native_cstick = true;
         else if (!strcmp(argv[arg], "--rng-codes") && !native_steer)
             native_steer = true;
         else if (!strncmp(argv[arg], "--rng-rules=", 12) && !native_rule_landing && !native_rule_holding) {

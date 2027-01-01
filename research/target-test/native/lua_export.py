@@ -12,6 +12,7 @@ from contextlib import contextmanager
 import fcntl
 import gzip
 import hashlib
+import itertools
 import json
 import os
 from pathlib import Path
@@ -61,18 +62,19 @@ def playback_codes(origin, extras=()):
     """What a table from `origin` plays with: the pairing codes, the origin's
     seed, then registered extras."""
     fighter, course = V.pairing_of_setup(origin.setup)
-    return (I.gecko_for(fighter, course, ibg=origin.ibg, rng_codes=origin.rng_codes, rules=origin.rules) + [seed_code(origin.seed)]
+    return (I.gecko_for(fighter, course, ibg=origin.ibg, rng_codes=origin.rng_codes, rules=origin.rules, cstick=origin.cstick) + [seed_code(origin.seed)]
             + [X.registered(name) for name in X.normalize(extras)])
 
 
 def code_parts(fighter, course, codes):
     """(ibg, rng_codes, seed, extras) of a playback code list, which is the pairing
     codes in one mode, an optional seed code (None without one) and registered
-    extras; raises for anything else. Tables exported before the seed code have none."""
-    for ibg, rng_codes in ((True, True), (False, True), (True, False), (False, False)):
+    extras; raises for anything else. Tables exported before the seed code have none. The C-stick let through
+    by the origin is told as the extra it is for a conversion."""
+    for cstick, ibg, rng_codes in itertools.product((True, False), repeat=3):
         if rng_codes and fighter not in I.rng_steer.FIGHTERS:
             continue
-        base = I.gecko_for(fighter, course, ibg=ibg, rng_codes=rng_codes, rules=I.rng_steer.rules_in(codes))
+        base = I.gecko_for(fighter, course, ibg=ibg, rng_codes=rng_codes, rules=I.rng_steer.rules_in(codes), cstick=cstick)
         if codes[:len(base)] == base:
             break
     else:
@@ -91,7 +93,7 @@ def code_parts(fighter, course, codes):
     extras = X.extras_of(fighter, course, I.gecko_for(fighter, course) + rest)
     if (ibg or rng_codes) and extras:
         raise ValueError('extra codes apply to standard origins only')
-    return ibg, rng_codes, seed, extras
+    return ibg, rng_codes, seed, ['cstick'] * cstick + extras
 
 
 def origin_startup_rng(origin):
@@ -270,7 +272,7 @@ def reference(route, origin):
         return None
     case_path = I.locate(validation['case_file'])
     case = json.loads(case_path.read_text())
-    if tuple(case['origin']['initialization'].get(mode, False) for mode in ('ibg', 'rng_codes')) != (origin.ibg, origin.rng_codes):
+    if tuple(case['origin']['initialization'].get(mode, False) for mode in I.MODES) != (origin.ibg, origin.cstick, origin.rng_codes):
         return None
     if case['origin']['setup'] != origin.setup or any(case['origin']['initialization'][key] != value
             for key, value in (('seed', origin.seed), ('clock', origin.clock))):
@@ -310,7 +312,7 @@ def prepare(path, build_dir=V.DEFAULT_BUILD, root=ROOT, start=True, retry=False)
         case_data = V.origin_case(route.origin_id).read_bytes()
         origin, case, origin_files = snapshot_origin(case_data)
         initialization = case['origin']['initialization']
-        if set(initialization) - {'seed', 'seed_phase', 'recipe', 'clock', 'ibg', 'rng_codes', 'seed_set'}:
+        if set(initialization) - {'seed', 'seed_phase', 'recipe', 'clock', 'ibg', 'cstick', 'rng_codes', 'seed_set'}:
             raise ValueError('origin has unregistered initialization overrides')
         fighter, course = V.pairing_of_setup(origin.setup)
         codes = playback_codes(origin)
@@ -633,7 +635,7 @@ def trial(folder, name, movie, codes, config, identity, setup, ticks, extract=Fa
     script = (folder / 'executed/scripts/lua_export_runner.lua').read_text()
     try:
         with L.Trial(directory, movie, codes, script, config in ('boot', 'replay', 'playback'), files, identity['runtime']) as runtime:
-            L.Runner(runtime, {'input_saver': extract, 'ibg': L.dl.IBG in codes}).run(result, ticks, setup, 30)
+            L.Runner(runtime, {'input_saver': extract, 'ibg': L.dl.IBG in codes, 'cstick': L.dl.CSTICK in codes}).run(result, ticks, setup, 30)
             if config == 'boot':
                 body = runtime.observer.payload()
                 (directory / 'recorded.dtm').write_bytes(L.movie_header(movie, len(body) // 8) + body)

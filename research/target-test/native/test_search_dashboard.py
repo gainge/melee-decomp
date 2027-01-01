@@ -37,7 +37,7 @@ class Dashboard(unittest.TestCase):
         self.req = {'tool': 'frame_course', 'fighter': 'fox', 'course': 'fox-targets', 'origin': 'fixture', 'route': str(self.seed)}
         for obj, name, value in ((L, 'BUILD', self.build), (V, 'origin_case', lambda origin:self.case),
                                  (V, 'origin_rules', lambda origin:('fox', 'fox-targets', False, False)),
-                                 (V, 'origin_seed', lambda origin:None)):
+                                 (V, 'origin_seed', lambda origin:None), (V, 'origin_cstick', lambda origin:False)):
             self.stack.enter_context(patch.object(obj, name, value))
 
     def test_a_fighter_with_a_steered_rng_code_is_searched_with_it(self):

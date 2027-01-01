@@ -46,7 +46,7 @@ def compare(old_path, new_path):
     old, new = load(old_path), load(new_path)
     rows_old, rows_new = old['samples'], new['samples']
     added, missing, diffs = [], [], []
-    if old['runner_version'] in ('dtm-gameplay-linux-v1', 'dtm-gameplay-linux-v2') and new['runner_version'] == 'dtm-gameplay-linux-v3':
+    if old['runner_version'] in ('dtm-gameplay-linux-v1', 'dtm-gameplay-linux-v2') and new['runner_version'] in ('dtm-gameplay-linux-v3', 'dtm-gameplay-linux-v4'):
         added = ['damage_protection', 'ibg_instruction']
         # The older runners could only capture the standard match rule.
         if new['gameplay'].pop('ibg_instruction', None) != 0x38600001:
@@ -54,6 +54,11 @@ def compare(old_path, new_path):
         for i, row in enumerate(rows_new, 1):
             if row['gameplay']['state'].pop('damage_protection', None) is None:
                 missing.append(i)
+    if old['runner_version'] != new['runner_version'] == 'dtm-gameplay-linux-v4':
+        added.append('cstick_instruction')
+        # Nor could any runner before it let the C-stick through.
+        if new['gameplay'].pop('cstick_instruction', None) != 0x48000008:
+            diffs.append('/gameplay/cstick_instruction')
     for capture in (old, new):
         # Dolphin takes the verified movie and isolated User directory by trial-local path.
         command = capture.get('command', [])

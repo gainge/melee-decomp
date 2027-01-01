@@ -29,6 +29,7 @@ from pathlib import Path
 import pickle
 
 import geometry as G
+import throw_survey
 
 LOCAL = Path(__file__).resolve().parents[1] / 'local'
 PACE = 1.3          # units a tick: the walking legs of Peach's 673 on Samus's course come out within a tenth of what they took
@@ -38,6 +39,7 @@ STRIKE = 6          # ticks a target gone to takes, once in reach
 FALL = 0.6          # of a unit across, a unit down
 ABOUT = 24.0        # units about a planned throw's place whose like throws are the plan's as well
 REACH = 8.0         # units off an item, to a side or under it, that it is taken from (sixteen catches of the first routes: within 11 aside, 13 under)
+AGAIN = 41          # ticks from a press of A or Z to the next that can take an item out of the air (frame_beam.CATCH)
 CAUGHT = 6          # ticks from taking an item back to throwing it on
 BOOST = 3           # ticks at most from an air dodge to the throw that ends it, which moves the fighter a cell any way, up with its jumps spent too
 LET_GO = 3          # ticks of dropping one to pull another
@@ -193,7 +195,7 @@ def pooled(work, asked):
     gc.unfreeze()
 
 
-def plans(field, targets, volleys, dear, place, moved, count, pace=PACE, paths=None, lift=math.inf, special=0.0, tracks=None):
+def plans(field, targets, volleys, dear, place, moved, count, pace=PACE, paths=None, lift=math.inf, special=0.0, tracks=None, cstick=False):
     """The `count` soonest orders by a way each: [{'ticks', 'order', 'breaks', 'throws': [{'item', 'targets', 'at', 'tick', 'caught', 'places'}]}],
     `caught` where the item was taken back from its throw before, None for one pulled.
     `targets`: {slot: (x, y)}; `tracks`: {slot: [(x, y) each EVERY ticks from the start]} of those that move, which are gone to and not thrown at;
@@ -205,6 +207,9 @@ def plans(field, targets, volleys, dear, place, moved, count, pace=PACE, paths=N
     A fighter's climb runs out. Reckoned only as slow, the soonest way on Samus's course had Peach catch a sword 54 units over the start with her
     jumps spent, as she can, and throw it from 72, where no floor under her would let her come. What is left of it after a throw in the air is
     what the throw's height leaves: a throw made as she leaves the ground costs her next to none.
+
+    No item is taken out of the air within AGAIN ticks of a press of A or Z: the game's rule. With the C-stick (`cstick`) a strong throw is no such press
+    (`how` ends in the throw's name: throw_survey.asks_a), nor an attack.
 
     An item in the air is followed while the fighter does one thing else. Peach has a sword thrown up come down for the better part of a hundred
     ticks, in which she pulls another item and throws it on her way up to the first: taken to stand waiting for it, or to let it go, she has no such way."""
@@ -305,6 +310,8 @@ def plans(field, targets, volleys, dear, place, moved, count, pace=PACE, paths=N
                     break
         return found
 
+    # (A throw's ticks from its press to where an item can be taken out of the air again.)
+    barred = {row: AGAIN if throw_survey.asks_a(one[5][-1], cstick) else 0 for row, one in every.items()} if paths is not None else {}
     more_left = lambda one, other: one is None or other is not None and one >= other
 
     def keep(kept, node, label):
@@ -332,7 +339,7 @@ def plans(field, targets, volleys, dear, place, moved, count, pace=PACE, paths=N
                         keep(kept, (cell, None, 0, left, None), (ticks, landing, path))
                         if catching and row in follows and uses < USES:
                             keep(kept, (cell, None, 0, left, (row, uses)), (ticks, landing, path))
-                    for since, at, climb in meetings(row, cell, left, every[row][1]) if catching and uses < USES else ():
+                    for since, at, climb in meetings(row, cell, left, max(every[row][1], barred[row])) if catching and uses < USES else ():
                         met = ticks - every[row][1] + since + CAUGHT
                         if max(met, landing) <= bar:
                             keep(kept, (at, item, uses, climb, None), (met, landing, path + (('meet', at, met),)))
@@ -379,6 +386,7 @@ def plans(field, targets, volleys, dear, place, moved, count, pace=PACE, paths=N
                         sets[step[1], every[step[4]][4]].append(step)
                     for goal, gained, took, late, throw in to_target + [step for some in sets.values() for step in sorted(some, key=lambda step: step[2])[:SOONEST]]:
                         since, last = math.ceil(ticks + took - thrown_at), max(landing, ticks + took + late)
+                        since += (0 if cstick else AGAIN) if throw is None else max(0, barred[throw] - every[throw][1])
                         if mask & gained or since >= until or last > bar:
                             continue
                         for met, there, climb in meetings(row, *((goal[1], goal[4]) if throw is not None else (goal[0], None)), since):
@@ -499,7 +507,7 @@ def main(argv=None):
 
             found = plans(field, track[0], volleys, {item: way[0] for item, way in surveyed['ways'].items()}, spots[None], moved,
                           args.count, args.pace, paths if args.catch else None, *F.climbing(world)[0],
-                          tracks={slot: [tuple(row[slot]) for row in track[::EVERY]] for slot in moving})
+                          tracks={slot: [tuple(row[slot]) for row in track[::EVERY]] for slot in moving}, cstick=origin.cstick)
     args.output.write_text(json.dumps({'origin': origin.id, 'plans': found}) + '\n')
     for plan in found:
         print(json.dumps({'ticks': plan['ticks'], 'order': plan['order'], 'throws': [[throw['item'], throw['targets'], throw['at'], throw['caught'], len(throw['places'])] for throw in plan['throws']]}))

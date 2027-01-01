@@ -141,6 +141,8 @@ def execute_file(case_path, executable, asset_root, output, cache_root=None, dia
              '--seed='+str(case['origin']['initialization']['seed']),'--validation-stream']
     if case['origin']['initialization'].get('ibg'):
         command.append('--ibg')
+    if case['origin']['initialization'].get('cstick'):
+        command.append('--cstick')
     if case['origin']['initialization'].get('rng_codes'):
         command.append('--rng-codes')
         observed = next(a for a in case['artifacts'] if a['role'] == 'boundary_observations')

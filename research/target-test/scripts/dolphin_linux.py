@@ -29,6 +29,9 @@ ISO_SHA256 = '0de05981a34156b9cedcef73c73d4244ac05cf6149ab3c9cfed917698819e464'
 # Gecko codes, by the name GALE01.ini enables them under.
 BOOT_TO_BTT = ('Boot to Break the Targets', ['041BFA20 3860000F'])
 IBG = ('Invincibility Bypass Glitch', ['0416B074 38600000'])
+# Vanilla Melee zeroes the C-stick for human players in single-player modes
+# (gm_IsCurrently1PMode_inline, read in Fighter_procInput); this lets it through in Target Test.
+CSTICK = ('C-Stick in 1P', ['0416B480 60000000'])
 UNLOCK_ALL = ('Unlock All', ['0445BF28 FFFFFFFF', '0445BF2C FFFFFFFF'])
 
 

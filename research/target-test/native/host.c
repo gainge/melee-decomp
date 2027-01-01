@@ -2,6 +2,7 @@
 NativeCapabilities native_caps = {.rng_observation_limit=4096, .item_observation_limit=16};
 bool native_integrated_course;
 bool native_ibg;
+bool native_cstick;
 bool native_steer;
 bool native_rule_landing, native_rule_holding;
 NativeSteer native_steered;

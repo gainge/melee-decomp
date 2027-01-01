@@ -88,9 +88,11 @@ The MVP is **unpaused human fighter gameplay and game physics**.
   the IBG gecko code `0416B074 38600000` on for the whole run, selected at cold boot
   and carried by the route's origin. Standard play stays the default. The code is
   admitted as evidence on its own terms: how the glitch is reached on a console is
-  outside the project's needs. It is the one rule-changing code in scope. The
-  C-stick code stays deferred from the port, and other rule-changing codes need their
-  own decision. See [Optional IBG](#optional-invincibility-bypass-glitch-ibg).
+  outside the project's needs. Rule-changing codes other than
+  this and the next need their own decision. See [Optional IBG](#optional-invincibility-bypass-glitch-ibg).
+- **The C-stick.** Single-player modes zero it. A pairing may be captured and searched with the
+  code `0416B480 60000000`, which lets it through, chosen and carried as IBG is and off by default
+  (admitted on 2027-01-01 at the user's request). See [Optional C-stick](#optional-c-stick).
 - **Dependency boundary:** retain auxiliary computations only when they affect
   supported gameplay state, timing or shared RNG, implementing only the behavior
   required by supported fighter and physics paths. Engine dependencies must not
@@ -226,7 +228,7 @@ Completion and timing are shared code, so further full clears are search output
 Foundation in place:
 
 - **Evidence pipeline:** generated cold-boot DTMs, headless Dolphin capture on the
-  host (`dtm-gameplay-linux-v3`), streaming first-divergence comparison, and native
+  host (`dtm-gameplay-linux-v4`), streaming first-divergence comparison, and native
   diagnostic families (callbacks, collision, joints, RNG, skeleton, generators).
 - **Shared fighter/course backend:** kind dispatch through the original `ftdata.c`
   tables; Zelda and Sheik each load the other as a sleeping sub-fighter. Fighter
@@ -348,6 +350,17 @@ branches, a throughput measurement and native mismatch pairings are in place
    matching capture-side code is search guidance only, never evidence.
 
 GPU, reinforcement learning, distributed search and a numerical speedup target remain deferred.
+
+### Optional C-stick
+
+**Implemented and capture-validated 2027-01-01.** The write takes out the jump at `0x8016B480` from `return true` over `return false` in `gm_IsCurrently1PMode_inline`, which is then never true. Six places call that copy of the rule;
+`Fighter_procInput`, which zeroes a human's C-stick by it, is the only one of the game played (the others are the camera and the menus). `route_capture.py calibrate ... --cstick`, with or without `--ibg`; the origin carries it
+(`cstick`), as an export's codes do.
+
+What it is worth: an attack or a throw with no press of A. The game refuses an item out of the air to a press of A, or Z, within 40 ticks of the last (`ftCo_800D705C`, `x1C` of `PlCo.dat`), so by the C-stick
+[Peach](peach.md#catching-and-picking-up) takes one back sooner, and her main stick is free for a drift or a fast fall. On the last tick of a hit's freeze the C-stick is the nudge (ASDI) and the main stick the launch's angle (DI).
+
+Evidence: 870 ticks of throws, smashes, aerials, a boost throw and a catch 33 ticks after an attack (`diag-peach-cstick-01`), and a Bob-omb's hit with the two sticks opposed (`diag-peach-cstick-asdi-01`), both matched in Dolphin and held by ratchet floors.
 
 ### Optional Invincibility Bypass Glitch (IBG)
 

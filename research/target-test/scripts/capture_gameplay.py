@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Capture a per-tick gameplay reference on the Linux runtime (dtm-gameplay-linux-v3).
+"""Capture a per-tick gameplay reference on the Linux runtime (dtm-gameplay-linux-v4).
 
 Breakpoints at the scene tick, controller production and consumption, each
 checked against its expected instruction, record the per-tick observations a
@@ -26,7 +26,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import dolphin_linux as dl  # noqa: E402
 
-RUNNER_VERSION = 'dtm-gameplay-linux-v3'
+RUNNER_VERSION = 'dtm-gameplay-linux-v4'
 EXECUTED = ('capture_gameplay.py', 'dolphin_linux.py', 'boot_movie.py')
 ARENA_END = 0x817FFFFC   # last word of GameCube MEM1 the runner accepts as a pointer
 
@@ -111,6 +111,9 @@ class Runner:
         row['ibg_instruction'] = self.word(0x8016B074)
         check(row['ibg_instruction'] == (0x38600000 if self.request.get('ibg') else 0x38600001),
               'unexpected IBG instruction at gameplay start')
+        row['cstick_instruction'] = self.word(0x8016B480)
+        check(row['cstick_instruction'] == (0x60000000 if self.request.get('cstick') else 0x48000008),
+              'unexpected C-stick instruction at gameplay start')
         row['ckind'] = int.from_bytes(player[4:8], 'big')
         check(player[0:4] == b'\0\0\0\2' and row['targets'] == '000a000a', 'wrong human player/initial target counts')
         row['targets_initial'] = row['targets_remaining'] = 10

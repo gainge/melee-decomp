@@ -25,6 +25,8 @@ def options():
     for path in V._case_paths():
         try:
             origin = json.loads(path.read_text())['origin']
+            if origin['initialization'].get('cstick'):
+                continue        # (its rewriting knows no C-stick)
             fighter, course = V.pairing_of_setup(origin['setup'])
             pairings.add((fighter, course, *(origin['initialization'].get(mode, False) for mode in ('ibg', 'rng_codes'))))
         except (OSError, ValueError, KeyError):

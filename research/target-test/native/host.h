@@ -24,6 +24,8 @@ void native_scheduler_init(void);
 void native_scheduler_init_items(void);
 extern bool native_integrated_course;
 extern bool native_ibg;
+/* The C-stick let through in single-player modes, Target Test among them, by the code 0416B480 60000000. */
+extern bool native_cstick;
 /* Steered RNG (rng_steer.py): off, a draw passes through. On, every steerable draw is counted and described
  * by the last one, and its result is replaced where port 1 asks for an outcome. */
 extern bool native_steer;

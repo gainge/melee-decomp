@@ -183,6 +183,12 @@ def still(entries, moved):
     return dict(kept)
 
 
+def asks_a(name, cstick):
+    """Whether a throw of a name is a press of A or Z: not one the C-stick makes as well, where it is let through: a strong one, one of the four ways."""
+    made = re.fullmatch(r'(held )?\w\((-?\d+), (-?\d+)\)', name)
+    return not (cstick and made) or bool(made[1]) or max(abs(int(made[2])), abs(int(made[3]))) < 57
+
+
 def pressed(origin, name):
     """(the pad held first or None, the pad of the press) of a throw by its name."""
     held, button, x, y = re.fullmatch(r'(held )?(\w)\((-?\d+), (-?\d+)\)', name).groups()

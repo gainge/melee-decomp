@@ -9,11 +9,9 @@ engine models none of them, so they are never native or capture evidence
 from __future__ import annotations
 
 from dtm_intake import gecko_for
+import dolphin_linux
 
-# Vanilla Melee zeroes the C-stick for human players in single-player modes
-# (gm_IsCurrently1PMode_inline, read in Fighter_procInput); this lets C-stick
-# aerials through in Target Test.
-CSTICK = ('C-Stick in 1P', ['0416B480 60000000'])
+CSTICK = dolphin_linux.CSTICK
 
 # Universal Controller Fix v0.73: controller-tolerance fixes including a more
 # lenient shield drop (C2 hooks at 800C9A44 and 800998A4) and its version

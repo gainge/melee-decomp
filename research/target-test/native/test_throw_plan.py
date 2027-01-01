@@ -39,18 +39,21 @@ def main():
     away = lambda asked: [[(ticks, 500.0, 500.0) for ticks in range(2, 200)] for _ in asked]
     assert P.plans(field, targets, twice, dear, (0.0, 2.0), 84, 1, paths=away)[0]['ticks'] == pulled['ticks'], 'one that goes where none can follow is not caught'
     # A sword thrown up is long in coming down: in the meantime a turnip is pulled and thrown, and the sword taken out of the air and thrown on. Nothing is waited for.
-    two = {SWORD: [(0.0, 2.0, True, {0: 30}, 'up'), (0.0, 30.0, False, {2: 20}, 'on')], TURNIP: [(0.0, 10.0, False, {1: 50}, 'aside')]}
+    two = {SWORD: [(0.0, 2.0, True, {0: 30}, ('up', 'Z(0, 80)')), (0.0, 30.0, False, {2: 20}, ('on', 'Z(80, 0)'))], TURNIP: [(0.0, 10.0, False, {1: 50}, ('aside', 'A(-80, 0)'))]}
     apart = {0: (0.0, 100.0), 1: (-180.0, 20.0), 2: (180.0, 20.0)}
     open_ = G.Field([(-200.0, 0.0, 200.0, 0.0, 1, 0, 1)], {slot: [place] for slot, place in apart.items()})
-    down = lambda asked: [[(ticks, 0.0, 100.0 - 1.0 * (ticks - 30)) for ticks in range(30, 125)] if how == 'up' else [] for _, _, how in asked]
-    meanwhile = P.plans(open_, apart, two, dear, (0.0, 2.0), 84, 1, paths=down, lift=60.0)[0]
+    down = lambda asked: [[(ticks, 0.0, 100.0 - 1.0 * (ticks - 30)) for ticks in range(30, 125)] if how[0] == 'up' else [] for _, _, how in asked]
+    meanwhile = P.plans(open_, apart, two, dear, (0.0, 2.0), 84, 1, paths=down, lift=60.0, cstick=True)[0]
     assert [(throw['item'], throw['targets'], bool(throw['caught'])) for throw in meanwhile['throws']] == [(SWORD, [0], False), (TURNIP, [1], False), (SWORD, [2], True)], meanwhile
     assert meanwhile['ticks'] < P.plans(open_, apart, two, dear, (0.0, 2.0), 84, 1, lift=60.0)[0]['ticks']
-    assert P.plans(open_, apart, {**two, 8: [(0.0, 10.0, False, {1: 55}, 'too')]}, {**dear, 8: 30}, (0.0, 2.0), 84, 1, paths=down, lift=60.0)[0]['throws'][1]['others'] == {SWORD: [], 8: [(0.0, 10.0, {1: 55})]}
+    assert P.plans(open_, apart, {**two, 8: [(0.0, 10.0, False, {1: 55}, ('too', 'A(-80, 0)'))]}, {**dear, 8: 30}, (0.0, 2.0), 84, 1, paths=down, lift=60.0, cstick=True)[0]['throws'][1]['others'] == {SWORD: [], 8: [(0.0, 10.0, {1: 55})]}
     # Thrown from a jump's height, it is what is left of the jumps that she has to climb by.
     start, up = open_.open_cell(0.0, 2.0), open_.open_cell(0.0, 30.0)
     tops = P.climbs(open_, [(start, 0.0)], 1.0, 60.0, 60.0)[1]
     assert P.remains(open_, tops, start, True) is None and 60.0 - 30.0 - P.LEFT <= P.remains(open_, tops, up, False) <= 60.0 - 30.0 + 8.0, P.remains(open_, tops, up, False)
+    # An item is not to be had out of the air within forty ticks of a press of A or Z, unless the C-stick made the throw, which a tilt it cannot.
+    soon = lambda name, cstick: P.plans(field, targets, {SWORD: [(8.0, 2.0, True, {1: 18}, (name,)), (8.0, 2.0, True, {2: 45}, (name,))]}, dear, (0.0, 2.0), 84, 1, paths=back, cstick=cstick)[0]['ticks']
+    assert soon('Z(0, 80)', False) == soon('Z(0, 40)', True) == soon('held Z(0, 80)', True) >= soon('Z(0, 80)', True) + 4, [soon(*one) for one in (('Z(0, 80)', False), ('Z(0, 80)', True))]
     # A target that moves is met where it is when the fighter can be there, and nothing is thrown at it.
     there = lambda near: {1: [(180.0, 20.0)] * near + [(20.0, 20.0)] * 200}
     early, late = (P.plans(field, targets, {SWORD: [(0.0, 2.0, True, {2: 60}, 'a')]}, dear, (0.0, 2.0), 84, 1, tracks=there(near))[0] for near in (0, 60))

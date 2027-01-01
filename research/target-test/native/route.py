@@ -147,6 +147,8 @@ class Origin:
         self.setup = case['origin']['setup']
         self.ibg = case['origin']['initialization'].get('ibg', False)
         require('ibg' not in case['origin']['initialization'] or self.ibg is True, 'invalid origin IBG mode')
+        self.cstick = case['origin']['initialization'].get('cstick', False)
+        require('cstick' not in case['origin']['initialization'] or self.cstick is True, 'invalid origin C-stick mode')
         self.rng_codes = case['origin']['initialization'].get('rng_codes', False)
         require('rng_codes' not in case['origin']['initialization'] or self.rng_codes is True, 'invalid origin steered-RNG mode')
         self.seed = case['origin']['initialization']['seed']
@@ -161,6 +163,9 @@ class Origin:
         if self.ibg or 'ibg_instruction' in capture.get('gameplay', {}):
             require(capture['gameplay'].get('ibg_instruction') == (0x38600000 if self.ibg else 0x38600001),
                     'origin mode differs from its captured instruction')
+        if self.cstick or 'cstick_instruction' in capture.get('gameplay', {}):
+            require(capture['gameplay'].get('cstick_instruction') == (0x60000000 if self.cstick else 0x48000008),
+                    'origin C-stick mode differs from its captured instruction')
         # The rules it was captured with (rng_steer.Rule): not always all there are now.
         self.rules = rng_steer.rules_in(capture['gecko']) if self.rng_codes else ()
         self.pad_origin = bytes.fromhex(capture['startup']['origin'])
@@ -365,7 +370,7 @@ class RouteSession:
     def command(self, timeline, ticks):
         return [str(self.executable), str(self.packages['startup']), str(ticks), '--dtm-course-probe',
                 f'--controller-timeline={timeline}', f'--status-package={self.packages["status"]}',
-                f'--effect-package={self.packages["effect"]}', f'--seed={self.seed}'] + (['--ibg'] if self.origin.ibg else []) + (['--rng-codes'] if self.origin.rng_codes else []) + (
+                f'--effect-package={self.packages["effect"]}', f'--seed={self.seed}'] + (['--ibg'] if self.origin.ibg else []) + (['--cstick'] if self.origin.cstick else []) + (['--rng-codes'] if self.origin.rng_codes else []) + (
                     ['--rng-rules=' + ','.join(self.origin.rules)] if self.origin.rules else [])
 
     def run(self, route: Route, full=True) -> RouteResult:
@@ -420,7 +425,7 @@ def search(session, routes):
             rows[name] = {'score': None, 'native_error': error.stderr.decode(errors='replace')[-2000:]}
     scored = [name for name, row in rows.items() if row['score'] is not None]
     best = min(scored, key=lambda name: (rows[name]['score'], name)) if scored else None
-    return {'schema': 'btt.route-search.v1', 'origin': session.origin.id, 'ibg': session.origin.ibg, 'rng_codes': session.origin.rng_codes, 'seed': session.seed,
+    return {'schema': 'btt.route-search.v1', 'origin': session.origin.id, 'ibg': session.origin.ibg, 'cstick': session.origin.cstick, 'rng_codes': session.origin.rng_codes, 'seed': session.seed,
             'best': best, 'candidates': rows}
 
 
@@ -442,7 +447,7 @@ def current(case_path):
     return had == now
 
 
-def origin_cases(setup=None, terminal=False, *, ibg=False, rng_codes=False):
+def origin_cases(setup=None, terminal=False, *, ibg=False, rng_codes=False, cstick=False):
     """Floor cases for the selected setup and mode. Use ibg=None to look up an
     explicit origin ID across every mode, steered RNG included. A steered start
     is found by its mode only with every rule there now is (current)."""
@@ -450,7 +455,7 @@ def origin_cases(setup=None, terminal=False, *, ibg=False, rng_codes=False):
     # Floors whose cases this host does not hold (another host's evidence) cannot start a route.
     return [ROOT / row['case_file'] for row in cases
             if (not terminal or row['endpoint']['kind'] == 'terminal') and (setup is None or row['setup'] == setup)
-            and (ibg is None or (row.get('ibg', False), row.get('rng_codes', False)) == (ibg, rng_codes)) and (ROOT / row['case_file']).is_file()
+            and (ibg is None or (row.get('ibg', False), row.get('rng_codes', False), row.get('cstick', False)) == (ibg, rng_codes, cstick)) and (ROOT / row['case_file']).is_file()
             and (ibg is None or not rng_codes or current(ROOT / row['case_file']))]
 
 
@@ -490,7 +495,7 @@ def map_origins(check, executable, asset_root, case_paths, extra=None, workers=8
 ROUTES = ROOT / 'research/target-test/local/routes'
 
 
-def calibrated_cases(setup=None, *, ibg=False, rng_codes=False, rng_seed=None):
+def calibrated_cases(setup=None, *, ibg=False, rng_codes=False, rng_seed=None, cstick=False):
     """Mismatch pairings' imported calibration cases (route_capture.py
     calibrate). The start state comes from the capture, so it holds whether or
     not the native run matched yet. A case of a chosen seed is for the runs that
@@ -501,17 +506,17 @@ def calibrated_cases(setup=None, *, ibg=False, rng_codes=False, rng_seed=None):
         value = json.loads(record.read_text())
         capture = json.loads((record.parent / 'capture.json').read_text())
         if (capture.get('calibration') and value.get('case_file')
-                and (ibg is None or (capture.get('ibg', False), capture.get('rng_codes', False), capture.get('rng_seed')) == (ibg, rng_codes, rng_seed))
+                and (ibg is None or (capture.get('ibg', False), capture.get('rng_codes', False), capture.get('cstick', False), capture.get('rng_seed')) == (ibg, rng_codes, cstick, rng_seed))
                 and (setup is None or capture['setup'] == setup)
                 and (ibg is None or not rng_codes or current(ROOT / value['case_file']))):
             found.append(ROOT / value['case_file'])
     return found
 
 
-def origin_for(setup, *, ibg=False, rng_codes=False):
+def origin_for(setup, *, ibg=False, rng_codes=False, cstick=False):
     """A pairing's start state: its first qualified full-run case, else its
     calibration case."""
-    found = origin_cases(setup, ibg=ibg, rng_codes=rng_codes) or calibrated_cases(setup, ibg=ibg, rng_codes=rng_codes)
+    found = origin_cases(setup, ibg=ibg, rng_codes=rng_codes, cstick=cstick) or calibrated_cases(setup, ibg=ibg, rng_codes=rng_codes, cstick=cstick)
     require(found, f'no qualified case starts {setup}; calibrate the pairing first')
     return Origin(found[0])
 

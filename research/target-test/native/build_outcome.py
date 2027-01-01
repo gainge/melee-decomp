@@ -430,9 +430,13 @@ static void route_summary(NativeRouteSummary* s) {
     s->vx = fp->self_vel.x; s->vy = fp->self_vel.y;
     /* The item in hand, its kind from 1. With one, whether a throw now would be strong: a direction the stick
      * came to fewer ticks ago than ftCo_80095328 asks (bit 0 across, bit 1 up or down). With none, whether the
-     * fighter's one tether of this air is spent (bit 2): the same press then does nothing. */
+     * fighter's one tether of this air is spent (bit 2): the same press then does nothing. With none and one of its
+     * own in the air, how long until a press of A, or Z, could take it back (from bit 3, by eights of ticks): the game
+     * refuses one within x1C ticks of the last such press (ftCo_800D705C), whatever that one did. Either way (bit 6),
+     * whether the next tick is the last of the freeze of a hit taken, the one whose sticks say where it sends the fighter. */
     s->hand = fp->item_gobj ? 1 + GET_ITEM(fp->item_gobj)->kind : 0;
-    s->taps = !s->hand ? fp->used_tether << 2 : (fp->active_sticky.lstick.x < p_ftCommonData->x3FC) | (fp->active_sticky.lstick.y < p_ftCommonData->x3FC) << 1;
+    s->taps = !s->hand ? fp->used_tether << 2 | (s->flying && fp->x67C < p_ftCommonData->x1C ? (p_ftCommonData->x1C - fp->x67C + 7) / 8 << 3 : 0) : (fp->active_sticky.lstick.x < p_ftCommonData->x3FC) | (fp->active_sticky.lstick.y < p_ftCommonData->x3FC) << 1;
+    if (fp->allow_sdi && fp->dmg.x195c_hitlag_frames > 1.0f && fp->dmg.x195c_hitlag_frames <= 2.0f) s->taps |= 1 << 6;
 }
 
 int native_route_state(char* out,size_t size,unsigned tick,bool terminal) {

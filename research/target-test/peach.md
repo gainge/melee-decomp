@@ -93,6 +93,9 @@ to the same tick and place and one parted by 15 units after touching the course.
 
 ## Catching and picking up
 
+**Forty ticks.** A press of A or Z takes nothing out of the air unless the one before it was over 40 ticks ago, whatever that did (*code*, *Dolphin*): the soonest is 41 after. A throw or an attack by the
+[C-stick](native-plan.md#optional-c-stick) is no such press. A strong throw any of four ways can be the C-stick's, a tilt cannot. A search tells apart fighters that are still barred, by eights of ticks, and a plan reckons with it.
+
 Standing, A takes a thrown item that is within reach; in the air, A or Z. Turnips, Mr. Saturn and Beam Swords all come back so (*native*). An item is still the
 one it was: its throws are counted on, and a turnip's time runs on.
 

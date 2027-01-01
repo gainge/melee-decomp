@@ -196,10 +196,15 @@ def write_bundle(output, documents, copies=()):
 GENERATED_ROLES = {'movie', 'boot_recipe', 'definitions'}
 
 
-def gecko_for(character, course=None, *, ibg=False, rng_codes=False, rng_seed=None, rules=None):
+# What an origin may be booted with beyond its pairing's codes: each a mode of its own, chosen at cold boot and carried by the origin.
+MODES = ('ibg', 'cstick', 'rng_codes')
+
+
+def gecko_for(character, course=None, *, ibg=False, rng_codes=False, rng_seed=None, rules=None, cstick=False):
     """The codes a generated-boot capture of `character` (on `course`) runs:
     Boot to Break the Targets, unlock-all, Force Character and, for a mismatch
-    pairing, Force Stage. IBG adds the registered match-rule write, steered RNG
+    pairing, Force Stage. IBG adds the registered match-rule write, `cstick` the one that
+    lets the C-stick through in single-player modes, steered RNG
     the character's own code and rules (all there are, or those of the keys `rules`), and a
     chosen seed the code that sets it (rng_steer.py)."""
     import dolphin_linux as dl
@@ -211,6 +216,9 @@ def gecko_for(character, course=None, *, ibg=False, rng_codes=False, rng_seed=No
     require(type(ibg) is bool, 'invalid IBG mode')
     if ibg:
         codes.append(dl.IBG)
+    require(type(cstick) is bool, 'invalid C-stick mode')
+    if cstick:
+        codes.append(dl.CSTICK)
     require(type(rng_codes) is bool, 'invalid steered-RNG mode')
     if rng_codes:
         codes += [rng_steer.code_for(character), *rng_steer.rules_for(character, rules)]
@@ -229,7 +237,7 @@ def endpoint_for(expected_time=None, bounded_ticks=None, expect_failure=False, m
 
 def prepare_generated(movie, character, name, output, course=None, runtime_identity=None, expected_time=None,
                       bounded_ticks=None, expect_failure=False, max_records=MAX_RECORDS, max_ticks=MAX_TICKS, ibg=False,
-                      rng_codes=False, rng_seed=None, rules=None):
+                      rng_codes=False, rng_seed=None, rules=None, cstick=False):
     """A capture request (schema v4) for a movie that begins with the generated
     boot (scripts/boot_movie.py), captured on a Linux runtime with gecko codes
     choosing the character and, for a mismatch pairing, the course."""
@@ -249,9 +257,11 @@ def prepare_generated(movie, character, name, output, course=None, runtime_ident
                              artifact('definitions', Path(__file__).parent / 'definitions.py')],
                'movie': {k: v for k, v in decoded.items() if k != 'records'},
                'expected_setup': setup_for(character, course),
-               'gecko': gecko_for(character, course, ibg=ibg, rng_codes=rng_codes, rng_seed=rng_seed, rules=rules)}
+               'gecko': gecko_for(character, course, ibg=ibg, rng_codes=rng_codes, rng_seed=rng_seed, rules=rules, cstick=cstick)}
     if ibg:
         request['ibg'] = True
+    if cstick:
+        request['cstick'] = True
     if rng_codes:
         request['rng_codes'] = True
     if rng_seed is not None:
@@ -271,6 +281,9 @@ def load_generated_request(request):
     if 'ibg' in request:
         require(request['ibg'] is True, 'invalid IBG mode')
         fields.add('ibg')
+    if 'cstick' in request:
+        require(request['cstick'] is True, 'invalid C-stick mode')
+        fields.add('cstick')
     if 'rng_codes' in request:
         require(request['rng_codes'] is True, 'invalid steered-RNG mode')
         fields.add('rng_codes')
@@ -289,7 +302,7 @@ def load_generated_request(request):
     require(request.get('force_stage') == (course.external_kind if mismatch else None), 'incompatible forced stage')
     require(request['gecko'] == gecko_for(request['character'], course.name if mismatch else None, ibg=request.get('ibg', False),
                                           rng_codes=request.get('rng_codes', False), rng_seed=request.get('rng_seed'),
-                                          rules=rng_steer.rules_in(request['gecko'])),
+                                          rules=rng_steer.rules_in(request['gecko']), cstick=request.get('cstick', False)),
             'gecko codes differ from the codes this pairing boots with')
     data = locate(roles['movie']['path']).read_bytes()
     decoded = decode(data, request['limits']['max_records'])

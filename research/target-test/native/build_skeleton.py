@@ -1467,6 +1467,13 @@ def main():
                     raise ValueError('IBG match-rule return changed')
                 file.write('extern bool native_ibg;\n')
                 body = body.replace('return true;', 'return !native_ibg;')
+            if name == 'gm_IsCurrently1PMode_inline':
+                # GALE01 0x8016B480 jumps from `return true` over `return false`: taken out, this copy of the rule is never true. Of
+                # its callers only Fighter_procInput, which zeroes a human's C-stick by it, is of the game played.
+                if body.count('return true;') != 1:
+                    raise ValueError('single-player rule changed')
+                file.write('extern bool native_cstick;\n')
+                body = body.replace('return true;', 'return !native_cstick;')
             if name == 'gm_GetStartMeleeRules':
                 body=body.replace('gm_GetStartMeleeRules(', 'native_component_GetRules(',1)
             file.write(f'#line {line} "{rules_source}"\n{body}\n')

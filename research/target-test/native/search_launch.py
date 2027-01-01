@@ -124,6 +124,8 @@ def origins():
         case = json.loads(path.read_text())
         if case['origin']['initialization'].get('seed_set'):
             continue        # a chosen seed is one run's, not a start to search from
+        if case['origin']['initialization'].get('cstick'):
+            continue        # (searched from a terminal: a request names no such start)
         fighter, course = V.pairing_of_setup(case['origin']['setup'])
         rows.append(dict(id=case['id'], fighter=fighter, course=course, **{
             mode: case['origin']['initialization'].get(mode, False) for mode in ('ibg', 'rng_codes')},
