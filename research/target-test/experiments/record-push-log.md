@@ -2581,10 +2581,11 @@ order 3 7 2 5 0 9 8 1 4 6, beam 500, `--hold 0.1 --whole 0.2`, throws surveyed, 
 - **No bomb boost in any of the six:** she is at 0% throughout. Nothing leads the search to one.
 - The 405 (4.67, two Swords) is `matched_terminal` in Dolphin over all 405 (`peach-luigi-pull-405-01`), the first found route from a start with both of her item rules. 371 stays the best; not registered.
 
-## Peach on Samus's course, from nothing (2026-12-30, going on)
+## Peach on Samus's course, from nothing (2026-12-30/31): 7.46, RTA 7.50 beaten
 
 The user's choice, for her items and to see whether a search finds bomb-boosts by itself. RTA 7.50 (450 frames: 574 ticks beat it), no TAS listed. Standard rules (IBG was not asked for), steered pulls kept through hits
-(`peach-on-samus-rng-cal-01`). Two platforms far out move, no target does. Loop `course-83`, vocabulary from her loop on Luigi's course. **Not beaten: best 673 ticks, 548 frames, 9.13** (`beam-peach-samus-548-02`, `matched_terminal`, registered).
+(`peach-on-samus-rng-cal-01`). Two platforms far out move, no target does. Loop `course-83`, vocabulary from her loop on Luigi's course. **Beaten by `course-86`: 573 ticks, 448 frames, 7.46** (`beam-peach-samus-448-01`, `matched_terminal`, registered, Lua verified); [below](#plans-built-round-her-throws).
+`course-83` itself came to 673 ticks, 9.13 (`beam-peach-samus-548-02`, `matched_terminal`, registered):
 
 | When (hours of loop) | Best | By |
 |---|---:|---|
@@ -2619,3 +2620,23 @@ One order, one start each.
 | 50% and over | 41 to 48 | up to 62 above, some 50 across |
 
 The first is a loss and the ones after are quick. Nothing in a search gives damage a worth, and none has been found by one.
+
+### Plans built round her throws
+
+`course-83` chose an order first and used items where they happened to help. The record needs the reverse: an order that exists only because one sword takes several targets. `throw_plan.py` reckons the whole course at once
+from surveyed throws (each with the set of targets it breaks) and guide distances, and a loop's first round searches its best few (`--plans`).
+Two parts of it are the user's points, built before the run that used them: **a thrown item can be caught and thrown again**, and **a throw within 3 frames of an air dodge keeps the dodge's height**.
+
+| Loop | Best | What it showed |
+|---|---:|---|
+| `course-84` | 611 (8.10, `beam-peach-samus-486-01`, matched, not registered) | plans alone are worth 60 ticks over `course-83`, in 3 h 20 min. Restarted once at its descents, for two searches sharing a name (14cd051bb) |
+| (a plan by hand) | 615 (8.16, `beam-peach-samus-490-01`, matched, not registered) | a plan searched outside any loop, started by an agent |
+| `course-85` | 637, stopped after an hour | a search left its plan: it broke by hand one of two targets the plan gave to one throw, and threw away every air dodge before the throw could follow |
+| **`course-86`** | **573 (7.46)** | the same from nothing on aaf4b3980, with both mended. First round, second plan, 66 minutes after the start |
+
+- **The route carries out its plan throw for throw.** The plan (549 ticks, second of the list) gave three swords six targets, and so does the route. The first is thrown up and breaks 1, is caught in the air over the start and thrown on
+  out of an air dodge (3 ticks in), breaks 2 at 279 and, falling, 5 at 469. The second breaks 6. The third, also thrown out of an air dodge (1 tick in), breaks 0 at 412 and, falling, 7 at 493. She breaks 8, 3, 4 and 9 herself.
+- **The boost is what the throw at 2 and 5 rests on.** Of 46,080 ways of throwing the caught sword, 4,006 break both, all of them boosted. It adds 7.6 units of height.
+- **How unattended.** No seed, order or input was given, and the loop was never restarted or touched. The planner was written while working on this course, its catches and boosts at the user's suggestion, and her vocabulary came from her loop on
+  Luigi's course. One run from one start: how often it would come out so is not known.
+- **No bomb-boost.** The route takes no damage and pulls no Bob-omb. Nothing in a plan or a search gives being launched a worth, so this does not show that a bomb-boost is no use here.
