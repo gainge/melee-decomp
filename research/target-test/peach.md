@@ -16,7 +16,7 @@ prediction until captured), *code* (read in the original source), *player* (told
 | Throw a Beam Sword | Dolphin | can, by the throw survey; on Luigi's course the 371 breaks three targets by one throw |
 | Drop an item (Z alone, in the air) | native | can, by the throw survey |
 | Boost throw | Dolphin | can: judged where it is while it can still throw, and allowed for in a plan |
-| Catch a thrown item, or pick it up as it comes to rest | Dolphin, standing and in the air | does, and is led to none |
+| Catch a thrown item, or pick it up as it comes to rest | Dolphin, standing and in the air | does, and is led to one by a plan, where no target moves |
 | Bomb-boost | Dolphin | can stumble on it; no survey looks for it |
 | Hold an item through a boost | Dolphin | does, on a start with the holding rule |
 
@@ -32,6 +32,7 @@ RNG says otherwise. A steered origin chooses: Bob-omb, Mr. Saturn or Beam Sword
 - **Beam Sword:** bounces off floors and off what it hits, so one throw can break several targets over a long flight.
   One from a jump at the start of Luigi's course broke three in 91 ticks; another broke three over 214.
   Surveyed across that course, some throws break four or five.
+  Its fall is right to the end of a long flight (*Dolphin*): on Samus's course one let go at tick 259 breaks 2 at 279 and 5 at 469.
 
 **Landing.** The game destroys a thrown item as it first lands one time in four, and always on its fourth
 throw. A steered Peach origin takes the first of these out. The draw is still made, so
@@ -104,7 +105,6 @@ hand is priced a pull away from every throw, however near its sword is coming do
 
 ## Open
 
-- A sword's bounces over a long flight, checked in Dolphin.
 - Do throw angles follow the stick within a direction?
 - A bomb-boost off a wall.
 - Catching a Bob-omb.
