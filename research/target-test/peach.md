@@ -15,7 +15,7 @@ prediction until captured), *code* (read in the original source), *player* (told
 | Strong and tilt throws of turnips, Bob-ombs, Mr. Saturn | native; an air tilt in Dolphin | can, by the throw survey |
 | Throw a Beam Sword | Dolphin | can, by the throw survey; on Luigi's course the 371 breaks three targets by one throw |
 | Drop an item (Z alone, in the air) | native | can, by the throw survey |
-| Boost throw | Dolphin | can; no survey looks for it |
+| Boost throw | Dolphin | can: judged where it is while it can still throw, and allowed for in a plan |
 | Catch a thrown item, or pick it up as it comes to rest | Dolphin, standing and in the air | does, and is led to none |
 | Bomb-boost | Dolphin | can stumble on it; no survey looks for it |
 | Hold an item through a boost | Dolphin | does, on a start with the holding rule |
@@ -56,6 +56,10 @@ Peach can act 23 ticks after a throw, long before most items have finished flyin
 An air dodge cut into a throw. The dodge moves Peach 2.8 units a tick, and a throw 1, 2 or 3 ticks after it
 ends the dodge. She keeps the ground covered, up to about 7.5 units, and gets back the velocity she had before the dodge
 instead of the dodge's helpless fall. On the fourth tick it is too late, and the dodge runs to its end.
+
+**Up, it throws from higher than her jumps go** (*native*): out of the top of a double jump a sword's throw is pressed at 69.7 units over the floor with a dodge up three ticks before it, and at
+62.1 without; 7.6 across, held sideways. On Samus's course a sword
+thrown up from the start, caught in the air over it and thrown on takes targets 2 and 5 together in 4,006 of 46,080 ways tried, every one of them boosted. A search judged a dodge by the helpless fall it ends in, so it let go of every boost a tick before the throw.
 
 **The C-stick is not needed** (code, and native with the main stick). The original (`ftCo_80095328`) reads a C-stick flick and a button with the main
 stick in the same function and does the same with either. In RTA the C-stick spares the thumb a

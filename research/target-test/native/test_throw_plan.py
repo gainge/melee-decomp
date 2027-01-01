@@ -41,6 +41,21 @@ def main():
     path = [(ticks, ticks / 4.0, 2.0) for ticks in range(2, 200)]
     going = P.flood(field, [(field.open_cell(0.0, 2.0), 0.0)], 1.0, True)
     assert P.catches(path, going, 23, 30, field)[0][0] >= 30 and P.catches(path, going, 23, 0, field)[0][0] >= 23
+    # And it runs out: a shelf a jump over the floor, and the height over the shelf that no jump from the floor comes to. Straight up, and by way of it.
+    shelf = G.Field([(-200.0, 0.0, 200.0, 0.0, 1, 0, 1), (40.0, 40.0, 80.0, 40.0, 1, 0, 1)], {0: [(0.0, 90.0)]})
+    start, high_ = shelf.open_cell(0.0, 2.0), shelf.open_cell(0.0, 80.0)
+    free_, held_ = P.flood(shelf, [(start, 0.0)], 1.0, True)[high_], P.climbed(shelf, [(start, 0.0)], 1.0, 50.0, 50.0)[high_]
+    assert held_ > free_ + 20 and math.isfinite(held_), (free_, held_)
+    assert math.isinf(P.climbed(field, [(field.open_cell(0.0, 2.0), 0.0)], 1.0, 30.0, 30.0)[field.open_cell(0.0, 40.0)])
+    assert math.isinf(P.climbed(field, [(field.open_cell(0.0, 30.0), 0.0)], 1.0, 20.0, 4.0)[field.open_cell(0.0, 38.0)]), 'its jumps spent in the air'
+    # A throw from a cell over the highest the jumps go is made by an air dodge, and two over it by nothing.
+    high = lambda y: P.plans(field, {1: targets[1]}, {SWORD: [(0.0, y, False, {1: 40}, 'up')]}, dear, (0.0, 2.0), 84, 1, lift=40.0)[0]['throws']
+    assert high(40.0) and high(49.0) and not high(58.0), [bool(high(y)) for y in (40.0, 49.0, 58.0)]
+    # A dodge off one side of the course is not onto the other.
+    far = P.plans(field, {0: targets[0], 1: targets[1]}, {SWORD: [(field.centre(field.width - 1)[0], 2.0, False, {1: 40}, 'right'), (field.centre(0)[0], 2.0, False, {0: 40}, 'left')]},
+                  dear, (0.0, 2.0), 84, 1)[0]
+    near = P.plans(field, {0: targets[0], 1: targets[1]}, {SWORD: [(0.0, 300.0, False, {1: 40}, 'none')]}, dear, (0.0, 2.0), 84, 1)[0]
+    assert far['ticks'] == near['ticks'] and not far['throws'], 'both gone to, as where nothing can be thrown'
     # A climb is dear the way it is climbed, whichever end the ways are reckoned from.
     low, high = field.open_cell(0.0, 2.0), field.open_cell(0.0, 60.0)
     up, down = P.flood(field, [(low, 0.0)], 1.0, True)[high], P.flood(field, [(high, 0.0)], 1.0, True)[low]

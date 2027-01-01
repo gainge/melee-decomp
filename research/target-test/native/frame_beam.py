@@ -192,6 +192,8 @@ PLANNED = 20.0                    # units about a plan's place within which a mo
 PROMISE = 120                     # ticks a state with a new article of its own is followed for, to see what the article breaks
 CLOCKED = 200_000                 # answers each clock of a fighter's throws remembers: one for each item, in every process of a search
 COMING = -1                       # in place of an item in hand: none, and one of the fighter's own in the air (grasped)
+DODGE, BOOST = 236, 3              # ftCo_MS_EscapeAir, and the last of its frames after which a throw cuts it short
+LET_GO = 3                        # ticks of dropping an item that is no use
 MEET, TAKEN = 8.0, 6              # units about where a plan meets an item it is taken back from, and the ticks from that to throwing it
 THROWN = 240                      # and of a fighter that throws items: a sword's third target has come 214 ticks on
 FALLING, FALLS = 0.5, 8          # units a tick of falling speed to a niche, and the niches of it at most
@@ -799,6 +801,7 @@ class Beam:
     clocks = {}     # {item in hand: intercept.Intercept by its throws}, of a fighter whose throws were surveyed
     dear = {}       # {item: the ticks coming by it takes}, of the same
     planned = ()    # the throws of a plan it is held to (--throw-plan)
+    paired = {}     # {target: all a planned throw takes with it, itself among them}, of the throws that take several
     slings = {}     # {(item in hand or 0, target that stands still): the ticks to its break by a throw from each cell}, of the same
 
     def __init__(self, session, world, pads, args, vocabulary, log, order=None, ways=(), arena=None):
@@ -1057,6 +1060,7 @@ class Beam:
         if surveyed and getattr(args, 'throw_plan', None):
             self.planned = json.loads(args.throw_plan.read_text())['throws']
             items = planned_throws(items, self.planned)
+            self.paired = {slot: frozenset(throw['targets']) for throw in self.planned if len(throw['targets']) > 1 for slot in throw['targets']}
         self.slings = self.slinging(items) if surveyed else {}
         self.guide.prepare(self.order + [goal for _, _, goals in self.phases.values() for goal in goals.values()])
         # What a state that cannot act is followed with (settle): the stick held to a side, or let go, and
@@ -1330,8 +1334,13 @@ class Beam:
         """The ticks from about (x, y) to the break of a target that stands still by a throw, of what is in hand or of
         an item yet to come by; math.inf where none is known to."""
         table = self.slings.get((hand if hand in self.dear else COMING if hand == COMING and (COMING, slot) in self.slings else 0, slot))
+        let_go = 0
+        if table is None and hand in self.dear:
+            # (Nothing known of it for this target: dropped, and as with nothing in hand. By going alone, a fighter with a Bob-omb stood
+            # beside two targets a plan takes with a sword, as near them as could be.)
+            table, let_go = self.slings.get((0, slot)), LET_GO
         cell = self.sling.open_cell(x, y) if table is not None else None
-        return math.inf if cell is None else table[cell]
+        return math.inf if cell is None else table[cell] + let_go
 
     def merits(self, state, end, aim):
         """A state's two merits as one making for the target `aim`, each an estimate of the ticks to its
@@ -1368,7 +1377,9 @@ class Beam:
                 distance += self.args.onward * self.toward(after, end)
         by_guide = wait + distance / self.pace[aim]
         if self.slings:
-            by_guide = min(by_guide, wait + self.slung(aim, *end['position'], grasped(end)))
+            # (Of targets a planned throw takes together, by the throw alone: parted.)
+            thrown = wait + self.slung(aim, *end['position'], grasped(end))
+            by_guide = thrown if aim in self.paired and math.isfinite(thrown) else min(by_guide, thrown)
         return by_guide, wait + self.trail(end, aim) if aim in self.ways else by_guide
 
     def thrown(self, slot, x, y, tick, hand):
@@ -2075,7 +2086,7 @@ class Beam:
         self.settled = {}
         for fine, (node, pad, state, _, _) in fresh.items():
             motion = state['motion_id']
-            if free(state):
+            if free(state) or self.boosted(state):
                 ends[fine] = [state]
                 continue
             sides, track = [0], self.world.track[min(state['tick'], len(self.world.track) - 1)]
@@ -2182,6 +2193,11 @@ class Beam:
             before = time.perf_counter()
             self.promise(fresh, ends)
             self.promising += time.perf_counter() - before
+            for fine, child in list(fresh.items()) if self.paired else ():
+                # (Nor by where it is judged from: one a tick from the hit that parts them is ahead of every other until it is let go.)
+                ends[fine] = [end for end in ends[fine] if not self.parted(end)]
+                if not ends[fine] or self.parted(child[2]):
+                    del fresh[fine], ends[fine]
         if self.site is not None and not self.stream:
             self.alike(fresh, ends)
         for fine, found in ends.items() if self.spare else ():
@@ -2394,6 +2410,22 @@ class Beam:
                     end['broken_targets'], end['marks'] = mask, marks
                 credited.append(end)
             ends[fine] = credited
+
+    def boosted(self, state):
+        """Whether an air dodge with an item in hand can still be cut short by throwing it: as good as free, where it is.
+
+        Judged by where the dodge ends it is a helpless fall with the item still in hand, and a throw that is made from a few units
+        higher or further than any jump goes was let go of in the tick before it."""
+        return state['motion_id'] == DODGE and state['anim_frame'] <= BOOST and state.get('hand') in self.dear
+
+    def parted(self, state):
+        """Whether one of the targets a planned throw takes together is broken with another neither broken nor owed.
+
+        The one that is near falls sooner to the fighter than to the throw, and every state that takes it so is ahead at its stage until
+        the other has to be fetched. On Samus's course the soonest plan had Peach catch a sword over the start and take 2 and 5
+        by it from there; its search went up to 2 by hand, 35 ticks sooner, and had eight targets down at 691 for the plan's 502."""
+        mask, owed = state['broken_targets'], state.get('promise', {})
+        return any(mask >> slot & 1 and not all(mask >> other & 1 or other in owed for other in together) for slot, together in self.paired.items())
 
     def score(self, tick, mask, ends, late):
         """What the cut ranks a child by, for each target it may make for: (the targets of its band broken

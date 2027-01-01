@@ -388,6 +388,17 @@ def check_slings():
     beam.planned = [{'item': 13, 'targets': [1], 'caught': [0.0, 2.0]}]
     beam.slings = beam.slinging({13: {'relative': [], 'timed': {}, 'still': {1: [(0.0, 2.0, 20)]}}})
     assert ticks(out, 1) == 20.0 + F.TAKEN and ticks(state(0.0, 0), 1) == bare and ticks(state(0.0, 13), 1) == armed
+    # An air dodge can be cut short by a throw for three ticks, by a fighter with something to throw.
+    dodge = lambda frame, hand: dict(state(0.0, hand), motion_id=F.DODGE, anim_frame=frame, ground_or_air=1)
+    assert [beam.boosted(dodge(frame, 13)) for frame in (1.0, 3.0, 4.0)] == [True, True, False] and not beam.boosted(dodge(1.0, 0)) and not beam.boosted(dodge(1.0, 7))
+    # Targets a planned throw takes together are priced by it alone, and a state with one of them down by another way is let go.
+    beside = state(170.0, 0)
+    near = ticks(beside, 1)
+    beam.paired = {0: frozenset((0, 1)), 1: frozenset((0, 1))}
+    assert ticks(beside, 1) > near and ticks(state(0.0, 13), 1) == armed
+    assert beam.parted(state(0.0, 0, 0b01)) and not beam.parted(state(0.0, 0, 0b11)) and not beam.parted(state(0.0, 0))
+    assert not beam.parted(dict(state(0.0, 0, 0b01), promise={1: 60})), 'owed the other by what is in the air'
+    beam.paired = {}
     # Through 0 and on to 1: from where it is, with what it holds.
     through = lambda one: beam.chain(one, beam.merits(one, one, 0), one, 0, 2)
     assert through(state(0.0, 0)) - through(state(0.0, 13)) == 30.0
