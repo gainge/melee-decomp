@@ -66,6 +66,17 @@ def main():
     assert held_ > free_ + 20 and math.isfinite(held_), (free_, held_)
     assert math.isinf(P.climbed(field, [(field.open_cell(0.0, 2.0), 0.0)], 1.0, 30.0, 30.0)[field.open_cell(0.0, 40.0)])
     assert math.isinf(P.climbed(field, [(field.open_cell(0.0, 30.0), 0.0)], 1.0, 20.0, 4.0)[field.open_cell(0.0, 38.0)]), 'its jumps spent in the air'
+    # A target at the top of the fighter's jumps leaves it next to none to go on up with.
+    tall = P.nearest(shelf, [high_], *(lambda going, tops: (going, going, tops))(*P.climbs(shelf, [(shelf.open_cell(60.0, 42.0), 0.0)], 1.0, 50.0, 50.0)), 50.0)
+    assert math.isfinite(tall[0]) and 42.0 + 50.0 - 4.0 <= tall[1] <= 42.0 + 50.0 + 4.0, tall
+    # A cell just over the jumps, which the shelf's own jumps come to later: thrown from by a dodge out of the one under it, with that one's climb left and not theirs.
+    ticks_, tops_ = P.climbs(shelf, [(shelf.open_cell(-60.0, 2.0), 0.0)], 1.0, 50.0, 50.0)
+    edge = next(cell for cell in (shelf.open_cell(-60.0, y) for y in range(40, 80, 2)) if tops_[cell] > 80.0 and tops_[cell - shelf.width] < 60.0)
+    assert P.thrown_from(shelf, ticks_, edge, False, tops_)[1] == 0.0 and P.remains(shelf, tops_, edge, False) > 20.0
+    # And from a target it is that height from whichever of its cells: no more from the highest than from the lowest.
+    low_, over_ = shelf.open_cell(0.0, 60.0), shelf.open_cell(0.0, 100.0)
+    above = P.climbs(shelf, [(low_, 0.0), (high_, 0.0)], 1.0, 50.0, 0.0, 88.0)[0]
+    assert math.isinf(above[over_]) and math.isfinite(above[shelf.open_cell(0.0, 84.0)])
     # A throw from a cell over the highest the jumps go is made by an air dodge, and two over it by nothing.
     high = lambda y: P.plans(field, {1: targets[1]}, {SWORD: [(0.0, y, False, {1: 40}, 'up')]}, dear, (0.0, 2.0), 84, 1, lift=40.0)[0]['throws']
     assert high(40.0) and high(49.0) and not high(58.0), [bool(high(y)) for y in (40.0, 49.0, 58.0)]

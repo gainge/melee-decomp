@@ -820,6 +820,7 @@ class Beam:
     clocks = {}     # {item in hand: intercept.Intercept by its throws}, of a fighter whose throws were surveyed
     dear = {}       # {item: the ticks coming by it takes}, of the same
     planned = ()    # the throws of a plan it is held to (--throw-plan)
+    thrown_at = frozenset()     # the targets a plan takes by a throw
     paired = {}     # {target: all a planned throw takes with it, itself among them}, of the throws that take several
     slings = {}     # {(item in hand or 0, target that stands still): the ticks to its break by a throw from each cell}, of the same
 
@@ -1091,6 +1092,7 @@ class Beam:
         if surveyed and getattr(args, 'throw_plan', None):
             self.planned = json.loads(args.throw_plan.read_text())['throws']
             items = planned_throws(items, self.planned)
+            self.thrown_at = frozenset(slot for throw in self.planned for slot in throw['targets'])
             self.paired = {slot: frozenset(throw['targets']) for throw in self.planned if len(throw['targets']) > 1 for slot in throw['targets']}
         self.slings = self.slinging(items) if surveyed else {}
         self.guide.prepare(self.order + [goal for _, _, goals in self.phases.values() for goal in goals.values()])
@@ -1427,7 +1429,7 @@ class Beam:
         if self.slings:
             # (Of targets a planned throw takes together, by the throw alone: parted.)
             thrown = wait + self.slung(aim, *end['position'], grasped(end)) + self.refused(end)
-            by_guide = thrown if aim in self.paired and math.isfinite(thrown) else min(by_guide, thrown)
+            by_guide = thrown if (aim in self.paired or aim in self.thrown_at) and math.isfinite(thrown) else min(by_guide, thrown)
         return by_guide, wait + self.trail(end, aim) if aim in self.ways else by_guide
 
     def thrown(self, slot, x, y, tick, hand):
