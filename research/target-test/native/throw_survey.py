@@ -25,6 +25,7 @@ import collections
 import json
 import math
 from pathlib import Path
+import re
 import time
 
 import arena as A
@@ -130,7 +131,7 @@ def throws(arena, base, origin, spot, open_place, land):
 
 
 def thrown(arena, base, origin, field, known, spot, grain, track):
-    """[(x, y, grounded, facing, drift, name, {target: ticks from the press})] of every throw from every place
+    """[(x, y, grounded, facing, drift, name, (x, y) it was put at, {target: ticks from the press})] of every throw from every place
     of the grid that broke something. (x, y) is where the fighter was as it pressed. Once the item has left,
     the fighter is set down where it can stand: what the item breaks is no doing of the fighter's."""
     neutral, tick, before = origin.neutral(), base.state['tick'], base.state['broken_targets']
@@ -164,7 +165,7 @@ def thrown(arena, base, origin, field, known, spot, grain, track):
                     if mask >> slot & 1 and not (before | state['broken_targets']) >> slot & 1:
                         breaks.setdefault(slot, at - (tick + wait))
             if breaks:
-                out.append((*(round(value, 1) for value in state['position']), grounded, facing, drift, name, breaks))
+                out.append((*(round(value, 1) for value in state['position']), grounded, facing, drift, name, (x, y), breaks))
     return out
 
 
@@ -182,15 +183,54 @@ def still(entries, moved):
     return dict(kept)
 
 
+def pressed(origin, name):
+    """(the pad held first or None, the pad of the press) of a throw by its name."""
+    held, button, x, y = re.fullmatch(r'(held )?(\w)\((-?\d+), (-?\d+)\)', name).groups()
+    stick = (int(x), int(y))
+    return origin.pad((), stick) if held else None, origin.pad((button,), stick)
+
+
+def flights(root, origin, spot, land, way, tick, throws, last=FLIGHT):
+    """For each of `throws` (standing, how: volleys), where the item is each tick from the press until it is gone: [[(ticks, x, y)]].
+    The fighter is set aside once it is out of its hand, as thrown() has it."""
+    ticks, special, outcome = way
+    site, neutral, press = RS.site_of(origin), origin.neutral(), SS.pressed(origin, special)
+    press = RS.steered(origin, press, site.id, outcome) if outcome else press
+    lead = (neutral,) * (tick - (1 + land + ticks)) + (R.Place(origin, *spot, 1, neutral),) + (neutral,) * land + (press,) + (neutral,) * (ticks - 1)
+    down, out = R.Place(origin, *spot, 1, neutral), []
+    with root.keep(lead) as base:
+        for standing_, (x, y, facing, drift, name) in throws:
+            before, thrown_ = pressed(origin, name)
+            pads, wait = lead_in(origin, x, y, facing, drift, standing_, before, thrown_)
+            path, aside = [], False
+            with base.keep(pads[:-1]) as walker:
+                x0, y0 = walker.items() and walker.state['position']
+                kind = walker.state['hand'] - 1
+                held = min((item for item in walker.items() if item[0] == kind), key=lambda item: math.dist(item[2:4], (x0, y0)), default=None)
+                state = walker.step((pads[-1],))
+                for after in range(1, last + 1):
+                    here = next((item for item in walker.items() if held is not None and item[1] == held[1]), None)
+                    if here is None:
+                        break
+                    if not state['hand']:
+                        path.append((after - 1, round(here[2], 1), round(here[3], 1)))
+                    state = walker.step((down,) if not state['hand'] and not aside and after > 1 else (neutral,))
+                    aside = aside or bool(path)
+                    if state['terminal']:
+                        break
+            out.append(path)
+    return out
+
+
 def volleys(entries, moved):
-    """[(x, y, standing, {target: ticks})] of the same entries, for the targets not in `moved`: every set of targets one throw
-    breaks from each place, by the throw that has the last of them soonest (throw_plan)."""
+    """[(x, y, standing, {target: ticks}, how)] of the same entries, for the targets not in `moved`: every set of targets one throw
+    breaks from each place, by the throw that has the last of them soonest (throw_plan), and how it was made (flights)."""
     soonest = {}
-    for _, x, y, grounded, *_, breaks in entries:
+    for _, x, y, grounded, facing, drift, name, put, breaks in entries:
         still = {slot: ticks for slot, ticks in breaks.items() if slot not in moved}
         key = (tuple(sorted(still)), round(x / S.CELL), round(y / S.CELL), grounded)
         if still and (key not in soonest or max(still.values()) < max(soonest[key][3].values())):
-            soonest[key] = (x, y, grounded, still)
+            soonest[key] = (x, y, grounded, still, (*put, facing, drift, name))
     return [soonest[key] for key in sorted(soonest)]
 
 
@@ -262,7 +302,7 @@ def main(argv=None):
                 print(json.dumps({'item': hand, 'tick': tick, 'places': len(found), 'most': max((len(row[-1]) for row in found), default=0),
                                   'seconds': round(time.time() - started, 1)}), flush=True)
     vocabulary = F.vocabulary_of(origin, args.vocabulary)
-    vocabulary.throws[origin.id] = {'ways': ways, 'items': {
+    vocabulary.throws[origin.id] = {'ways': ways, 'stands': (spot, land), 'tick': args.first, 'items': {
         hand: {**dict(zip(('relative', 'timed'), split(rows, track))), 'still': still(rows, moved), 'volleys': volleys(rows, moved)} for hand, rows in entries.items()}}
     vocabulary.save(args.vocabulary)
     print(json.dumps({'origin': origin.id, 'seconds': round(time.time() - started, 1), 'items': {

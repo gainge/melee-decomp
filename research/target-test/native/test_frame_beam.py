@@ -382,6 +382,12 @@ def check_slings():
     assert ticks(state(170.0, 0), 1) < 20.0, 'beside it, by going'
     assert ticks(state(0.0, 0, y=40.0), 1) > bare, 'over the floor, the way down to it first'
     assert ticks(state(-60.0, 13), 0) == ticks(state(-60.0, 0), 0), 'and one no throw breaks by going alone'
+    # With its own item in the air, by the way to where a plan has it taken back; and by a pull where no plan says so.
+    out = dict(state(0.0, 0), flying=1)
+    assert ticks(out, 1) == bare
+    beam.planned = [{'item': 13, 'targets': [1], 'caught': [0.0, 2.0]}]
+    beam.slings = beam.slinging({13: {'relative': [], 'timed': {}, 'still': {1: [(0.0, 2.0, 20)]}}})
+    assert ticks(out, 1) == 20.0 + F.TAKEN and ticks(state(0.0, 0), 1) == bare and ticks(state(0.0, 13), 1) == armed
     # Through 0 and on to 1: from where it is, with what it holds.
     through = lambda one: beam.chain(one, beam.merits(one, one, 0), one, 0, 2)
     assert through(state(0.0, 0)) - through(state(0.0, 13)) == 30.0

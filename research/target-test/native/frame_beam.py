@@ -191,6 +191,8 @@ ASIDE_LATE = 8                    # ticks past the usual a projectile may appear
 PLANNED = 20.0                    # units about a plan's place within which a moving target's surveyed places are the plan's
 PROMISE = 120                     # ticks a state with a new article of its own is followed for, to see what the article breaks
 CLOCKED = 200_000                 # answers each clock of a fighter's throws remembers: one for each item, in every process of a search
+COMING = -1                       # in place of an item in hand: none, and one of the fighter's own in the air (grasped)
+MEET, TAKEN = 8.0, 6              # units about where a plan meets an item it is taken back from, and the ticks from that to throwing it
 THROWN = 240                      # and of a fighter that throws items: a sword's third target has come 214 ticks on
 FALLING, FALLS = 0.5, 8          # units a tick of falling speed to a niche, and the niches of it at most
 NEAR = 4.0                        # units to the side of its target within which a followed state is not steered
@@ -397,7 +399,12 @@ TALLY, TALLIED = ({}, {}) if os.environ.get('BTT_TRACE_SETTLE') else (None, {})
 SCORING = None      # the beam a search's scorers score for: theirs from the fork that made them
 POOLED = 1500       # children of a tick below which scoring them here is quicker than sending them
 SCORED = ('tick', 'terminal', 'broken_targets', 'position', 'velocity', 'jumps_used', 'marks', 'ground_or_air', 'motion_id',
-          'spent', 'wall_jumps_used', 'hand')    # what score() reads of an end
+          'spent', 'wall_jumps_used', 'hand', 'flying')    # what score() reads of an end
+
+
+def grasped(end):
+    """What a state has to throw: the item in its hand, or COMING where it has none and one of its own is in the air."""
+    return end.get('hand', 0) or (COMING if end.get('flying') else 0)
 
 
 def planned_throws(items, throws):
@@ -791,6 +798,7 @@ def like(state):
 class Beam:
     clocks = {}     # {item in hand: intercept.Intercept by its throws}, of a fighter whose throws were surveyed
     dear = {}       # {item: the ticks coming by it takes}, of the same
+    planned = ()    # the throws of a plan it is held to (--throw-plan)
     slings = {}     # {(item in hand or 0, target that stands still): the ticks to its break by a throw from each cell}, of the same
 
     def __init__(self, session, world, pads, args, vocabulary, log, order=None, ways=(), arena=None):
@@ -1047,7 +1055,8 @@ class Beam:
             self.log({'event': 'launches', 'count': len(launches), 'pace': round(pace, 2)})
         items = surveyed['items'] if surveyed else {}
         if surveyed and getattr(args, 'throw_plan', None):
-            items = planned_throws(items, json.loads(args.throw_plan.read_text())['throws'])
+            self.planned = json.loads(args.throw_plan.read_text())['throws']
+            items = planned_throws(items, self.planned)
         self.slings = self.slinging(items) if surveyed else {}
         self.guide.prepare(self.order + [goal for _, _, goals in self.phases.values() for goal in goals.values()])
         # What a state that cannot act is followed with (settle): the stick held to a side, or let go, and
@@ -1299,13 +1308,28 @@ class Beam:
         self.sling = self.guide.field_at(self.args.from_tick or 0)
         slots = [slot for slot in self.order if slot not in self.floors and slot not in self.sought and slot not in self.phases]
         made = thrown_ways(self.sling, items, self.dear, slots, self.pace)
+        for throw in self.planned:
+            # Thrown with what the throw before it threw, taken back where the plan has it met: while an item is out, by the way to
+            # there. Told only of the pull, a fighter leaves the sword that is coming back to it and pulls another.
+            if throw.get('caught'):
+                x, y = throw['caught']
+                about = {cell for cell in (self.sling.open_cell(x + across, y + up) for across in (-MEET, 0.0, MEET) for up in (-MEET, 0.0, MEET)) if cell is not None}
+                for slot in throw['targets']:
+                    held, pulled = made.get((throw['item'], slot)), made.get((0, slot))
+                    if slot in slots and held is not None:
+                        seeds = [(self.pace[slot] * (TAKEN + held[cell]), cell) for cell in about if math.isfinite(held[cell])]
+                        distance = [math.inf] * len(held)
+                        for far, cell in seeds:
+                            distance[cell] = far
+                        coming = [far / self.pace[slot] for far in self.sling._flood(distance, seeds, math.inf)] if seeds else held
+                        made[COMING, slot] = [min(pair) for pair in zip(coming, pulled)] if pulled is not None else coming
         self.log({'event': 'slings', 'targets': {slot: sorted(item for item, other in made if other == slot) for slot in sorted({slot for _, slot in made})}})
         return made
 
     def slung(self, slot, x, y, hand):
         """The ticks from about (x, y) to the break of a target that stands still by a throw, of what is in hand or of
         an item yet to come by; math.inf where none is known to."""
-        table = self.slings.get((hand if hand in self.dear else 0, slot))
+        table = self.slings.get((hand if hand in self.dear else COMING if hand == COMING and (COMING, slot) in self.slings else 0, slot))
         cell = self.sling.open_cell(x, y) if table is not None else None
         return math.inf if cell is None else table[cell]
 
@@ -1344,7 +1368,7 @@ class Beam:
                 distance += self.args.onward * self.toward(after, end)
         by_guide = wait + distance / self.pace[aim]
         if self.slings:
-            by_guide = min(by_guide, wait + self.slung(aim, *end['position'], end.get('hand', 0)))
+            by_guide = min(by_guide, wait + self.slung(aim, *end['position'], grasped(end)))
         return by_guide, wait + self.trail(end, aim) if aim in self.ways else by_guide
 
     def thrown(self, slot, x, y, tick, hand):
@@ -1661,7 +1685,7 @@ class Beam:
             and not mask >> aim & 1 and ticks == merit[1] and aim not in self.phases
 
         # What is in its hand for the target after: what it holds, unless its own target is to be taken by throwing that.
-        hand = end.get('hand', 0) if self.slings and not hopeful else 0
+        hand = grasped(end) if self.slings and not hopeful else 0
         if hand and not mask >> aim & 1 and self.slung(aim, *end['position'], hand) < self.toward(aim, end) / self.pace[aim]:
             hand = 0
 
@@ -2283,9 +2307,11 @@ class Beam:
             # On its way out: the state cannot act, and where it first can an article is in flight that is
             # not yet.
             coming = not free(state) and any(end['flying'] > state['flying'] for end in ends[fine])
+            # An item taken out of the air breaks nothing more, whatever it was owed for: what else is out is asked about again.
+            taken = state.get('hand') in self.dear and not before.get('hand')
             if not (risen or coming or state['flying']):
                 state['promise'] = {}
-            elif risen or coming or 'promise' not in before:
+            elif risen or coming or taken or 'promise' not in before:
                 # Asked afresh on every tick until the projectile is there: where it appears is where the
                 # fighter has drifted to by then, and a shot that only just reaches is one drift's of the
                 # five followed. Handed down from the press, every child was owed the target whichever

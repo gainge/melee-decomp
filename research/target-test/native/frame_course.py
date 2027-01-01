@@ -660,7 +660,8 @@ class Course:
         first, origin = self.vocabularies[0], self.state['origin']
         if first.exists() and origin in (pickle.loads(first.read_bytes()).get('throws') or {}):
             return
-        self.run('throw_survey.py', [*self.shared, '--vocabulary', first, '--arena', self.args.arena], self.out / 'throws.log').wait()
+        self.run('throw_survey.py', [*self.shared, '--vocabulary', first, '--arena', self.args.arena, *(['--grain', self.args.throw_grain] if self.args.throw_grain else [])],
+                 self.out / 'throws.log').wait()
         surveyed = pickle.loads(first.read_bytes())
         for path in self.vocabularies[1:]:
             other = pickle.loads(path.read_bytes()) if path.exists() else {}
@@ -1282,6 +1283,7 @@ def argument_parser():
     parser.add_argument('--launch-ticks', default='130,250,370', help='as launch_survey --ticks')
     parser.add_argument('--throws', action='store_true',
                         help='survey first how the fighter comes by items and what each throw of one breaks (throw_survey.py), for a fighter that does: Peach')
+    parser.add_argument('--throw-grain', type=float, default=0, help="as throw_survey --grain (0: the survey's own)")
     parser.add_argument('--plans', type=int, default=0,
                         help='with --throws: a first round of this many plans built round the throws surveyed (throw_plan.py), and another each time '
                              'a round has kept nothing, in place of orders by the distances between targets')

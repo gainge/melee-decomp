@@ -16,7 +16,7 @@ SWORD, TURNIP = 13, 100
 def main():
     targets = {0: (-40.0, 20.0), 1: (180.0, 20.0), 2: (190.0, 40.0)}
     field = G.Field([(-200.0, 0.0, 200.0, 0.0, 1, 0, 1)], {slot: [place] for slot, place in targets.items()})
-    both = {SWORD: [(8.0, 2.0, True, {1: 60, 2: 90}), (12.0, 2.0, True, {1: 58, 2: 88}), (100.0, 2.0, True, {1: 5})], TURNIP: [(8.0, 2.0, True, {1: 70})]}
+    both = {SWORD: [(8.0, 2.0, True, {1: 60, 2: 90}, 'a'), (12.0, 2.0, True, {1: 58, 2: 88}, 'b'), (100.0, 2.0, True, {1: 5}, 'c')], TURNIP: [(8.0, 2.0, True, {1: 70}, 'd')]}
     dear = {SWORD: 30, TURNIP: 30}
     best = P.plans(field, targets, both, dear, (0.0, 2.0), 84, 3)
     first = best[0]
@@ -29,14 +29,26 @@ def main():
     assert walked['ticks'] > first['ticks'] + 20, (walked['ticks'], first['ticks'])
     assert len({tuple(plan['order']) for plan in best}) == len(best) and [plan['ticks'] for plan in best] == sorted(plan['ticks'] for plan in best)
     json.dumps(best)
+    # A sword that breaks 1 from beside the start and comes back there is thrown again at 2, for less than another pull; and what it
+    # would have broken after it is taken back, it has not.
+    twice = {SWORD: [(8.0, 2.0, True, {1: 18}, 'out'), (8.0, 2.0, True, {2: 45}, 'on')]}
+    back = lambda asked: [[(ticks, 8.0 + (180.0 - 8.0) * (ticks if ticks <= 18 else max(0, 36 - ticks)) / 18.0, 4.0) for ticks in range(2, 200)] for _ in asked]
+    pulled, caught = (P.plans(field, targets, twice, dear, (0.0, 2.0), 84, 1, paths=paths)[0] for paths in (None, back))
+    assert [bool(throw['caught']) for throw in caught['throws']] == [False, True] and caught['ticks'] < pulled['ticks'], (caught, pulled)
+    assert abs(caught['throws'][1]['caught'][0] - 8.0) <= 12.0
+    away = lambda asked: [[(ticks, 500.0, 500.0) for ticks in range(2, 200)] for _ in asked]
+    assert P.plans(field, targets, twice, dear, (0.0, 2.0), 84, 1, paths=away)[0]['ticks'] == pulled['ticks'], 'one that goes where none can follow is not caught'
+    path = [(ticks, ticks / 4.0, 2.0) for ticks in range(2, 200)]
+    going = P.flood(field, [(field.open_cell(0.0, 2.0), 0.0)], 1.0, True)
+    assert P.catches(path, going, 23, 30, field)[0][0] >= 30 and P.catches(path, going, 23, 0, field)[0][0] >= 23
     # A climb is dear the way it is climbed, whichever end the ways are reckoned from.
     low, high = field.open_cell(0.0, 2.0), field.open_cell(0.0, 60.0)
     up, down = P.flood(field, [(low, 0.0)], 1.0, True)[high], P.flood(field, [(high, 0.0)], 1.0, True)[low]
     assert up > down and math.isclose(P.flood(field, [(high, 0.0)], 1.0, False)[low], up) and math.isclose(P.flood(field, [(low, 0.0)], 1.0, False)[high], down)
     # What the survey keeps for it: a set of targets from a place, by the throw that has the last of them soonest, and none that move.
-    rows = [(240, 8.0, 0.0, True, 1, 0.0, 'A', {0: 30, 1: 50}), (240, 8.4, 0.0, True, 1, 0.0, 'Z', {0: 40, 1: 44}), (240, 8.0, 0.0, True, 1, 0.0, 'A', {0: 9})]
-    assert T.volleys(rows, set()) == [(8.0, 0.0, True, {0: 9}), (8.4, 0.0, True, {0: 40, 1: 44})]
-    assert T.volleys(rows, {1}) == [(8.0, 0.0, True, {0: 9})]
+    rows = [(240, 8.0, 0.0, True, 1, 0.0, name, (8.0, 4.0), breaks) for name, breaks in (('A', {0: 30, 1: 50}), ('Z', {0: 40, 1: 44}), ('B', {0: 9}))]
+    assert T.volleys(rows, set()) == [(8.0, 0.0, True, {0: 9}, (8.0, 4.0, 1, 0.0, 'B')), (8.0, 0.0, True, {0: 40, 1: 44}, (8.0, 4.0, 1, 0.0, 'Z'))]
+    assert T.volleys(rows, {1}) == [(8.0, 0.0, True, {0: 9}, (8.0, 4.0, 1, 0.0, 'B'))]
     # A planned throw stands in the place of every other for its targets, and leaves the rest as they were.
     items = {SWORD: {'still': {0: [(1.0, 0.0, 5)], 1: [(100.0, 2.0, 5)]}}, TURNIP: {'still': {1: [(8.0, 2.0, 70)], 2: [(8.0, 2.0, 71)]}}}
     held = F.planned_throws(items, json.loads(json.dumps(first))['throws'])

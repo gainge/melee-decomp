@@ -94,8 +94,9 @@ one it was: its throws are counted on, and a turnip's time runs on.
 **A search does it unprompted.** On Samus's course the loop's 611 (*Dolphin*, `beam-peach-samus-486-01`) pulls three items and throws five times. One sword breaks 1 from a throw up, is taken
 from the floor by the start 123 ticks later, breaks 8, is caught in the air beside 0 as it comes off 8, and breaks 0 and 7. Two pulls of 30 ticks are saved.
 
-**It is found by accident.** Z and A are among a search's buttons, and an item once in hand counts for what it can be thrown at. Nothing tells of one before that: a fighter
-with nothing in hand is priced a pull away from every throw, however near a thrown sword is coming down, and the plans of `throw_plan.py` pull for every throw.
+**How a search comes to one.** Z and A are among its buttons, and an item once in hand counts for what it can be thrown at. Before that only a plan tells of it: `throw_plan.py`
+follows each item it would throw and has the fighter meet it where it can, and a search held to the plan is led there while the item is out. Without a plan a fighter with nothing in
+hand is priced a pull away from every throw, however near its sword is coming down.
 
 ## Open
 
