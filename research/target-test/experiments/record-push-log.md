@@ -2707,6 +2707,6 @@ It is a descent's search and not refined. No flame in it: it makes no draw.
 
 - **The order is settled as far as one change of it goes.** From the 553, 21 changes over two descents and nine orders of the model's found nothing sooner, and a pass and a trim took nothing off.
 - **Noise from the origin** came to 553 and 552: two searches that share nothing but the order end a tick apart, so what is left is in another order or in something the search does not do, and not in more passes.
-- **Where the time goes:** the climb from 8 to 1 (88) and the crossing from 7 to 2 (90) are the longest legs; then 5 (72), 4 (57), 6 (36) and 0 (32). 3 falls at 112 and 9 at 137.
+- **Where the time goes:** the way from 8 to 1 and 7 (111 ticks) and from 7 to 2 (91) are the longest, each about twice the straight line; then 5 (71), 4 (65), 6 (36) and 0 (32). 3 falls at 112 and 9 at 137.
 - **The right side first** (0 6 2 5 1 7 8 4 9 3) was refined once, at 684, and not descended from: over 6% behind.
 - No flame: no draw is made, and natively the route ends on the same frame on the plain boot (`bowser-on-pichu-cal-01`, calibration matched).
