@@ -2684,3 +2684,6 @@ The user's next pairing: RTA 7.70, 462 frames, so 586 ticks or fewer beat it. No
 `course-89`: no seed, order or route; his vocabulary from the unattended loops on Ice Climbers', Ness's and Kirby's courses. `--cycles --intercept` for the moving targets, `--strikes` for the six that stand still; orders at 1500, passes and descents at 500.
 
 - The first start ended in a minute: the frozen tree had no link to the captures, three surveys failed, and the loop went on past two of them without a word. A survey that fails now ends the loop.
+- The second start's searches ended as they began: a constant added for Peach's falling items (813a67fb8) had the name of one that says where a fighter is set aside while its projectile flies, so no fighter with a projectile could be searched.
+  Nothing tested had both. `test_frame_beam.py` now refuses a name given twice at the top of any module; it found a second, of no great effect.
+- The third, at 23:48, is the run.
