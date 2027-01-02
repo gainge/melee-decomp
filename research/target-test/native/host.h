@@ -33,6 +33,8 @@ extern bool native_steer;
 extern bool native_rule_landing, native_rule_holding;
 typedef struct { unsigned draws, site, options, drawn; } NativeSteer;    /* drawn: the outcome the game rolled, from 0 */
 extern NativeSteer native_steered;
+/* Bytes of a route's binary state (build_outcome.py), which the route server and the arena reply with. */
+enum { NATIVE_ROUTE_RECORD = 293 };
 int native_steer_index(int site, int options, int drawn);
 float native_steer_flame(int angle, float drawn);
 float native_steer_angle(int site, float drawn);

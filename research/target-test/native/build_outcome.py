@@ -490,7 +490,7 @@ typedef struct __attribute__((packed)) {
     unsigned int loose[2]; double loose_at[2][6];
     double x, y, vx, vy; unsigned long long hash;
 } NativeRouteStateRecord;
-_Static_assert(sizeof(NativeRouteStateRecord) == 293, "route.STATE_RECORD is this record behind one status byte");
+_Static_assert(sizeof(NativeRouteStateRecord) == NATIVE_ROUTE_RECORD, "route.STATE_RECORD is this record behind one status byte");
 int native_route_state_binary(unsigned char* out,size_t size,unsigned tick,bool terminal) {
     if (size < sizeof(NativeRouteStateRecord)) return -1;
     VsSceneController* controller = gmVs_GetSceneController();

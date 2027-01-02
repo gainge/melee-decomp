@@ -164,7 +164,7 @@ static void step_binary(void)
 {
     unsigned count;
     unsigned char* rows = read_rows(&count, false);
-    unsigned char record[256];
+    unsigned char record[1 + NATIVE_ROUTE_RECORD];
     record[0] = ended;
     if (!ended) run_rows(rows, count);
     int n = native_route_state_binary(record + 1, sizeof record - 1, tick, ended);
