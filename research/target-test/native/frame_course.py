@@ -412,7 +412,7 @@ class Course:
                     out.mkdir(exist_ok=True)
                     (out / 'plan-asked.json').write_text(json.dumps(plan) + '\n')
                     running[lane] = (self.run('frame_beam.py', [
-                        *self.shared, *self.tables, '--order', ','.join(map(str, plan['order'])), '--throw-plan', out / 'plan-asked.json', '--output', out / 'plan.json',
+                        *self.shared, *self.tables, '--order', ','.join(map(str, plan['claims'] if args.flown and plan.get('claims') else plan['order'])), '--throw-plan', out / 'plan-asked.json', '--output', out / 'plan.json',
                         '--beam', args.order_beam, '--arena', args.arena // lanes, '--vocabulary', self.vocabularies[lane], *self.flags,
                         *(['--limit', int(self.state['ticks'] * PLANNED)] if self.state['ticks'] else [])], out / 'plan.out'), plan, out)
             time.sleep(args.poll)

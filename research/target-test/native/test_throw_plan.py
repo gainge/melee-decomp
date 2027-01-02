@@ -45,8 +45,15 @@ def main():
     down = lambda asked: [[(ticks, 0.0, 100.0 - 1.0 * (ticks - 30)) for ticks in range(30, 125)] if how[0] == 'up' else [] for _, _, how in asked]
     meanwhile = P.plans(open_, apart, two, dear, (0.0, 2.0), 84, 1, paths=down, lift=60.0, cstick=True)[0]
     assert [(throw['item'], throw['targets'], bool(throw['caught'])) for throw in meanwhile['throws']] == [(SWORD, [0], False), (TURNIP, [1], False), (SWORD, [2], True)], meanwhile
+    # The search is held to the order they are made sure of in: 1 is thrown at before 2, which falls first.
+    far_off = P.plans(open_, apart, {SWORD: [(0.0, 2.0, True, {1: 300}, ('far', 'Z(-80, 0)'))]}, dear, (0.0, 2.0), 84, 1, lift=120.0)[0]
+    assert far_off['order'][-1] == 1 and far_off['claims'][0] == 1, far_off
     assert meanwhile['ticks'] < P.plans(open_, apart, two, dear, (0.0, 2.0), 84, 1, lift=60.0)[0]['ticks']
     assert P.plans(open_, apart, {**two, 8: [(0.0, 10.0, False, {1: 55}, ('too', 'A(-80, 0)'))]}, {**dear, 8: 30}, (0.0, 2.0), 84, 1, paths=down, lift=60.0, cstick=True)[0]['throws'][1]['others'] == {SWORD: [], 8: [(0.0, 10.0, {1: 55})]}
+    # Taking it out of the air she has one jump at the most to go up by: from 2 over the floor not to a throw 50 over it, and with two she would.
+    lofty = {SWORD: [(0.0, 2.0, True, {0: 30}, ('up', 'Z(0, 80)')), (0.0, 52.0, False, {2: 20}, ('on', 'Z(80, 0)'))], TURNIP: [(0.0, 10.0, False, {1: 50}, ('aside', 'A(-80, 0)'))]}
+    by = lambda jump: P.plans(open_, apart, lofty, {SWORD: 300, TURNIP: 30}, (0.0, 2.0), 84, 1, paths=down, lift=60.0, cstick=True, jump=jump)[0]['ticks']
+    assert by(4.0) > by(60.0), 'she has to land with it first'
     # Thrown from a jump's height, it is what is left of the jumps that she has to climb by.
     start, up = open_.open_cell(0.0, 2.0), open_.open_cell(0.0, 30.0)
     tops = P.climbs(open_, [(start, 0.0)], 1.0, 60.0, 60.0)[1]

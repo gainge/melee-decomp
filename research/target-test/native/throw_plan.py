@@ -239,18 +239,21 @@ def pooled(work, asked):
     gc.unfreeze()
 
 
-def plans(field, targets, volleys, dear, place, moved, count, pace=PACE, paths=None, lift=math.inf, special=0.0, tracks=None, cstick=False, leaps=None):
-    """The `count` soonest orders by a way each: [{'ticks', 'order', 'breaks', 'throws': [{'item', 'targets', 'at', 'tick', 'caught', 'places'}]}],
+def plans(field, targets, volleys, dear, place, moved, count, pace=PACE, paths=None, lift=math.inf, special=0.0, tracks=None, cstick=False, leaps=None, jump=math.inf):
+    """The `count` soonest orders by a way each: [{'ticks', 'order', 'breaks', 'claims', 'throws': [{'item', 'targets', 'at', 'tick', 'caught', 'places'}]}],
     `caught` where the item was taken back from its throw before, None for one pulled.
     `targets`: {slot: (x, y)}; `tracks`: {slot: [(x, y) each EVERY ticks from the start]} of those that move, which are gone to and not thrown at;
     `volleys`: {item: [(x, y, standing, {slot: ticks}, how)]}, of those that stand still; `dear`: the ticks of
     coming by each item; the fighter at `place`, free from the tick `moved`; `paths`: a function from [(item, standing, how)] to where
     each such throw's item goes ([(ticks, x, y)]), without which none is caught; `lift`: how far the fighter's jumps take it over the floor
-    it last stood on, and `special` how much further its special does, to a target or a floor and no throw, since it is helpless after; `leaps`: as climbs() has them.
+    it last stood on, and `special` how much further its special does, to a target or a floor and no throw, since it is helpless after; `leaps`: as climbs() has them; `jump`: how far one jump in the air takes it.
 
     A fighter's climb runs out. Reckoned only as slow, the soonest way on Samus's course had Peach catch a sword 54 units over the start with her
     jumps spent, as she can, and throw it from 72, where no floor under her would let her come. What is left of it after a throw in the air is
     what the throw's height leaves: a throw made as she leaves the ground costs her next to none.
+
+    A fighter that takes an item in the air has left the ground some time before, and has a jump of the air's to go up by at the most: the height its jumps would
+    have come to from the floor is not kept for it while it waits. On Fox's course the soonest plans caught a sword beside the floor and threw it from 75 over it.
 
     No item is taken out of the air within AGAIN ticks of a press of A or Z: the game's rule. With the C-stick (`cstick`) a strong throw is no such press
     (`how` ends in the throw's name: throw_survey.asks_a), nor an attack.
@@ -346,7 +349,7 @@ def plans(field, targets, volleys, dear, place, moved, count, pace=PACE, paths=N
             return []
         if (row, cell, left) not in met_at:
             (path, after, until, _), (going, _, _, _, tops, *_) = follows[row], ways(cell, left)
-            met_at[row, cell, left] = [(ticks, took, at, x, y, remains(field, tops, at, at in standing_on))
+            met_at[row, cell, left] = [(ticks, took, at, x, y, None if at in standing_on or tops is None else min(jump, remains(field, tops, at, False)))
                                        for ticks, x, y, near in path if after <= ticks < until for took, at in (min((going[one], one) for one in near),) if took <= ticks]
         found, last = [], None
         for ticks, took, at, x, y, climb in met_at[row, cell, left]:
@@ -492,16 +495,18 @@ def plans(field, targets, volleys, dear, place, moved, count, pace=PACE, paths=N
         bar = min(bar, soonest_of(run(NARROW, bar, True)) * (1 + SHARE))
     ended, found = run(WIDE, bar, paths is not None), {}
     for ticks, landing, path in sorted((label for node, labels in ended.items() if node[0] != 'thrown' or len(node[5]) == 3 for label in labels), key=lambda label: (max(label[:2]), label[0])):
-        breaks, taken, met = {}, [], None
+        breaks, claims, taken, met = {}, {}, [], None
         for goal, throw, at in path:
             if goal == 'meet':
                 met = throw
             elif throw is None:
                 breaks.setdefault(goal, at)
+                claims.setdefault(goal, at)
             else:
                 _, held, item, flown, *_ = every[throw]
                 for slot, flight in flown.items():
                     breaks[slot] = min(breaks.get(slot, math.inf), at - held + flight)
+                    claims.setdefault(slot, at - held)
                 x, y = field.centre(throw[2])
                 like = {other: [(px, py, {slot: out[slot] for slot in throw[0]}) for px, py, _, out, _ in rows if set(out) >= set(throw[0]) and math.dist((px, py), (x, y)) <= ABOUT]
                         for other, rows in volleys.items()}
@@ -515,7 +520,9 @@ def plans(field, targets, volleys, dear, place, moved, count, pace=PACE, paths=N
                 throw['others'] = {}
         order = tuple(sorted(breaks, key=lambda slot: (breaks[slot], slot)))
         if order not in found:
-            found[order] = {'ticks': round(max(ticks, landing)), 'order': list(order), 'breaks': [round(breaks[slot]) for slot in order], 'throws': taken}
+            found[order] = {'ticks': round(max(ticks, landing)), 'order': list(order), 'breaks': [round(breaks[slot]) for slot in order],
+                            # By when each is made sure of: a target thrown at from afar falls behind others gone to since, and the throw comes before them.
+                            'claims': sorted(breaks, key=lambda slot: (min(claims[slot], breaks[slot]), breaks[slot], slot)), 'throws': taken}
             if len(found) == count:
                 break
     return list(found.values())
@@ -565,7 +572,7 @@ def main(argv=None):
             found = plans(field, track[0], volleys, {item: way[0] for item, way in surveyed['ways'].items()}, spots[None], moved,
                           args.count, args.pace, paths if args.catch else None, lift, min(special, attributes.special_rise or special),
                           tracks={slot: [tuple(row[slot]) for row in track[::EVERY]] for slot in moving}, cstick=origin.cstick,
-                          leaps=thrown_by(field, kept.get('launches', {}).get(origin.id, ()), attributes.double_jump or 0.0))
+                          leaps=thrown_by(field, kept.get('launches', {}).get(origin.id, ()), attributes.double_jump or 0.0), jump=attributes.double_jump or math.inf)
     args.output.write_text(json.dumps({'origin': origin.id, 'plans': found}) + '\n')
     for plan in found:
         print(json.dumps({'ticks': plan['ticks'], 'order': plan['order'], 'throws': [[throw['item'], throw['targets'], throw['at'], throw['caught'], len(throw['places'])] for throw in plan['throws']]}))
