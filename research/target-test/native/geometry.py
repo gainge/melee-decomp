@@ -122,8 +122,19 @@ class Field:
                 cell = self.cell(x0 + (x1 - x0) * i / steps, y0 + (y1 - y0) * i / steps)
                 if cell is not None:
                     self.blocked[cell] = 1
+        self.fill()
+        self.shots = {}
+        self.leaps, self.leaped = {}, b''   # {cell landed in: [(cell touched, cost)]} (leap)
+        self.distances = {slot: self._dijkstra(track) for slot, track in targets.items()}
+        self._lifted, self._stands = {}, None
+        self.wall = ()      # the climb each jump off a wall in a row gives the fighter, most first (climbed)
+        self.slow = (0.0, 1.0, 1.0, 0.0)    # (the climb of the fighter's moves that leave it able to act; what a unit of it and of its last move cost in ticks, over a jump's; the ticks its last move holds it after it lands) (climbed)
+        self.launch = ()    # (how far from a wall, how far it rises, how far up it meets the wall) of each move begun away from a wall that ends in a jump off it (climbed)
+
+    def fill(self):
+        """Solid things blocked within, and not along their lines alone (inside)."""
         solid_cells = set(self.inside())
-        for track in targets.values():
+        for track in self.targets.values():
             # A target within one is struck through its surface, and is kept the way to it there is.
             cells = self.struck(track)
             if len([cell for cell in cells if cell not in solid_cells]) * 4 < len(cells):
@@ -135,13 +146,6 @@ class Field:
                         queue += [cell - 1, cell + 1, cell - self.width, cell + self.width]
         for cell in solid_cells:
             self.blocked[cell] = 1
-        self.shots = {}
-        self.leaps, self.leaped = {}, b''   # {cell landed in: [(cell touched, cost)]} (leap)
-        self.distances = {slot: self._dijkstra(track) for slot, track in targets.items()}
-        self._lifted, self._stands = {}, None
-        self.wall = ()      # the climb each jump off a wall in a row gives the fighter, most first (climbed)
-        self.slow = (0.0, 1.0, 1.0, 0.0)    # (the climb of the fighter's moves that leave it able to act; what a unit of it and of its last move cost in ticks, over a jump's; the ticks its last move holds it after it lands) (climbed)
-        self.launch = ()    # (how far from a wall, how far it rises, how far up it meets the wall) of each move begun away from a wall that ends in a jump off it (climbed)
 
     def cell(self, x, y):
         i, j = int((x - self.x0) / CELL), int((y - self.y0) / CELL)

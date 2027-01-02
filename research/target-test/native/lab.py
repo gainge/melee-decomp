@@ -392,6 +392,13 @@ class Lab:
             raise ValueError(f'nothing under ({x}, {y}) to stand on')
         return self.take(falls, [int(down.argmax())])[0]
 
+    def beside(self, x, y, tick=130):
+        """A place, or for one in the ground, as some targets are, the nearest open one a target there is struck from."""
+        grid = self._ways.grid(int(self._ways.sample(tick)))
+        if grid.cells(x, y)[()] >= 0:
+            return x, y
+        return min((grid.centre(cell) for cell in grid.struck([(x, y)])), key=lambda place: math.dist(place, (x, y)), default=(x, y))
+
     def flight(self, state, pads):
         """What the fighter's own projectiles and items do while `pads` are played from a state:
         [{'tick', 'kind', 'x', 'y', 'vx', 'vy', 'strikes'}], an entry to each tick each is there. Where a shot
@@ -919,7 +926,7 @@ class Lab:
                 return found
             value = {'null': row(self.begin, range(TARGETS))}
             for target, (x, y) in self.target_positions(130).items():
-                starts = [self.place(x, y, facing) for facing in (1, -1)]
+                starts = [self.place(*self.beside(x, y), facing) for facing in (1, -1)]
                 value[str(target)] = row(starts, [goal for goal in range(TARGETS) if goal != target])
                 self.free(*starts)
                 if told:

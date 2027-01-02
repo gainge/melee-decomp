@@ -39,14 +39,13 @@ def cached(folder, name, make):
 
 
 class Grid(Field):
-    """One arrangement of the course's lines, its tables made as they are asked for."""
+    """One arrangement of the course's lines, its tables made as they are asked for. Its targets are
+    {number: the places it is ever at}."""
 
-    def __init__(self, lines, targets):
-        """`targets`: {number: the places it is ever at}."""
-        super().__init__(lines, targets)
+    def fill(self):
         inside = self._inside().reshape(-1)
         # Ground with a target in it is somewhere to go, whatever its lines say.
-        edge = [cell for cell in {self.cell(*place) for track in targets.values() for place in track} if cell is not None and inside[cell]]
+        edge = [cell for cell in {self.cell(*place) for track in self.targets.values() for place in track} if cell is not None and inside[cell]]
         while edge:
             cell = edge.pop()
             if inside[cell]:

@@ -197,6 +197,16 @@ def joined(build, assets):
         refuses(ValueError, lambda: lab.trim(end, away))
 
 
+def sunk(build, assets):
+    """Targets set in the ground have a place beside them that a leg can begin from."""
+    for course, target in (('falco', 0), ('pichu', 1)):
+        with Lab(f'mario@{course}', build=build, assets=assets, workers=1, slots=64) as lab:
+            for slot, (x, y) in lab.target_positions(130).items():
+                near = lab.beside(x, y)
+                assert lab.place(*near).kept and np.hypot(near[0] - x, near[1] - y) < 16, (course, slot, near)
+            assert np.isfinite(lab.distance(target, lab.root.x, lab.root.y + 6, 130)), (course, target)
+
+
 def strategies(build, assets):
     with Lab(START, build=build, assets=assets, workers=2, slots=256) as lab:
         found = beam.search(lab, SimpleNamespace(width=60, hold=4), None)
@@ -258,6 +268,7 @@ def main():
     states(build, args.asset_root)
     questions(build, args.asset_root)
     joined(build, args.asset_root)
+    sunk(build, args.asset_root)
     strategies(build, args.asset_root)
     command(build)
     print('lab: states, questions, strategies and the btt command hold')
