@@ -60,7 +60,7 @@ def check_watch(folder):
     written('round-01/a/order-00.log.jsonl', '{"event": "tick", "depth": 90}\n', 1500.0)
     assert look()[0] == 'searching' and look() is None
     # What a search reached, a pair's timing and a report are not routes.
-    route('round-01/a/gave.reached.json', 300), route('round-01/a/pair-00.json', 255), route('round-01/a/pair-00.until.json', 255)
+    route('round-01/a/gave.reached.json', 300), route('round-01/a/gave.leader.json', 290), route('round-01/a/pair-00.json', 255), route('round-01/a/pair-00.until.json', 255)
     written('round-01/a/report.json', '{"searched": []}', 2000.0)
     assert look() is None
     route('round-01/a/order-00.json', 707)

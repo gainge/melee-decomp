@@ -339,7 +339,7 @@ def routes(folder):
     search reached before it was given up, and the stretches it timed pairs of targets on, are routes in form and end short."""
     found = []
     for path in folder.rglob('*.json'):
-        if path.name.endswith(('.reached.json', '.until.json')) or path.name.startswith('pair-'):
+        if path.name.endswith(('.reached.json', '.until.json', '.leader.json')) or path.name.startswith('pair-'):
             continue
         ticks = ticks_in(path)
         if ticks:
