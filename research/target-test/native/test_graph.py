@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Floor goals and the floor graph: on Fox's origin a search from the standing
-state toward every other floor is reproducible for its seed, its first landing
-replays from the root onto the floor it reports, and a one-floor graph build
-finds and cold-verifies edges from the spawn floor and prices them. Skips without cases."""
+"""Floor goals and the floor graph: on Fox's origin a search from a
+state partway through a recorded run toward every other floor is reproducible for its
+seed, and its first landing replays onto the floor it reports, is cold-verified as an
+edge, and is priced; an edge to another floor is refused; and a graph build from the
+start, too short to find much, writes a report the search can read. Skips without cases."""
 import argparse
 import json
 from pathlib import Path
@@ -81,13 +82,25 @@ def main():
         first, again = run(session, prefix, floors), run(session, prefix, floors)
         assert first == again, 'floor-goal search is not reproducible'
         assert first[3], 'no landing found from the mid-route state'
-        # Without a trained guide the spawn pit takes about 200k program ticks to
-        # leave (about 6 s, ten floors reached).
-        settings = SimpleNamespace(workers=3, seed=7, branches=16, snapshot_cap=600, max_program_ticks=200000,
+        edges = [{'from': here, 'to': floor, 'ticks': len(pads), 'pads': ''.join(pads)} for floor, (_, pads) in first[3].items()]
+        assert G.verify_edges(session, lines, edges, {here: prefix}) == len(edges) and all(edge['verified'] for edge in edges)
+        paths = G.shortest(floors, edges, here)
+        assert all(paths[edge['to']] == {'ticks': edge['ticks'], 'path': [here, edge['to']]} for edge in edges)
+        elsewhere = next(floor for floor in floors if floor != edges[0]['to'])
+        try:
+            G.verify_edges(session, lines, [dict(edges[0], to=elsewhere)], {here: prefix})
+        except ValueError as error:
+            assert 'does not land on its floor' in str(error)
+        else:
+            raise AssertionError('an edge to a floor its route does not land on was verified')
+        # A build from the start, for its report alone. Whether a search leaves the spawn pit turns on its seed and
+        # takes up to a million program ticks: how well one searches is not this test's.
+        settings = SimpleNamespace(workers=3, seed=7, branches=16, snapshot_cap=600, max_program_ticks=3000,
                                    minutes=2, max_floors=1, learn_guide=True, movement_options=True,
                                    movement_limit=120, launch_pool=True, launch_cap=64, approach_pool=True,
                                    approach_cap=64)
         report = G.build(session, settings, log=lambda *_: None)
+        assert G.FloorGraph(report).matches(lines) and [search['floor'] for search in report['searches']] == [spawn]
         try:
             Search(session, workers=1, seed=7, graph=G.FloorGraph(dict(report, origin='other-mode')))
         except ValueError as error:
@@ -95,14 +108,13 @@ def main():
         else:
             raise AssertionError('search accepted a floor graph from another origin')
         assert report['spawn_floor'] == spawn and report['verified_edges'] == len(report['edges'])
-        assert report['edges'], 'the graph build found no edge from the spawn floor'
         assert report['shortest_from_spawn'][str(spawn)]['ticks'] == 0
         for edge in report['edges']:
             assert edge['from'] == spawn and str(edge['to']) in report['shortest_from_spawn']
     summary = {'passed': True, 'spawn_floor': spawn, 'launch_floor': here, 'prefix_ticks': len(prefix),
                'floors': len(floors), 'rounds': first[0], 'cells': first[2],
                'landings': {str(f): t for f, (t, _) in first[3].items()},
-               'graph_edges': len(report['edges']), 'graph_reached': report['reached']}
+               'verified_edges': len(edges), 'build_reached': report['reached']}
     if args.report:
         args.report.write_text(json.dumps(summary, indent=2) + '\n')
     print(json.dumps(summary))
