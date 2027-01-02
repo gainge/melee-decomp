@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""tidy.py: scratch folders are removed once their owners are gone, and only then."""
+"""tidy.py: scratch folders are removed once their owners are gone, and only then; a helper told to end leaves its parent's."""
 import json
 import os
 import subprocess
@@ -31,6 +31,22 @@ def main():
         child = int(started.stdout)
         time.sleep(0.5)
         assert not tidy.alive(child) or Path(f'/proc/{child}/stat').read_text().split()[2] == 'Z', 'ended with its parent'
+        # A helper forked inside its parent's folder and told to end leaves the folder; the parent told to end takes it along.
+        started = subprocess.run([sys.executable, '-c', """if True:
+            import os, signal, tempfile, time, tidy
+            tidy.mortal()
+            with tempfile.TemporaryDirectory() as folder:
+                helper = os.fork()
+                if not helper:
+                    time.sleep(60)
+                time.sleep(0.2)
+                os.kill(helper, signal.SIGTERM)
+                code = os.waitstatus_to_exitcode(os.waitpid(helper, 0)[1])
+                print(code, os.path.exists(folder), folder, flush=True)
+                os.kill(os.getpid(), signal.SIGTERM)
+                time.sleep(60)"""], capture_output=True, text=True, cwd=Path(__file__).parent)
+        code, kept, folder = started.stdout.split()
+        assert (code, kept, started.returncode) == ('143', 'True', 143) and not Path(folder).exists(), started
         assert tidy.room() > 0
     print(json.dumps({'passed': True, 'removed': removed}))
 

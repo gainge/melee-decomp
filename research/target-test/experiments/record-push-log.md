@@ -2710,3 +2710,13 @@ It is a descent's search and not refined. No flame in it: it makes no draw.
 - **Where the time goes:** the way from 8 to 1 and 7 (111 ticks) and from 7 to 2 (91) are the longest, each about twice the straight line; then 5 (71), 4 (65), 6 (36) and 0 (32). 3 falls at 112 and 9 at 137.
 - **The right side first** (0 6 2 5 1 7 8 4 9 3) was refined once, at 684, and not descended from: over 6% behind.
 - No flame: no draw is made, and natively the route ends on the same frame on the plain boot (`bowser-on-pichu-cal-01`, calibration matched).
+
+### A search's route lost as it ended (found 2027-01-02)
+
+A search's helpers are forked from it and had its handler for a request to end, which raises an exit. Raised in a helper in the moment between its work and its own end, the exit
+unwound the stack the helper was forked on and let go what was the search's: its scratch folder, which the search then wrote its finished route to.
+In a stand-in the folder went 22 times in 12,392, and in 12,465 never once a helper told to end does so at once (`tidy.mortal`, held by `test_tidy.py`).
+
+**Nineteen searches since November ended so**, found by the error in their logs: passes, searches of orders and descents, in loops on Marth's, Yoshi's, Samus's, Link's, Luigi's, Mewtwo's, Ice Climbers' and Pichu's courses.
+Each counted as having found nothing. One was `course-89`'s (`descent-01/try-01-007`): it ended at about tick 655 where its base stood at 722, and its order was found again 20 minutes later by another way.
+What the others would have been worth is not known.

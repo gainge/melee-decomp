@@ -36,9 +36,14 @@ def publish(path, data):
 
 def mortal():
     """A request to end (SIGTERM) raised as an exit where the main thread stands, so that the scratch
-    folders, the arena's memory and the processes this one started are let go as on any exit."""
+    folders, the arena's memory and the processes this one started are let go as on any exit.
+
+    A process forked from this one has the handler and, above its own work, the stack it was forked on. Raised there as it ends,
+    the exit unwinds that stack and lets go what is its parent's: a search lost its scratch folder so, and the route with it.
+    It ends at once and lets go nothing."""
+    owner = os.getpid()
     if threading.current_thread() is threading.main_thread():
-        signal.signal(signal.SIGTERM, lambda *_: sys.exit(128 + signal.SIGTERM))
+        signal.signal(signal.SIGTERM, lambda *_: sys.exit(128 + signal.SIGTERM) if os.getpid() == owner else os._exit(128 + signal.SIGTERM))
 
 
 def tethered():
