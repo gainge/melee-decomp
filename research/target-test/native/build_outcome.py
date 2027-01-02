@@ -362,6 +362,10 @@ typedef struct {
     unsigned outcome, items, own, flying, jumps_used, wall_jumps_used, hand, taps;
     int remaining, stock, motion_id, allow_interrupt, ground_or_air, on_platform, input_disabled, wall, can_wall_jump;
     float anim_frame, facing, percent, jumpsquat, x, y, vx, vy;
+    /* The two nearest of the fighter's own items that it could throw and does not hold: the kind from 1 (0 for none), where each is, how
+     * fast, and how it falls. What a search meets one by, which is no good told only where. */
+    unsigned loose[2];
+    float loose_at[2][6], loose_far[2];
     unsigned long long hash;
 } NativeRouteSummary;
 void ftCommon_8007D5D4(Fighter*);
@@ -400,11 +404,23 @@ static void route_summary(NativeRouteSummary* s) {
     h = route_hash(h, HSD_RandSeedPtr, sizeof *HSD_RandSeedPtr);
     h = route_hash(h, &native_broken_targets, sizeof native_broken_targets);
     s->items = s->own = s->flying = 0;
+    s->loose[0] = s->loose[1] = 0;
+    memset(s->loose_at, 0, sizeof s->loose_at);
     for (HSD_GObj* g = HSD_GObjPLinkHead[HSD_GOBJ_PLINK_ITEM]; g; g = g->next) {
         Item* ip = GET_ITEM(g);
         h = route_hash(h, ip, sizeof *ip);
         s->items++;
         s->own += ip->owner == fighter;
+        if (ip->owner == fighter && g != fp->item_gobj && (ip->kind == It_Kind_BombHei || ip->kind == It_Kind_Dosei || ip->kind == It_Kind_Sword || ip->kind == It_Kind_Peach_Turnip)) {
+            float dx = ip->pos.x - fp->cur_pos.x, dy = ip->pos.y - fp->cur_pos.y, far = dx * dx + dy * dy;
+            int at = !s->loose[0] || far < s->loose_far[0] ? 0 : !s->loose[1] || far < s->loose_far[1] ? 1 : 2;
+            if (at == 0) { s->loose[1] = s->loose[0]; s->loose_far[1] = s->loose_far[0]; memcpy(s->loose_at[1], s->loose_at[0], sizeof s->loose_at[0]); }
+            if (at < 2) {
+                float falls[6] = {ip->pos.x, ip->pos.y, ip->x40_vel.x, ip->x40_vel.y, ip->xCC_item_attr->x10_fall_speed, ip->xCC_item_attr->x14_fall_speed_max};
+                s->loose[at] = ip->kind + 1; s->loose_far[at] = far;
+                memcpy(s->loose_at[at], falls, sizeof falls);
+            }
+        }
         /* An article that strikes with a hitbox of its own: one in flight, and not one the fighter
          * holds and strikes with its own (a cape). What it will break is no longer the fighter's doing. */
         for (unsigned i = 0; i < 4; ++i)
@@ -443,11 +459,15 @@ int native_route_state(char* out,size_t size,unsigned tick,bool terminal) {
     VsSceneController* controller = gmVs_GetSceneController();
     NativeRouteSummary s;
     route_summary(&s);
-    return snprintf(out,size,"{\"route_server\":\"state\",\"tick\":%u,\"terminal\":%s,\"outcome\":%u,\"remaining_targets\":%d,\"broken_targets\":%u,\"break_order\":\"%llx\",\"match_frames\":%u,\"timer_seconds\":%u,\"timer_subframes\":%u,\"stock\":%d,\"rng_seed\":%u,\"motion_id\":%d,\"anim_frame\":%.9g,\"allow_interrupt\":%d,\"ground_or_air\":%d,\"facing\":%.9g,\"jumps_used\":%u,\"percent\":%.9g,\"jumpsquat\":%.9g,\"on_platform\":%d,\"input_disabled\":%d,\"wall\":%d,\"wall_jumps_used\":%u,\"can_wall_jump\":%d,\"items\":%u,\"own_items\":%u,\"flying\":%u,\"steer_draws\":%u,\"steer_site\":%u,\"steer_options\":%u,\"steer_drawn\":%u,\"hand\":%u,\"taps\":%u,\"position\":[%.9g,%.9g],\"velocity\":[%.9g,%.9g],\"hash\":\"%016llx\"}\n",
+    char loose[512] = "";
+    for (int i = 0, n = 0; i < 2 && s.loose[i]; ++i)
+        n += snprintf(loose + n, sizeof loose - n, "%s[%u,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g]", i ? "," : "", s.loose[i], s.loose_at[i][0], s.loose_at[i][1],
+                      s.loose_at[i][2], s.loose_at[i][3], s.loose_at[i][4], s.loose_at[i][5]);
+    return snprintf(out,size,"{\"route_server\":\"state\",\"tick\":%u,\"terminal\":%s,\"outcome\":%u,\"remaining_targets\":%d,\"broken_targets\":%u,\"break_order\":\"%llx\",\"match_frames\":%u,\"timer_seconds\":%u,\"timer_subframes\":%u,\"stock\":%d,\"rng_seed\":%u,\"motion_id\":%d,\"anim_frame\":%.9g,\"allow_interrupt\":%d,\"ground_or_air\":%d,\"facing\":%.9g,\"jumps_used\":%u,\"percent\":%.9g,\"jumpsquat\":%.9g,\"on_platform\":%d,\"input_disabled\":%d,\"wall\":%d,\"wall_jumps_used\":%u,\"can_wall_jump\":%d,\"items\":%u,\"own_items\":%u,\"flying\":%u,\"steer_draws\":%u,\"steer_site\":%u,\"steer_options\":%u,\"steer_drawn\":%u,\"hand\":%u,\"taps\":%u,\"loose\":[%s],\"position\":[%.9g,%.9g],\"velocity\":[%.9g,%.9g],\"hash\":\"%016llx\"}\n",
         tick,terminal?"true":"false",s.outcome,s.remaining,native_broken_targets,native_break_order,controller->state.frame_count,
         controller->state.timer_seconds,controller->state.unk_2C,s.stock,*HSD_RandSeedPtr,
         s.motion_id,s.anim_frame,s.allow_interrupt,s.ground_or_air,s.facing,s.jumps_used,s.percent,s.jumpsquat,s.on_platform,s.input_disabled,s.wall,s.wall_jumps_used,s.can_wall_jump,
-        s.items,s.own,s.flying,native_steered.draws,native_steered.site,native_steered.options,native_steered.drawn,s.hand,s.taps,s.x,s.y,s.vx,s.vy,s.hash);
+        s.items,s.own,s.flying,native_steered.draws,native_steered.site,native_steered.options,native_steered.drawn,s.hand,s.taps,loose,s.x,s.y,s.vx,s.vy,s.hash);
 }
 
 /* The same state as one little-endian struct (route_server.c 'T'), for a
@@ -467,9 +487,10 @@ typedef struct __attribute__((packed)) {
     unsigned int jumps_used; double percent, jumpsquat; int on_platform, input_disabled, wall;
     unsigned int wall_jumps_used; int can_wall_jump; unsigned int items, own_items, flying;
     unsigned int steer_draws, steer_site, steer_options, steer_drawn, hand, taps;
+    unsigned int loose[2]; double loose_at[2][6];
     double x, y, vx, vy; unsigned long long hash;
 } NativeRouteStateRecord;
-_Static_assert(sizeof(NativeRouteStateRecord) == 189, "route.STATE_RECORD is this record behind one status byte");
+_Static_assert(sizeof(NativeRouteStateRecord) == 293, "route.STATE_RECORD is this record behind one status byte");
 int native_route_state_binary(unsigned char* out,size_t size,unsigned tick,bool terminal) {
     if (size < sizeof(NativeRouteStateRecord)) return -1;
     VsSceneController* controller = gmVs_GetSceneController();
@@ -492,6 +513,10 @@ int native_route_state_binary(unsigned char* out,size_t size,unsigned tick,bool 
         .hand = s.hand, .taps = s.taps,
         .x = route_json_float(s.x), .y = route_json_float(s.y),
         .vx = route_json_float(s.vx), .vy = route_json_float(s.vy), .hash = s.hash };
+    for (int i = 0; i < 2; ++i) {
+        r.loose[i] = s.loose[i];
+        for (int k = 0; k < 6; ++k) r.loose_at[i][k] = route_json_float(s.loose_at[i][k]);
+    }
     memcpy(out, &r, sizeof r);
     return (int) sizeof r;
 }

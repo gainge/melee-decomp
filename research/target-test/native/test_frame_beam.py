@@ -401,6 +401,15 @@ def check_slings():
     beam.planned = [{'item': 13, 'targets': [1], 'caught': [0.0, 2.0]}]
     beam.slings = beam.slinging({13: {'relative': [], 'timed': {}, 'still': {1: [(0.0, 2.0, 20)]}}})
     assert ticks(out, 1) == 20.0 + F.TAKEN and ticks(state(0.0, 0), 1) == bare and ticks(state(0.0, 13), 1) == armed
+    # And told where its items are, by when it can be there for one: in reach as it comes down, gone by, or not to be taken yet for a press of A too late.
+    falling = lambda y, taps=0: dict(state(0.0, 0), flying=1, taps=taps, loose=[[13, 0.0, y, 0.0, -2.0, 0.08, 2.0]])
+    beam.lift = None
+    soon, late, barred = ticks(falling(40.0), 1), ticks(falling(90.0), 1), ticks(falling(40.0, 4 << 3), 1)
+    assert soon < bare and soon < late and soon <= barred, (soon, late, barred, bare)
+    assert ticks(dict(falling(40.0), loose=[[7, 0.0, 40.0, 0.0, -2.0, 0.08, 2.0]]), 1) == bare, 'an item that breaks nothing there is none to wait for'
+    assert F.falls([13, 0.0, 10.0, 1.0, 0.0, 0.1, 2.0], 10) == (10.0, 5.0) and F.falls([13, 3.0, 4.0, 0.0, 0.0, 0.1, 2.0], 50) == (3.0, 4.0)
+    near, far = dict(falling(20.0), position=[0.0, 0.0]), dict(falling(28.0), position=[0.0, 0.0])
+    assert F.about(near) != F.about(far) and F.about(dict(near, hand=13)) == () == F.about(dict(near, loose=[[13, 300.0, 0.0, 0.0, 0.0, 0.0, 2.0]]))
     # An air dodge can be cut short by a throw for three ticks, by a fighter with something to throw.
     dodge = lambda frame, hand: dict(state(0.0, hand), motion_id=F.DODGE, anim_frame=frame, ground_or_air=1)
     assert [beam.boosted(dodge(frame, 13)) for frame in (1.0, 3.0, 4.0)] == [True, True, False] and not beam.boosted(dodge(1.0, 0)) and not beam.boosted(dodge(1.0, 7))

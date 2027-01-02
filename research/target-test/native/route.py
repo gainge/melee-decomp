@@ -325,7 +325,7 @@ class RouteSession:
         require(not origin.rng_codes or self.steering, 'this build predates steered RNG: rebuild it (gate.py)')
         require(not origin.rules or b'--rng-rules=' in self._image, "this build predates a start's own RNG rules: rebuild it (gate.py)")
         # Whether its binary state is STATE_RECORD: the last field that joined it is in the build.
-        self.record = b'"taps":' in self._image
+        self.record = b'"loose":' in self._image
         build = json.loads((self.executable.parent / 'build-report.json').read_text())
         self.environment = os.environ.copy()
         if build['sanitized']:
@@ -999,13 +999,18 @@ class SnapshotPool:
 # the JSON state in its order, little-endian. Floats are the JSON values (the
 # server prints each with %.9g and reads it back), so a decoded record equals
 # the JSON state dict field for field.
-STATE_RECORD = struct.Struct('<BIBIiIQIIIiIidiidIddiiiIiIIIIIIIIIddddQ')
+STATE_RECORD = struct.Struct('<BIBIiIQIIIiIidiidIddiiiIiIIIIIIIII2I12dddddQ')
 # Steered RNG (rng_steer.py): how many steerable draws the run has made, and of the last its site, how many outcomes
 # it has and the one the game rolled (from 0; `steer_options` or past it where none is what the game rolled).
 STEER_KEYS = ('steer_draws', 'steer_site', 'steer_options', 'steer_drawn')
 # The item in the fighter's hand (its kind from 1, or 0), and with one whether a throw would be strong for how lately
 # the stick came to its direction (bit 0 across, bit 1 up or down). With none, whether the tether of this air is spent (bit 2).
 HAND_KEYS = ('hand', 'taps')
+
+
+def loose_of(fields):
+    """The fighter's own items it could take up and throw, the nearest first: [kind from 1, x, y, vx, vy, gravity, fastest fall]."""
+    return [[kind, *fields[2 + 6 * index:8 + 6 * index]] for index, kind in enumerate(fields[:2]) if kind]
 
 
 def decode_state(data):
@@ -1021,6 +1026,7 @@ def decode_state(data):
                     'jumpsquat': squat, 'on_platform': platform, 'input_disabled': disabled, 'wall': wall,
                     'wall_jumps_used': wall_jumps, 'can_wall_jump': can_wall, 'items': items, 'own_items': own, 'flying': flying,
                     **dict(zip((*STEER_KEYS, *HAND_KEYS), rest)),
+                    'loose': loose_of(rest[-14:]),
                     'position': [x, y], 'velocity': [vx, vy], 'hash': format(h, '016x')}
 
 

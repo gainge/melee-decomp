@@ -38,7 +38,8 @@ def state_of(fields):
     state['route_server'] = 'state'
     state['terminal'] = bool(state['terminal'])
     state['break_order'] = format(state['break_order'], 'x')
-    x, y, vx, vy, word = fields[1 + len(KEYS):]
+    *loose, x, y, vx, vy, word = fields[1 + len(KEYS):]
+    state['loose'] = R.loose_of(loose)
     state['position'], state['velocity'], state['hash'] = [x, y], [vx, vy], format(word, '016x')
     return state
 

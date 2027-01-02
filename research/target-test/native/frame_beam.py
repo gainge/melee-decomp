@@ -201,6 +201,10 @@ CLOCKED = 200_000                 # answers each clock of a fighter's throws rem
 COMING = -1                       # in place of an item in hand: none, and one of the fighter's own in the air (grasped)
 DODGE, BOOST = 236, 3              # ftCo_MS_EscapeAir, and the last of its frames after which a throw cuts it short
 LET_GO = 3                        # ticks of dropping an item that is no use
+# An item is met up to so far aside and over the fighter (throw_plan.REACH), looked for every so many ticks up to so many on; and the ticks a unit
+# of fall costs, of a unit across.
+ASIDE, UNDER, MEETS, LATEST, FALLING = 8.0, 10.0, 4, 120, 0.6
+NIGH = 8        # steps of ASIDE within which an item's place is told apart (about)
 MEET, TAKEN = 8.0, 6              # units about where a plan meets an item it is taken back from, and the ticks from that to throwing it
 THROWN = 240                      # and of a fighter that throws items: a sword's third target has come 214 ticks on
 FALLING, FALLS = 0.5, 8          # units a tick of falling speed to a niche, and the niches of it at most
@@ -225,6 +229,7 @@ RIDERS = 16                       # states riding one route at once, each a diff
 LEADS = 60                        # ticks ahead of a state at most that a route's inputs are tried from
 LAGS = 20                         # and ticks behind it: a route boarded late is still a known way to the end
 ROLL = struct.Struct('<i')         # what a cell's states have rolled, where that sets them apart (Beam.rolled)
+ABOUT = struct.Struct('<2b')      # (and where an item to take back is, about())
 GRIP = struct.Struct('<hb')        # and the item in hand (grip): another length, so neither is taken for the other
 NEARBY = 6.0                      # units to a side of where a route stood within which a state is tried on its inputs
 TRIES = 3                         # states tried on a route's inputs at each count of ticks ahead
@@ -321,10 +326,20 @@ def niche(state):
             (vx > 0.3) - (vx < -0.3), 1 if vy > 0.5 else max(-FALLS, math.floor(vy / FALLING)) if vy < -0.5 else 0) + grip(state)[:1]
 
 
-def cell_key(*values, roll=0, grip=()):
+def about(state):
+    """Where the nearest of its own items is from a fighter with nothing in hand, in steps of it: two that are alike but for that are not, one
+    being where it can take it back and the other not. Nothing of one out of reach."""
+    if state.get('hand') or not state.get('loose'):
+        return ()
+    _, x, y, *_ = state['loose'][0]
+    across, up = round((x - state['position'][0]) / ASIDE), round((y - state['position'][1]) / ASIDE)
+    return (across, up) if max(abs(across), abs(up)) <= NIGH else ()
+
+
+def cell_key(*values, roll=0, grip=(), about=()):
     """A fine cell as one number, the same in every process: ties between states are broken by it, and
     Python's own hash of bytes differs from run to run, which made two runs of one search two searches."""
-    packed = FINE.pack(*values) + (ROLL.pack(roll) if roll else b'') + (GRIP.pack(*grip) if grip else b'')
+    packed = FINE.pack(*values) + (ROLL.pack(roll) if roll else b'') + (GRIP.pack(*grip) if grip else b'') + (ABOUT.pack(*about) if about else b'')
     return int.from_bytes(hashlib.blake2b(packed, digest_size=8).digest(), 'little', signed=True)
 
 
@@ -420,12 +435,21 @@ TALLY, TALLIED = ({}, {}) if os.environ.get('BTT_TRACE_SETTLE') else (None, {})
 SCORING = None      # the beam a search's scorers score for: theirs from the fork that made them
 POOLED = 1500       # children of a tick below which scoring them here is quicker than sending them
 SCORED = ('tick', 'terminal', 'broken_targets', 'position', 'velocity', 'jumps_used', 'marks', 'ground_or_air', 'motion_id',
-          'spent', 'wall_jumps_used', 'hand', 'flying', 'taps')    # what score() reads of an end
+          'spent', 'wall_jumps_used', 'hand', 'flying', 'taps', 'loose')    # what score() reads of an end
 
 
 def grasped(end):
     """What a state has to throw: the item in its hand, or COMING where it has none and one of its own is in the air."""
-    return end.get('hand', 0) or (COMING if end.get('flying') else 0)
+    return end.get('hand', 0) or (COMING if end.get('loose') or end.get('flying') else 0)
+
+
+def falls(item, ticks):
+    """Where one of a state's loose items (route.decode_state) will be that many ticks on, with nothing in its way."""
+    _, x, y, vx, vy, gravity, most = item
+    if not vx and not vy:
+        return x, y
+    until = min(ticks, max(0.0, (vy + most) / gravity)) if gravity else ticks       # as long as it still gains speed
+    return x + vx * ticks, y + vy * until - gravity * until * until / 2.0 - most * (ticks - until)
 
 
 def planned_throws(items, throws):
@@ -1375,9 +1399,11 @@ class Beam:
         self.log({'event': 'slings', 'targets': {slot: sorted(item for item, other in made if other == slot) for slot in sorted({slot for _, slot in made})}})
         return made
 
-    def slung(self, slot, x, y, hand):
+    def slung(self, slot, x, y, hand, end=None):
         """The ticks from about (x, y) to the break of a target that stands still by a throw, of what is in hand or of
         an item yet to come by; math.inf where none is known to."""
+        if hand == COMING and end is not None and 'loose' in end and tuple(end['position']) == (x, y):
+            return min(self.slung(slot, x, y, 0), self.meeting(slot, end))
         table = self.slings.get((hand if hand in self.dear else COMING if hand == COMING and (COMING, slot) in self.slings else 0, slot))
         let_go = 0
         if table is None and hand in self.dear:
@@ -1386,6 +1412,42 @@ class Beam:
             table, let_go = self.slings.get((0, slot)), LET_GO
         cell = self.sling.open_cell(x, y) if table is not None else None
         return math.inf if cell is None else table[cell] + let_go
+
+    def meeting(self, slot, end):
+        """The ticks from a state to the break of a target by a throw of one of the fighter's own items it takes back first, by when and where it can
+        be there for it; math.inf where it cannot. Told only where a plan has an item taken back, and not when it passes, a thousand of Peach's states on
+        Samus's course stood at the place for eighty ticks after the sword had gone by."""
+        best, (x, y), (_, vy) = math.inf, end['position'], end['velocity']
+        wait = (end.get('taps', 0) >> 3 & 7) * 8
+        # As high as its jumps take it from here, its rise with them.
+        left = self.left(end)
+        climb = math.inf if left is None else left[0] - (self.lift[1] if left[0] >= self.lift[1] and (not end['ground_or_air'] or end['motion_id'] not in HELPLESS) else 0.0)
+        climb += vy * vy / (2.0 * self.gravity) if vy > 0.0 and self.gravity else 0.0
+        for item in end['loose']:
+            held = self.slings.get((item[0], slot))
+            if held is None:
+                continue
+            floor = None
+            for ticks in range(0, LATEST, MEETS):
+                px, py = floor or falls(item, ticks)
+                cell = self.sling.cell(px, py)
+                if floor is None and (cell is None or self.sling.blocked[cell]):
+                    if not ticks:
+                        break
+                    px, py = floor = falls(item, ticks - MEETS)     # (come down on something, and still about there)
+                if ticks < wait:
+                    continue
+                across, up = max(0.0, abs(px - x) - ASIDE), py - y
+                over = max(0.0, up - UNDER)
+                if over > climb:
+                    continue
+                if (across + over * G.UPWARD + max(0.0, -up - ASIDE) * FALLING) / self.pace[slot] <= ticks:
+                    cell = self.sling.open_cell(px, min(py, max(y, py - UNDER)))
+                    if cell is not None:
+                        best = min(best, ticks + TAKEN + held[cell])
+                    if floor is not None:
+                        break
+        return best
 
     def refused(self, end):
         """What a fighter waiting for its item is put behind its like by for a press of A too late to take it with (grip): under a tick, since
@@ -1428,7 +1490,7 @@ class Beam:
         by_guide = wait + distance / self.pace[aim]
         if self.slings:
             # (Of targets a planned throw takes together, by the throw alone: parted.)
-            thrown = wait + self.slung(aim, *end['position'], grasped(end)) + self.refused(end)
+            thrown = wait + self.slung(aim, *end['position'], grasped(end), end) + self.refused(end)
             by_guide = thrown if (aim in self.paired or aim in self.thrown_at) and math.isfinite(thrown) else min(by_guide, thrown)
         return by_guide, wait + self.trail(end, aim) if aim in self.ways else by_guide
 
@@ -1511,7 +1573,7 @@ class Beam:
         if slot in self.ways:
             return self.trail(end, slot)
         going = self.toward(slot, end) / self.pace[slot]
-        return min(going, self.slung(slot, *end['position'], hand)) if self.slings else going
+        return min(going, self.slung(slot, *end['position'], hand, end)) if self.slings else going
 
     def onward(self, end, aim, slot):
         """(About the ticks from where a state is through its break of `aim` to the break of `slot`, the
@@ -1957,7 +2019,7 @@ class Beam:
                 held = pad % self.plain // count
                 stall = node.stall + 1 if cell == before else 0
                 roll = self.rolled(node.state, state, pad // self.plain) if self.site is not None else 0
-                fine = cell_key(*cell, held, stall, self.vocabulary.rank(key, pad % self.plain), roll=roll, grip=grip(state))
+                fine = cell_key(*cell, held, stall, self.vocabulary.rank(key, pad % self.plain), roll=roll, grip=grip(state), about=about(state))
                 if fine not in self.seen and ~fine not in self.seen:
                     lodge(fresh, fine, (node, pad, state, held, stall))
         return fresh, done
