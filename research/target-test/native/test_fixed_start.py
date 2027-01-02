@@ -23,12 +23,14 @@ def names():
     assert X.identity(X.parse('mario@link')) == 'fixed.mario.link-targets.00000001'
     assert X.identity(X.parse('mario@')) == 'fixed.mario.mario-targets.00000001'
     seen = set()
-    for spec in ('mario@link', 'mario@link:ibg', 'mario@link:seed=0x2', 'peach@luigi', 'peach@luigi:plain', 'peach@luigi:ibg:seed=7'):
+    for spec in ('mario@link', 'mario@link:ibg', 'mario@link:seed=0x2', 'peach@luigi', 'peach@luigi:plain', 'peach@luigi:ibg:seed=7',
+                 'bowser@pichu:cstick', 'peach@luigi:ibg:cstick'):
         start = R.open_start(spec)
         assert R.open_start(start.id).__dict__ == start.__dict__ | {'_rows': {}} and R.start_argument(spec) == start.id, spec
         assert R.start_facts(spec) == R.start_facts(start.id) and Path(start.id).name == start.id
         seen.add(start.id)
-    assert len(seen) == 6
+    assert len(seen) == 8
+    assert X.identity(X.parse('peach@luigi:cstick:ibg')) == X.identity(X.parse('peach@luigi:ibg:cstick'))
     assert R.open_start('peach@luigi').rng_codes and not R.open_start('peach@luigi:plain').rng_codes
     for wrong in ('maro@link', 'mario@lnk', 'mario@link:ibq', 'mario@link:seed=0x100000000', 'mario@link:seed=x', 'fixed.mario.link-targets',
                   'fixed.mario.link-targets.steered.00000001', 'fixed.mario.link-targets.1'):
@@ -71,6 +73,17 @@ def plays(pairing, executable, asset_root):
     return pairing, None if jumped['position'][1] > stood['position'][1] else 'the fighter does not jump'
 
 
+def cstick(executable, asset_root):
+    """The C-stick attacks where a start lets it through, and nowhere else."""
+    for spec, attacks in (('mario@link', False), ('mario@link:cstick', True)):
+        start = R.open_start(spec)
+        still, pushed = start.neutral(), start.pad(cstick=(0, 80))
+        with R.RouteSession(executable, asset_root, start) as session, R.RouteServer(session) as server:
+            server.step([still] * TICKS)
+            stood, struck = server.branches([[still] * ACTED, [pushed] * ACTED])
+        assert (stood['motion_id'] != struck['motion_id']) == attacks, (spec, stood, struck)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--executable', type=Path, required=True)
@@ -82,6 +95,7 @@ def main():
     if not args.asset_root.is_dir():
         print('skip: no assets')
         return
+    cstick(args.executable, args.asset_root)
     with ProcessPoolExecutor(os.cpu_count() or 1) as pool:
         failed = {'@'.join(pairing): why for pairing, why in
                   pool.map(partial(plays, executable=args.executable, asset_root=args.asset_root), pairings, chunksize=8) if why}

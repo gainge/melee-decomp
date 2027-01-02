@@ -583,10 +583,9 @@ def origin_for(setup, *, ibg=False, rng_codes=False, cstick=False):
     found = origin_cases(setup, ibg=ibg, rng_codes=rng_codes, cstick=cstick) or calibrated_cases(setup, ibg=ibg, rng_codes=rng_codes, cstick=cstick)
     if found:
         return Origin(found[0])
-    require(not cstick, f'no qualified case starts {setup} with the C-stick; calibrate the pairing first')
     from definitions import resolve_setup
     fighter, course = resolve_setup(setup)
-    return FixedStart(f'{fighter.name}@{course.name}' + (':ibg' if ibg else '') + ('' if rng_codes else ':plain'))
+    return FixedStart(f'{fighter.name}@{course.name}' + (':ibg' if ibg else '') + (':cstick' if cstick else '') + ('' if rng_codes else ':plain'))
 
 
 # SDK button bits of the course controller records (course_replay.ControllerRecord).

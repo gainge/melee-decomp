@@ -1,6 +1,6 @@
 """Starts that need no Dolphin: a fighter on a course from a chosen RNG seed.
 
-A run begins from four things: the pairing, the match rules (IBG, steered RNG), the RNG
+A run begins from four things: the pairing, the match rules (IBG, C-stick, steered RNG), the RNG
 seed and the controller's state. A captured origin (route.Origin) reads them from a
 Dolphin boot. Here the seed is chosen instead of observed, and the controller's state is
 what the game's own initialization leaves after neutral input, so any registered fighter
@@ -15,6 +15,7 @@ A start is written FIGHTER@COURSE, with options after colons:
     mario@link                  Mario on Link's course
     peach@luigi:plain           without her steered-RNG codes, which are on by default
     fox@fox:ibg:seed=0x1234     with the Invincibility Bypass Glitch, from another seed
+    bowser@pichu:cstick         with the C-stick let through, which single-player modes otherwise zero
 
 Its id spells everything out in a form fit for a file name, and is accepted wherever the
 short form is: `fixed.mario.link-targets.00000001`.
@@ -28,6 +29,7 @@ import rng_steer
 
 CANONICAL_SEED = 1
 PREFIX = 'fixed'
+SWITCHES = ('ibg', 'cstick')     # rules that are off unless asked for, by name
 _SEED = re.compile(r'(?:0x[0-9a-fA-F]{1,8}|[0-9]{1,10})')
 _ID_SEED = re.compile(r'[0-9a-f]{8}')
 
@@ -60,17 +62,17 @@ def _steering(rules):
 
 
 def parse(spec):
-    """{fighter, course, ibg, rng_codes, rules, seed} of a short form or an id."""
+    """{fighter, course, ibg, cstick, rng_codes, rules, seed} of a short form or an id."""
     text = str(spec)
     if text.startswith(PREFIX + '.'):
         parts = text.split('.')[1:]
         if len(parts) < 3 or not _ID_SEED.fullmatch(parts[-1]):
             raise StartError(f'{text!r} is not the id of a fixed start')
         fighter, course, *modes, seed = parts
-        found = dict(fighter=_fighter(fighter), course=_course(course), ibg=False, rng_codes=False, rules=(), seed=int(seed, 16))
+        found = dict(fighter=_fighter(fighter), course=_course(course), ibg=False, cstick=False, rng_codes=False, rules=(), seed=int(seed, 16))
         for mode in modes:
-            if mode == 'ibg':
-                found['ibg'] = True
+            if mode in SWITCHES:
+                found[mode] = True
             elif mode.split('+')[0] == 'steered' and fighter in rng_steer.FIGHTERS:
                 found['rng_codes'], found['rules'] = True, tuple(mode.split('+')[1:])
             else:
@@ -84,24 +86,24 @@ def parse(spec):
     if not at:
         raise StartError(f'{text!r} is not a start: write FIGHTER@COURSE, as in mario@link')
     fighter = _fighter(fighter)
-    found = dict(fighter=fighter, course=_course(course or fighter), ibg=False,
+    found = dict(fighter=fighter, course=_course(course or fighter), ibg=False, cstick=False,
                  rng_codes=rng_steer.default(fighter), rules=(), seed=CANONICAL_SEED)
     for option in options:
-        if option == 'ibg':
-            found['ibg'] = True
+        if option in SWITCHES:
+            found[option] = True
         elif option == 'plain':
             found['rng_codes'] = False
         elif option.startswith('seed=') and _SEED.fullmatch(option[5:]) and int(option[5:], 0) <= 0xFFFFFFFF:
             found['seed'] = int(option[5:], 0)
         else:
-            raise StartError(f'no option {option!r}: ibg, plain or seed=NUMBER (up to 0xFFFFFFFF)')
+            raise StartError(f'no option {option!r}: ibg, cstick, plain or seed=NUMBER (up to 0xFFFFFFFF)')
     if found['rng_codes']:
         found['rules'] = rng_steer.rules_now(fighter)
     return found
 
 
 def identity(found):
-    modes = (['ibg'] if found['ibg'] else []) + ([_steering(found['rules'])] if found['rng_codes'] else [])
+    modes = [mode for mode in SWITCHES if found[mode]] + ([_steering(found['rules'])] if found['rng_codes'] else [])
     return '.'.join([PREFIX, found['fighter'], found['course'], *modes, f"{found['seed']:08x}"])
 
 
@@ -130,7 +132,7 @@ def fields(spec):
     found = parse(spec)
     name, status = identity(found), _neutral_status().hex()
     return dict(id=name, case_path=name, case_sha256=hashlib.sha256(name.encode()).hexdigest(),
-                setup=setup_for(found['fighter'], found['course']), ibg=found['ibg'], cstick=False, rng_codes=found['rng_codes'],
+                setup=setup_for(found['fighter'], found['course']), ibg=found['ibg'], cstick=found['cstick'], rng_codes=found['rng_codes'],
                 rules=found['rules'], seed=found['seed'], seed_set=True, clock=None,
                 startup=dict(pad_lib=_pad_library().hex(), master=status, copy=status, game=status),
                 pad_origin=bytes(48))

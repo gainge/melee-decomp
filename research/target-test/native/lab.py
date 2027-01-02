@@ -135,7 +135,8 @@ class Lab:
 
     def pad(self, buttons=(), stick=(0, 0), cstick=(0, 0), triggers=(0, 0)):
         """One tick of the controller: `lab.pad(('A',), stick=(80, 0))`. Buttons are A B X Y Z L R;
-        sticks go to 80 either way, triggers from 0 to 140."""
+        sticks go to 80 either way, triggers from 0 to 140. The game ignores the C-stick unless
+        the start lets it through (`:cstick`)."""
         return self.start.pad(buttons, stick, cstick, triggers)
 
     def look_all(self, asks):

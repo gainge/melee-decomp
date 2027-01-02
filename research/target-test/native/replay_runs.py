@@ -33,8 +33,7 @@ def start_of(run, seeds):
     where the capture set one or the run is listed with one."""
     words = run['route']['origin'].split('-')
     options = [] if 'rng' in words else ['plain']
-    if 'ibg' in words:
-        options.append('ibg')
+    options += [mode for mode in R.fixed_start.SWITCHES if mode in words]
     if 'seed' in words:
         options.append('seed=0x' + words[words.index('seed') + 1])
     elif run['name'] in seeds:

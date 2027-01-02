@@ -273,7 +273,7 @@ def starts(args):
     from definitions import COURSES, FIGHTERS
     print('Fighters: ' + ', '.join(sorted(FIGHTERS)))
     print('\nCourses:  ' + ', '.join(sorted(name.removesuffix('-targets') for name in COURSES)))
-    print('\nAny fighter on any course: `mario@link`. Options: `:ibg`, `:plain` (no steered RNG), `:seed=N`.')
+    print('\nAny fighter on any course: `mario@link`. Options: `:ibg`, `:cstick`, `:plain` (no steered RNG), `:seed=N`.')
 
 
 def replay(args):

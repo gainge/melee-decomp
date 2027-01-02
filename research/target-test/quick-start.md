@@ -33,7 +33,8 @@ The one thing it cannot install is a C compiler: `xcode-select --install` on a M
 ```
 
 `FIGHTER@COURSE` names a start. Options follow colons: `peach@luigi:ibg` has the
-Invincibility Bypass Glitch, `:seed=7` another roll of the dice.
+Invincibility Bypass Glitch, `bowser@pichu:cstick` the C-stick (which single-player modes
+ignore), `:seed=7` another roll of the dice.
 
 A search keeps the best route it has found, in a folder under `build/btt/searches/`, and
 can be stopped with Ctrl-C at any moment. How it looks is up to a *strategy*, a short Python
