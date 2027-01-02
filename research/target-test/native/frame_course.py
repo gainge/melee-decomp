@@ -617,6 +617,13 @@ class Course:
         past = sum(1 for tick in breaks if tick <= changed)
         return ['--from-tick', breaks[past - BACK - 1]] if past > BACK else []
 
+    def survey(self, tool, arguments, log):
+        """One of the surveys made before the first round. A search goes on without what a survey would have told it, and nothing in
+        its result says so: one that failed ends the loop."""
+        code = self.run(tool, arguments, log).wait()
+        if code:
+            raise SystemExit(f'{tool} ended with {code}: see {log}')
+
     def cycles(self):
         """The course's moving targets surveyed by phase (window_survey.py) into every copy of the vocabulary,
         once: without it a search prices a moving target as if it stood at every place of its travel at once."""
@@ -625,11 +632,11 @@ class Course:
         # (Surveyed again for --outcomes where the survey kept no ways out.)
         if windows is not None and (not self.args.outcomes or all(entry.get('outcomes') for entry in windows.values())):
             return
-        self.run('window_survey.py', [*self.shared, '--vocabulary', first, '--arena', self.args.arena,
-                                      *(['--grain', self.args.cycle_grain] if self.args.cycle_grain else []),
-                                      *(['--every', self.args.cycle_every] if self.args.cycle_every else []),
-                                      *(['--phases', self.args.cycle_phases] if self.args.cycle_phases else []),
-                                      *(['--follow'] if self.args.outcomes else [])], self.out / 'cycles.log').wait()
+        self.survey('window_survey.py', [*self.shared, '--vocabulary', first, '--arena', self.args.arena,
+                                         *(['--grain', self.args.cycle_grain] if self.args.cycle_grain else []),
+                                         *(['--every', self.args.cycle_every] if self.args.cycle_every else []),
+                                         *(['--phases', self.args.cycle_phases] if self.args.cycle_phases else []),
+                                         *(['--follow'] if self.args.outcomes else [])], self.out / 'cycles.log')
         for path in self.vocabularies[1:]:
             tidy.publish(path, first.read_bytes())
 
@@ -644,7 +651,7 @@ class Course:
         # (Surveyed again for --outcomes where the survey did not follow its presses.)
         if self.state['origin'] in (kept.get('commit') or {}) and (not self.args.outcomes or self.state['origin'] in (kept.get('shot_outcomes') or {})):
             return
-        self.run('shot_survey.py', [*self.shared, '--vocabulary', first, '--arena', self.args.arena], self.out / 'shots.log').wait()
+        self.survey('shot_survey.py', [*self.shared, '--vocabulary', first, '--arena', self.args.arena], self.out / 'shots.log')
         surveyed, origin = pickle.loads(first.read_bytes()), self.state['origin']
         for path in self.vocabularies[1:]:
             # Only what the survey wrote: each copy keeps the kinds its own searches learned.
@@ -660,8 +667,8 @@ class Course:
         first, origin = self.vocabularies[0], self.state['origin']
         if first.exists() and origin in (pickle.loads(first.read_bytes()).get('throws') or {}):
             return
-        self.run('throw_survey.py', [*self.shared, '--vocabulary', first, '--arena', self.args.arena, *(['--grain', self.args.throw_grain] if self.args.throw_grain else [])],
-                 self.out / 'throws.log').wait()
+        self.survey('throw_survey.py', [*self.shared, '--vocabulary', first, '--arena', self.args.arena, *(['--grain', self.args.throw_grain] if self.args.throw_grain else [])],
+                 self.out / 'throws.log')
         surveyed = pickle.loads(first.read_bytes())
         for path in self.vocabularies[1:]:
             other = pickle.loads(path.read_bytes()) if path.exists() else {}
@@ -676,7 +683,7 @@ class Course:
         first, origin = self.vocabularies[0], self.state['origin']
         if first.exists() and origin in (pickle.loads(first.read_bytes()).get('outcomes') or {}):
             return
-        self.run('strike_survey.py', [*self.shared, '--vocabulary', first, '--arena', self.args.arena], self.out / 'strikes.log').wait()
+        self.survey('strike_survey.py', [*self.shared, '--vocabulary', first, '--arena', self.args.arena], self.out / 'strikes.log')
         surveyed = pickle.loads(first.read_bytes())
         for path in self.vocabularies[1:]:
             other = pickle.loads(path.read_bytes()) if path.exists() else {}
@@ -691,8 +698,8 @@ class Course:
         first, origin = self.vocabularies[0], self.state['origin']
         if first.exists() and origin in (pickle.loads(first.read_bytes()).get('launches') or {}):
             return
-        self.run('launch_survey.py', [*self.shared, '--vocabulary', first, '--arena', self.args.arena, '--ticks', self.args.launch_ticks],
-                 self.out / 'launches.log').wait()
+        self.survey('launch_survey.py', [*self.shared, '--vocabulary', first, '--arena', self.args.arena, '--ticks', self.args.launch_ticks],
+                 self.out / 'launches.log')
         surveyed = pickle.loads(first.read_bytes())
         for path in self.vocabularies[1:]:
             other = pickle.loads(path.read_bytes()) if path.exists() else {}
