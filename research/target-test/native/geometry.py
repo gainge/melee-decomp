@@ -117,6 +117,19 @@ class Field:
                 cell = self.cell(x0 + (x1 - x0) * i / steps, y0 + (y1 - y0) * i / steps)
                 if cell is not None:
                     self.blocked[cell] = 1
+        solid_cells = set(self.inside())
+        for track in targets.values():
+            # A target within one is struck through its surface, and is kept the way to it there is.
+            cells = self.struck(track)
+            if len([cell for cell in cells if cell not in solid_cells]) * 4 < len(cells):
+                queue = [cell for cell in cells if cell in solid_cells]
+                while queue:
+                    cell = queue.pop()
+                    if cell in solid_cells:
+                        solid_cells.discard(cell)
+                        queue += [cell - 1, cell + 1, cell - self.width, cell + self.width]
+        for cell in solid_cells:
+            self.blocked[cell] = 1
         self.shots = {}
         self.leaps, self.leaped = {}, b''   # {cell landed in: [(cell touched, cost)]} (leap)
         self.distances = {slot: self._dijkstra(track) for slot, track in targets.items()}
@@ -134,6 +147,23 @@ class Field:
     def centre(self, cell):
         return (self.x0 + (cell % self.width + .5) * CELL,
                 self.y0 + (cell // self.width + .5) * CELL)
+
+    def inside(self):
+        """The open cells inside a solid thing: under its top, a floor, and over its underside, a ceiling, with no line between. A block's outline
+        alone is blocked by its lines. Open within, a survey placed fighters in the block beside the start of Fox's course and had them strike the
+        target across its wall, and a search stood against the near side of it, as near as it could come to where they stood, until it was given up.
+        (Not by what can be come to from outside: a room closed on every side but to the grid is a room.)"""
+        out = []
+        faces = [line for line in self.solid if line[4] in (1, 2) and line[0] != line[2]]
+        for i in range(self.width):
+            x = self.x0 + (i + .5) * CELL
+            crossed = sorted((line[1] + (line[3] - line[1]) * (x - line[0]) / (line[2] - line[0]), line[4]) for line in faces
+                             if min(line[0], line[2]) <= x <= max(line[0], line[2]))
+            for (low, under), (high, over) in zip(crossed, crossed[1:]):
+                if under == 2 and over == 1:
+                    first, last = int((low - self.y0) / CELL), int((high - self.y0) / CELL)
+                    out += [j * self.width + i for j in range(max(0, first), min(self.height, last + 1)) if not self.blocked[j * self.width + i]]
+        return out
 
     def open(self, room, under=40.0, aside=2):
         """A place to measure a move from in the open: the highest, then the nearest the middle, with `room`

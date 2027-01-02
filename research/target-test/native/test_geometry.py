@@ -231,7 +231,20 @@ class TableTests(unittest.TestCase):
                 geometry.TABLES = None
 
 
+def check_inside():
+    """A block is solid all through, whatever its size; what lies under a floor with no ceiling of its own is open, and so is a room; a block a target lies in stays as it was."""
+    wall = lambda x, y0, y1, kind: (x, y0, x, y1, kind, 0, 1)
+    block = [(0.0, 60.0, 80.0, 60.0, 1, 0, 1), (80.0, 0.0, 0.0, 0.0, 2, 0, 1), wall(0.0, 0.0, 60.0, 8), wall(80.0, 60.0, 0.0, 4)]
+    ground = [(-100.0, -60.0, 200.0, -60.0, 1, 0, 1)]
+    field = Field(block + ground, {0: [(140.0, 20.0)]})
+    assert all(field.blocked[field.cell(x, y)] for x in (10.0, 40.0, 70.0) for y in (10.0, 30.0, 50.0)) and field.open_cell(40.0, 30.0) is None
+    assert not any(field.blocked[field.cell(x, y)] for x, y in ((40.0, 80.0), (40.0, -20.0), (-20.0, 30.0), (100.0, 30.0)))
+    within = Field(block + ground, {0: [(40.0, 30.0)]})
+    assert not within.blocked[within.cell(40.0, 30.0)] and within.struck([(40.0, 30.0)])
+
+
 def main():
+    check_inside()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--executable', type=Path)  # gate interface; no native process needed
     parser.add_argument('--asset-root', type=Path)
