@@ -2656,3 +2656,31 @@ An estimate says little of which plan will do best: one of four came under the r
   falls and throws break 9 and the soonest does so at 567; the search did at 676 (`scratch/peach-samus/stall9.py`). Why it waits is not established.
 - **The plan's allowance for a boost is smaller than a boost:** one cell of the grid, 4 units, against 7.6 measured. So some throws it could plan with are left out.
 - **Plans need still targets.** Every target on Luigi's course moves, so nothing here helps Peach there.
+
+## Peach on Fox's course (2027-01-01), stopped short of the record
+
+The user's pairing, RTA 8.40 (628 ticks or fewer), with IBG and, at the user's asking, the C-stick. Stopped by the user the same day: progress with Peach had slowed, and she is to be taken up again later from the ground up. **No route was captured or registered.**
+
+| Loop | Best | What it showed |
+|---|---:|---|
+| `course-87` | 932 (13.45, not captured) | its first plan (719) gave up at target 4; its second (730) kept to its plan for some 600 ticks, but for a throw at 1 and 2 planned at 495 and made at 734 |
+| `course-88` | none | the same with targets given in the order they are made sure of; stopped within the hour |
+
+The soonest plan was 726, some 100 ticks over what the record asks, so the plans and not only the searches fell short.
+
+**Made on the way, and kept**
+- **The C-stick as an origin mode** (`--cstick`, cf2669ecd): the four cardinals, and any direction for ASDI on the last tick of hitlag, by the user's rule. It attacks and throws without the 40-frame wait that A and Z put on the next catch in the air. Matched in Dolphin over 870 and 263 ticks.
+- **Plans** know that wait, climb by a boost throw and by specials onto floors, go on with something else while an item is in the air, and take the course's throws (burners) as ways. A climb beside target 4 that an agent had called
+  impossible was shown by the user to be possible with a boost throw: climbs are to be tried with items before they are ruled out.
+- **`--flown`** counts a target broken from the throw that breaks it. 755 against 855 on one plan of Samus's course.
+- **Blocks were hollow on the guide's map on 24 of 25 courses** (7490a3388): surveys stood fighters inside them and searches stood at their walls. Surveys and searches from before it, on any course, had this.
+
+**Open, for when she is taken up again:** nothing values damage, which makes the next launch longer, or being launched by her own bombs; burners are surveyed at no damage only; the user's own 6.57 on Samus's course (kept apart from the search)
+shows a plan the system did not find; and Samus's course has not been searched on the corrected map.
+
+## Bowser on Pichu's course, from nothing (started 2027-01-01)
+
+The user's next pairing: RTA 7.70, 462 frames, so 586 ticks or fewer beat it. No TAS is listed. Standard rules, steered flame, case `bowser-on-pichu-rng-cal-01` (calibration matched over its 240 ticks). Targets 1, 7, 8 and 9 move.
+`course-89`: no seed, order or route; his vocabulary from the unattended loops on Ice Climbers', Ness's and Kirby's courses. `--cycles --intercept` for the moving targets, `--strikes` for the six that stand still; orders at 1500, passes and descents at 500.
+
+- The first start ended in a minute: the frozen tree had no link to the captures, three surveys failed, and the loop went on past two of them without a word. A survey that fails now ends the loop.
