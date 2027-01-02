@@ -2702,3 +2702,11 @@ The user's next pairing: RTA 7.70, 462 frames, so 586 ticks or fewer beat it. No
 It is a descent's search and not refined. No flame in it: it makes no draw.
 
 **7.15: 554 ticks, 429 frames, 33 frames under the record** (`beam-bowser-pichu-429-01`, `matched_terminal`, registered, Lua `local/lua-out/bowser-pichu-7-15.lua` verified), 4 h 30 min in. The same descent took 0 before 6 at 564 and had eight more asks without a gain; round 2 refined it: trimmed 562, passes 555 and 554, which went back to 6 before 0. The second descent goes on from it.
+
+**7.11: 552 ticks, 427 frames, 35 frames under the record** (`beam-bowser-pichu-427-01`, `matched_terminal`, registered, Lua `local/lua-out/bowser-pichu-7-11.lua` verified), the loop's best. `course-89` ended by its hours at 10:17, 10 h 29 min from its start, never touched.
+
+- **The order is settled as far as one change of it goes.** From the 553, 21 changes over two descents and nine orders of the model's found nothing sooner, and a pass and a trim took nothing off.
+- **Noise from the origin** came to 553 and 552: two searches that share nothing but the order end a tick apart, so what is left is in another order or in something the search does not do, and not in more passes.
+- **Where the time goes:** the climb from 8 to 1 (88) and the crossing from 7 to 2 (90) are the longest legs; then 5 (72), 4 (57), 6 (36) and 0 (32). 3 falls at 112 and 9 at 137.
+- **The right side first** (0 6 2 5 1 7 8 4 9 3) was refined once, at 684, and not descended from: over 6% behind.
+- No flame: no draw is made, and natively the route ends on the same frame on the plain boot (`bowser-on-pichu-cal-01`, calibration matched).
