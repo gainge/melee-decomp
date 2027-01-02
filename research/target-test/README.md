@@ -25,7 +25,7 @@ state and roadmap. Current per-recording parity is in
 | [Quick start](quick-start.md) | New here: set up on a Mac or Linux with `./btt`, replay, search, view, no Dolphin needed |
 | [Strategies](strategies/README.md) | The example searches and how to write one on the search API (`native/lab.py`) |
 | [Native plan](native-plan.md) | Goals, scope and HUD/dependency boundaries, implementation rules, roadmap |
-| [Portable simulator plan](portable-plan.md) | Experimental branch: macOS support, starts without Dolphin, an open search foundation |
+| [Portable simulator plan](portable-plan.md) | macOS support, starts without Dolphin, an open search foundation, and how a host's build is proved |
 | [Native simulator](native/README.md) | Architecture, build, behavioral gate, replay/search API, evidence |
 | [Route search](navigation-search.md) | Route-search architecture and rationale, status by pairing, lessons, how results are judged, earlier mechanisms, open problems and next work |
 | [Course loop](course-loop.md) | Running the unattended route loop on a pairing: prerequisites, watching, stopping, capture, plateaus, another fighter |

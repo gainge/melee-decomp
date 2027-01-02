@@ -39,6 +39,11 @@ From the repository root, with the repository `.venv`:
   A horizon or a failure has frames but no time.
 - The printed line is the record: the run file, the pairing, the claim and the
   evidence status. Commit the run file.
+- On a host whose build passes the full gate, record the new run's digests, which
+  other hosts prove their builds by, and commit them with it:
+  `replay_runs.py --executable <build>/scene-start-probe --record`.
+  If it cannot reach its claim from a fixed start, it turns on a draw: give it a seed
+  in `native/coverage/run-seeds.json`.
 
 ## Translate an experiment
 

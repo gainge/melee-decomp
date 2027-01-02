@@ -115,7 +115,7 @@ def simulator_problem():
 def runs_problem():
     done = subprocess.run([sys.executable, '-B', HERE / 'replay_runs.py', '--executable', BUILD / SCENE,
                            '--asset-root', EXTRACTED / 'files'], capture_output=True, text=True)
-    return None if not done.returncode else 'registered runs do not replay to their results:\n' + (done.stdout + done.stderr)[-1500:]
+    return None if not done.returncode else 'registered runs do not replay as they should:\n' + (done.stdout + done.stderr)[-1500:]
 
 
 def run(what, *command, **options):

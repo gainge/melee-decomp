@@ -1,8 +1,7 @@
 # Portable simulator plan
 
-An experimental line of work on the branch `research/portable-sim`, to be consolidated
-later. The simulator and its search grew up on one Linux devbox beside a headless Dolphin.
-This makes them usable by someone with a Mac or a Linux machine and their own copy of the
+The simulator and its search grew up on one Linux devbox beside a headless Dolphin.
+This plan makes them usable by someone with a Mac or a Linux machine and their own copy of the
 game, usually with an agent helping, and makes Dolphin something a run can be checked
 with and not something a search has to wait for.
 
@@ -26,11 +25,11 @@ Nothing here relaxes them: the simulated game is the same game, bit for bit.
 
 | # | Phase | Done when | State |
 |---|---|---|---|
-| 1 | Mac build | Both hosts build from the same source with no bypasses | Built and checked on macOS; the Linux gate has yet to run on this branch |
-| 2 | Starts without Dolphin | Any registered fighter starts on any of the 25 courses with only an ISO | Done: gate test `fixed_start` plays all 725 pairings, and every tool's `--case` takes one |
-| 3 | Full-speed branching | The arena matches cold replays exactly on both hosts, with throughput measured on real routes | Done on macOS; Linux's half was moved to its own file unchanged and only compiled |
+| 1 | Mac build | Both hosts build from the same source with no bypasses | Done: built and checked on both. The ratchet holds on Linux, every tick against the captures |
+| 2 | Starts without Dolphin | Any registered fighter starts on any of the 25 courses with only an ISO | Done: gate test `fixed_start` plays all 725 pairings, every tool's `--case` takes one, and captured routes play from one exactly as from their captured origins |
+| 3 | Full-speed branching | The arena matches cold replays exactly on both hosts, with throughput measured on real routes | Done on both |
 | 4 | Open search foundation | A small API (start, step, branch, keep, restore, batch) carries the course loop and short example strategies | Done: [`lab.py`](native/lab.py) and three [strategies](strategies/README.md), gate test `lab`. The course loop runs as a strategy but keeps its own machinery under it |
-| 5 | Newcomer experience | One command sets up, checks, replays, searches and views, without systemd | Done on macOS: [`./btt`](quick-start.md), a `route-search` skill, an unverified Lua export. A fresh clone was ready in 87 seconds. Not yet tried on Linux |
+| 5 | Newcomer experience | One command sets up, checks, replays, searches and views, without systemd | Done: [`./btt`](quick-start.md), a `route-search` skill, an unverified Lua export. A fresh clone was ready in 87 seconds on a Mac and 27 on the Linux devbox |
 | 6 | Optional evidence | Dolphin capture is an add-on, and `AGENTS.md` says so | Done: nothing in `btt` needs it. Capture itself still runs on Linux only |
 
 ## How correctness is shown without captures
@@ -38,16 +37,20 @@ Nothing here relaxes them: the simulated game is the same game, bit for bit.
 The registered runs carry their inputs and results, nearly all matched in Dolphin
 through completion. [`replay_runs.py`](native/replay_runs.py) (gate test `runs`) replays
 them all from fixed starts and requires every claimed tick, frame, outcome and target
-count. This checks the whole engine on a new host in seconds. It is weaker than the
-full ratchet, which compares the state of every tick with a capture: a difference that
-changes no result goes unseen. Two things are still wanted from a host that has the
-captures:
+count. This checks the whole engine on a new host in seconds.
 
-- a full gate run of this branch on Linux before it is merged;
-- per-tick digests of the registered runs, committed, so that any host can prove its
-  build identical and not only equal in its results.
+A difference that changes no result would go unseen by that alone. So
+[`run-digests.json`](native/coverage/run-digests.json) holds a running hash of everything
+the engine reports of each run, noted every ten ticks, recorded on a host whose build
+passes the full ratchet against the captures. The same test requires it, and says between
+which ticks a run parts from it. `replay_runs.py --record` writes it anew, on such a host
+only: recorded from a build nothing has checked, it would prove nothing.
 
-## What branching costs on a Mac
+On Linux four builds agree on all 175,248 ticks of the 226 runs (2027-01-02). It has yet to
+be tried on macOS. A difference there can be in the engine or only in how the two C
+libraries print a number, and which it is has to be found before the digests are changed.
+
+## What branching costs
 
 One-tick branches from 200 states along registered routes, on an M2 Pro (eight fast cores,
 four slow), 2026-12-30. "Forked" is the route server's branch, which the arena replaces.
@@ -60,6 +63,9 @@ four slow), 2026-12-30. "Forked" is the route server's branch, which the arena r
 
 Twelve workers did no more than eight, so an arena has as many as there are fast cores.
 Loading another state costs 0.1 to 0.4 ms, nearly all of it copying memory.
+
+On the Linux devbox (32 threads, 2027-01-02), branches of one tick from 200 states, 64 from each, on these pairings'
+soonest registered runs: 46,000, 28,000 and 21,000 a second with one worker, and some 245,000, 200,000 and 185,000 with 32.
 
 ## What the examples do
 
@@ -75,5 +81,9 @@ match rules and an RNG seed. The controller's state is what the game's initializ
 leaves. The seed is chosen where a captured origin's is observed, and the Set RNG Seed
 code puts the same seed in the real game at the same point, so a run found this way can be
 captured. What differs from a record on a calibrated origin is the draws: a route that
-turns on one needs its seed. Six of the 218 registered runs do, and are listed with a
+turns on one needs its seed. Six of the 226 registered runs do, and are listed with a
 seed that serves in [`run-seeds.json`](native/coverage/run-seeds.json).
+
+Given a captured origin's seed and rules, a fixed start plays its route the same, tick for tick: of the 110 captured
+routes the devbox holds, all 109 whose steered-RNG rules are today's (2027-01-02). One field differs, once, at the match's
+start: the buttons let go of in the menu, which nothing after it reads.
