@@ -2687,3 +2687,16 @@ The user's next pairing: RTA 7.70, 462 frames, so 586 ticks or fewer beat it. No
 - The second start's searches ended as they began: a constant added for Peach's falling items (813a67fb8) had the name of one that says where a fighter is set aside while its projectile flies, so no fighter with a projectile could be searched.
   Nothing tested had both. `test_frame_beam.py` now refuses a name given twice at the top of any module; it found a second, of no great effect.
 - The third, at 23:48, is the run.
+
+**7.48: 574 ticks, 449 frames, 13 frames under the record** (`beam-bowser-pichu-449-01`, pared, `matched_terminal` over all 574, registered, Lua `local/lua-out/bowser-pichu-7-48.lua` verified), 3 h 10 min after the start, untouched since. It breaks 3 9 4 8 7 1 2 5 6 0, 7 and 1 by one move.
+
+| | Ticks |
+|---|---:|
+| Round 1, three orders from nothing | 707, 712, 717 |
+| The first two refined | 622, 684 |
+| First descent's base, the 622's order from nothing at 500 | 762 |
+| 5 before 2 at the end | 722 |
+| 7 before 1 | 620 |
+| The right side turned about, 2 5 6 0 for 0 6 5 2 (`--descend-turned`) | **574** |
+
+It is a descent's search and not refined. No flame in it: it makes no draw.
