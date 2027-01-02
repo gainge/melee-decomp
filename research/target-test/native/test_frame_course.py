@@ -502,6 +502,17 @@ def check_pooled(folder):
     return len(C.SURVEYS)
 
 
+def check_unarmed(folder):
+    """The first loop there is of a fighter that fires nothing: its survey keeps nothing, and the loop goes on without it."""
+    asked = []
+    course = C.Course(C.parse(['--case', str(folder / 'case.json'), '--output', str(folder / 'unarmed'), '--build-dir', str(folder), '--poll', '0']),
+                      lambda tool, *_: asked.append(tool) or Done())
+    assert not any(path.exists() for path in course.vocabularies)
+    course.shots()
+    assert asked == ['shot_survey.py'] and not any(path.exists() for path in course.vocabularies)
+    return True
+
+
 def check_planned(folder):
     """A loop asked for plans searches them first, unlike ones, one at a time to each lane; refines what comes near; and searches the next
     ones only once a round has kept nothing."""
@@ -738,6 +749,8 @@ def main():
         check_descended(case(folder))
     with tempfile.TemporaryDirectory() as folder:
         check_planned(case(folder))
+    with tempfile.TemporaryDirectory() as folder:
+        report['unarmed'] = check_unarmed(case(folder))
     with tempfile.TemporaryDirectory() as folder:
         report['descents_fit'] = check_descents_fit(case(folder))
     with tempfile.TemporaryDirectory() as folder:

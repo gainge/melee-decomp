@@ -653,6 +653,8 @@ class Course:
         if self.state['origin'] in (kept.get('commit') or {}) and (not self.args.outcomes or self.state['origin'] in (kept.get('shot_outcomes') or {})):
             return
         self.survey('shot_survey.py', [*self.shared, '--vocabulary', first, '--arena', self.args.arena], self.out / 'shots.log')
+        if not first.exists():
+            return      # a fighter that fires nothing, of which nothing is known yet: the survey had nothing to keep
         surveyed, origin = pickle.loads(first.read_bytes()), self.state['origin']
         for path in self.vocabularies[1:]:
             # Only what the survey wrote: each copy keeps the kinds its own searches learned.
