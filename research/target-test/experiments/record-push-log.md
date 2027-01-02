@@ -2700,3 +2700,5 @@ The user's next pairing: RTA 7.70, 462 frames, so 586 ticks or fewer beat it. No
 | The right side turned about, 2 5 6 0 for 0 6 5 2 (`--descend-turned`) | **574** |
 
 It is a descent's search and not refined. No flame in it: it makes no draw.
+
+**7.15: 554 ticks, 429 frames, 33 frames under the record** (`beam-bowser-pichu-429-01`, `matched_terminal`, registered, Lua `local/lua-out/bowser-pichu-7-15.lua` verified), 4 h 30 min in. The same descent took 0 before 6 at 564 and had eight more asks without a gain; round 2 refined it: trimmed 562, passes 555 and 554, which went back to 6 before 0. The second descent goes on from it.
