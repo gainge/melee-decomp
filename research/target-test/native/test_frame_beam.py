@@ -19,6 +19,7 @@ given, logging each stage it reaches, as does a search with a band from two
 breaks before the end, whose states are also ranked making for the last
 target first. Skips the engine part without the qualified Fox case."""
 import argparse
+import ast
 import json
 import math
 from pathlib import Path
@@ -31,6 +32,21 @@ import frame_beam as F
 import geometry as G
 from definitions import setup_for
 import route as R
+
+
+def check_names():
+    """A name a module of the harness gives at its top is given once. Two constants of one name leave both their uses with the
+    later's value, which a search may run on with and nothing else here would show."""
+    for path in sorted(Path(F.__file__).parent.glob('*.py')):
+        given = set()
+        for node in ast.parse(path.read_text()).body:
+            if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+                names = {node.name}
+            else:
+                targets = node.targets if isinstance(node, ast.Assign) else ()
+                names = {name.id for target in targets for name in ast.walk(target) if isinstance(name, ast.Name) and isinstance(name.ctx, ast.Store)}
+            assert not names & given, f'{path.name} gives {names & given} twice'
+            given |= names
 
 
 def check_vocabulary():
@@ -992,6 +1008,7 @@ def main():
     parser.add_argument('--asset-root', type=Path, required=True)
     parser.add_argument('--report', type=Path, help="where the gate keeps this run's result")
     args = parser.parse_args()
+    check_names()
     check_vocabulary()
     check_exchange()
     check_cells()

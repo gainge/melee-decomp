@@ -203,8 +203,8 @@ DODGE, BOOST = 236, 3              # ftCo_MS_EscapeAir, and the last of its fram
 LET_GO = 3                        # ticks of dropping an item that is no use
 # An item is met up to so far aside and over the fighter (throw_plan.REACH), looked for every so many ticks up to so many on; and the ticks a unit
 # of fall costs, of a unit across.
-ASIDE, UNDER, MEETS, LATEST, FALLING = 8.0, 10.0, 4, 120, 0.6
-NIGH = 8        # steps of ASIDE within which an item's place is told apart (about)
+ACROSS, UNDER, MEETS, LATEST, DESCENT = 8.0, 10.0, 4, 120, 0.6
+NIGH = 8        # steps of ACROSS within which an item's place is told apart (about)
 MEET, TAKEN = 8.0, 6              # units about where a plan meets an item it is taken back from, and the ticks from that to throwing it
 THROWN = 240                      # and of a fighter that throws items: a sword's third target has come 214 ticks on
 FALLING, FALLS = 0.5, 8          # units a tick of falling speed to a niche, and the niches of it at most
@@ -332,7 +332,7 @@ def about(state):
     if state.get('hand') or not state.get('loose'):
         return ()
     _, x, y, *_ = state['loose'][0]
-    across, up = round((x - state['position'][0]) / ASIDE), round((y - state['position'][1]) / ASIDE)
+    across, up = round((x - state['position'][0]) / ACROSS), round((y - state['position'][1]) / ACROSS)
     return (across, up) if max(abs(across), abs(up)) <= NIGH else ()
 
 
@@ -1437,11 +1437,11 @@ class Beam:
                     px, py = floor = falls(item, ticks - MEETS)     # (come down on something, and still about there)
                 if ticks < wait:
                     continue
-                across, up = max(0.0, abs(px - x) - ASIDE), py - y
+                across, up = max(0.0, abs(px - x) - ACROSS), py - y
                 over = max(0.0, up - UNDER)
                 if over > climb:
                     continue
-                if (across + over * G.UPWARD + max(0.0, -up - ASIDE) * FALLING) / self.pace[slot] <= ticks:
+                if (across + over * G.UPWARD + max(0.0, -up - ACROSS) * DESCENT) / self.pace[slot] <= ticks:
                     cell = self.sling.open_cell(px, min(py, max(y, py - UNDER)))
                     if cell is not None:
                         best = min(best, ticks + TAKEN + held[cell])
