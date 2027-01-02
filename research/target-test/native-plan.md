@@ -91,8 +91,10 @@ The MVP is **unpaused human fighter gameplay and game physics**.
   outside the project's needs. Rule-changing codes other than
   this and the next need their own decision. See [Optional IBG](#optional-invincibility-bypass-glitch-ibg).
 - **The C-stick.** Single-player modes zero it. A pairing may be captured and searched with the
-  code `0416B480 60000000`, which lets it through, chosen and carried as IBG is and off by default
-  (admitted on 2027-01-01 at the user's request). See [Optional C-stick](#optional-c-stick).
+  code `0416B480 60000000`, which lets it through, chosen and carried as IBG is
+  (admitted on 2027-01-01 at the user's request). Captures and calibrations have it off unless asked for. An
+  [unattended search](course-loop.md#an-unattended-search) has it on where the fighter is on another's course and off on its own
+  (the user's choice, 2027-01-02). See [Optional C-stick](#optional-c-stick).
 - **Dependency boundary:** retain auxiliary computations only when they affect
   supported gameplay state, timing or shared RNG, implementing only the behavior
   required by supported fighter and physics paths. Engine dependencies must not

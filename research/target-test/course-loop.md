@@ -12,9 +12,27 @@ courses, Female Wireframe on Mewtwo's course (standard and IBG), and Mario on Ma
 [run viewer](run-viewer.md) lists them. The settings below are the ones those runs used,
 not tuned optima, and the cautions are what they met, not a complete list.
 
-Agents have run every one of those loops by hand, as this page describes, and that is
-the tested path for an unattended search. The [search dashboard](search-dashboard.md)
-can also launch and follow a loop ([from the search dashboard](#from-the-search-dashboard)).
+Agents have run those loops by hand, as this page describes. What was the same every time is a tool,
+[`unattended_search.py`](#an-unattended-search), and the `unattended-search` skill is how an agent is asked for one. The
+[search dashboard](search-dashboard.md) can also launch and follow a loop ([from the search dashboard](#from-the-search-dashboard)).
+
+## An unattended search
+
+An unattended search finds its route with nothing but the pairing: no seed, order or input from a person or an agent, before it or while it
+runs. Its result is a measure of the system, which any steering would spoil. Work where an agent or the user steers a route is
+another thing with its own rules, and the two share tools but no routes, vocabularies or records of how a result came about.
+
+[`unattended_search.py`](native/unattended_search.py) is what stands round the loop: `facts`, `launch`, `watch`, `status`, `take`, `resume` and `end`.
+It chooses nothing about a route. It chooses these, so that they are chosen alike each time:
+
+- **Modes:** the C-stick is on for a fighter on another's course and off on its own, and IBG is off, unless asked for otherwise.
+- **The limit:** six hours, held by the unit itself. `--hours` alone begins no round without room for it, but finishes any it has begun and never holds
+  the first. The search goes on to its limit once the time is beaten: Bowser's on Pichu's course beat 7.70 with 7.48 in three hours and came to 7.11 in ten.
+- **Settings by what the engine says of the course:** `--cycles` where a target moves, `--intercept` where three or more do, `--strikes` where any stands still,
+  `--launch-survey` where the course throws the fighter, and orders at 1000 and not 1500 where the time to beat is over 750 ticks. The rest are
+  `course-89`'s (Bowser on Pichu's), with a descent's hours cut to a quarter of the limit. One pairing is thin evidence for them as a default.
+- **The code:** the commit's, in a tree of its own, so that work on the harness does not reach a search that runs.
+- **A vocabulary for each kind of input:** `FIGHTER-vocabulary.pkl`, and `FIGHTER-cstick-vocabulary.pkl` for searches with the C-stick. A search reads little or nothing of the other kind's.
 
 ## Before a run
 
