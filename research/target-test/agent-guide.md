@@ -103,7 +103,8 @@ searched wide. A wider search or an earlier start mostly ends sooner, not always
 - **The soonest leg is not the soonest route.** Each target taken as soon as can be may leave the
   fighter at the wrong end for the next. Asking for two or three together (`reach(s, [8, 5, 1])`), or for a
   break that ends on the way to the next (`way(8, then=5)`), has found much that single legs did not.
-- **The C-stick does nothing** in a single-player mode: aerials are A and the stick.
+- **The C-stick does nothing** in a single-player mode: aerials are A and the stick. A start that lets it through
+  (`fox@mario:cstick`) takes it from `pad`, and `presses` has no move with it: add the ones you mean.
 - **A target stops a shot** like a wall does until it is broken: `where(3, move, after=...)` a state with the one in front
   gone finds places that asking at the start does not.
 - **Facing matters** to a projectile and to most attacks, and turning takes a tilt of the stick.

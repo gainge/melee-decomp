@@ -84,7 +84,7 @@ def search(lab, args, best):
                             yield ends[0].pads
                         lab.free(here, *ends)
         if running.returncode:
-            raise SystemExit(f'frame_beam.py stopped:\n{out.with_suffix('.log').read_text()[-1500:]}')
+            raise SystemExit(f'frame_beam.py stopped:\n{out.with_suffix(".log").read_text()[-1500:]}')
         for name in ('.json', '.until.json', '.reached.json'):
             path = out.with_suffix(name)
             if path.exists():

@@ -63,7 +63,8 @@ def search(lab, args, best):
             raise SystemExit(f'--stages has to have each of {left} once')
     else:
         plans = []
-        for _, order in lab.orders(60):
+        legs = lab.legs(told=lambda target, row: print(f'{minutes()}measured the legs from {target}', flush=True))
+        for _, order in lab.orders(60, legs):
             order = [target for target in order if target in left]
             plan = [order[at:at + 3] for at in range(0, len(order), 3)]
             if len(plan) > 1 and len(plan[-1]) == 1:

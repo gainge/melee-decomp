@@ -22,7 +22,8 @@ There are two ways to a route, and they combine:
   (`beam`, and `scout`, which looks for an order), a route (`rework`, `tweak`, `relay`), a route or an order
   (`ticks`: a stretch of a route from a tick on, on every input; `relay`: several of those at once), hours (`course`).
   This is what gets the last
-  ticks out of a way that is settled. A new way of searching is a new file, passed by its path; do not change
+  ticks out of a way that is settled. A record the system is to find with no hand in it is the
+  `unattended-search` skill's, and only when the user asks for one. A new way of searching is a new file, passed by its path; do not change
   `native/` for one, and compare ideas on two or three pairings with the same minutes.
 
 Spend the user's time as they asked: a quick answer now with what would better it is often worth more than
